@@ -1,0 +1,40 @@
+{
+    "name": "@ohos/graphic_surface",
+    "description": "graphic surface",
+    "version": "3.1",
+    "license": "Apache License 2.0",
+    "publishAs": "code-segment",
+    "segment": {
+      "destPath": "foundation/graphic/graphic_surface"
+    },
+    "dirs": {},
+    "scripts": {},
+    "component": {
+      "name": "graphic_surface",
+      "subsystem": "graphic",
+      "adapted_system_type": [ "standard" ],
+      "rom": "10000KB",
+      "ram": "10000KB",
+      "deps": {
+        "components": [
+          "libhilog",
+          "ipc_core",
+          "samgr_proxy",
+          "utils",
+          "libeventhandler",
+          "hdi_display_device",
+          "bytrace_core"
+        ],
+        "third_party": [
+          "libz"
+        ]
+      },
+      "build": {
+        "sub_component": [
+          "//foundation/graphic/graphic_2d/frameworks/surface:surface",
+          "//foundation/graphic/graphic_2d/utils/buffer_handle:buffer_handle"
+        ],
+        "inner_kits": []
+      }
+    }
+  }
