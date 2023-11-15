@@ -33,9 +33,9 @@ ohos_fuzztest("NativeBufferFuzzTest") {
     "-fno-omit-frame-pointer",
   ]
   sources = [ "nativebuffer_fuzzer.cpp" ]
-  deps = [ "//foundation/graphic/graphic_2d:libsurface" ]
   external_deps = [
     "c_utils:utils",
+    "graphic_surface:surface",
     "hilog:libhilog",
   ]
 }

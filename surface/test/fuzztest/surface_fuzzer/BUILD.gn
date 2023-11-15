@@ -32,12 +32,10 @@ ohos_fuzztest("SurfaceFuzzTest") {
     "-fno-omit-frame-pointer",
   ]
   sources = [ "surface_fuzzer.cpp" ]
-  deps = [
-    "//foundation/graphic/graphic_2d:libsurface",
-    "//foundation/graphic/graphic_2d/utils:sync_fence",
-  ]
+  deps = [ "../../../../sync_fence:sync_fence" ]
   external_deps = [
     "c_utils:utils",
+    "graphic_surface:surface",
     "hilog:libhilog",
   ]
 }
