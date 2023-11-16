@@ -247,7 +247,7 @@ ohos_unittest("native_buffer_test") {
 ## Build surface_test_common.a {{{
 config("surface_test_common_public_config") {
   include_dirs = [
-    "$graphic_2d_root/frameworks/surface/include",
+    "//foundation/graphic/graphic_surface/surface/include",
     "//foundation/communication/ipc/interfaces/innerkits/ipc_core/include",
     "//base/security/access_token/interfaces/innerkits/nativetoken/include",
     "//base/security/access_token/interfaces/innerkits/accesstoken/include",
@@ -271,7 +271,7 @@ ohos_static_library("surface_test_common") {
 
   public_deps = [
     "$graphic_2d_root:libnative_image",
-    "$graphic_2d_root:libsurface",
+    "//foundation/graphic/graphic_surface/surface:surface",
     "$graphic_2d_root/utils:buffer_handle",
     "$graphic_2d_root/utils:libgraphic_utils",
     "$graphic_2d_root/utils:sync_fence",
