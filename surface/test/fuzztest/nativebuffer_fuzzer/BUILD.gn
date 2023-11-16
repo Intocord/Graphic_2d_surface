@@ -21,11 +21,7 @@ ohos_fuzztest("NativeBufferFuzzTest") {
   fuzz_config_file = "//foundation/graphic/graphic_surface/surface/test/fuzztest/nativebuffer_fuzzer"
   module_out_path = module_output_path
 
-  include_dirs = [
-    "//foundation/graphic/graphic_2d/frameworks/surface/include",
-    "//foundation/graphic/graphic_2d/interfaces/inner_api/surface",
-    "//foundation/communication/ipc/interfaces/innerkits/ipc_core/include",
-  ]
+  include_dirs = [ "//foundation/communication/ipc/interfaces/innerkits/ipc_core/include" ]
   cflags = [
     "-g",
     "-O0",
@@ -33,9 +29,9 @@ ohos_fuzztest("NativeBufferFuzzTest") {
     "-fno-omit-frame-pointer",
   ]
   sources = [ "nativebuffer_fuzzer.cpp" ]
-  deps = [ "//foundation/graphic/graphic_2d:libsurface" ]
   external_deps = [
     "c_utils:utils",
+    "graphic_surface:surface",
     "hilog:libhilog",
   ]
 }
