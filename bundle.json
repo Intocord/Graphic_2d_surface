@@ -18,19 +18,13 @@
       "deps": {
         "components": [
           "c_utils",
-          "libhilog",
-          "ipc_core",
-          "samgr_proxy",
-          "utils",
-          "libeventhandler",
-          "hdi_display_device",
-          "bytrace_core",
           "eventhandler",
           "hilog",
           "hitrace",
           "ipc",
           "drivers_interface_display",
-          "init"
+          "init",
+          "bytrace"
         ],
         "third_party": [
           "libz"
