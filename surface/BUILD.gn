@@ -38,6 +38,11 @@ config("surface_public_config") {
     "//foundation/graphic/graphic_surface/scoped_bytrace/include",
   ]
 
+  if (defined(graphic_2d_delegator_configs.vendor_root)) {
+    include_dirs +=
+        graphic_2d_delegator_configs.libsurface_ext_delegator_include_dirs
+  }
+
   defines = []
   if (graphic_2d_feature_freemem_enable) {
     defines += [ "SURFACE_ENABLE_FREEMEM" ]
@@ -60,14 +65,18 @@ ohos_shared_library("surface") {
     "src/buffer_queue_producer.cpp",
     "src/buffer_utils.cpp",
     "src/consumer_surface.cpp",
+    "src/consumer_surface_delegator.cpp",
     "src/metadata_helper.cpp",
     "src/native_buffer.cpp",
     "src/native_window.cpp",
     "src/producer_surface.cpp",
+    "src/producer_surface_delegator.cpp",
     "src/surface_buffer_impl.cpp",
     "src/surface_delegate.cpp",
     "src/surface_tunnel_handle.cpp",
     "src/surface_utils.cpp",
+    "src/transact_surface_delegator_proxy.cpp",
+    "src/transact_surface_delegator_stub.cpp",
   ]
 
   configs = [ ":surface_config" ]
@@ -104,6 +113,11 @@ ohos_shared_library("surface") {
     "libnative_buffer.so",
     "libnative_window.so",
   ]
+
+  if (defined(graphic_2d_delegator_configs.vendor_root)) {
+    sources += graphic_2d_delegator_configs.libsurface_ext_delegator_sources
+    sources -= graphic_2d_delegator_configs.libsurface_ext_delegator_sources_del
+  }
 
   innerapi_tags = [ "chipsetsdk" ]
   part_name = "graphic_surface"
