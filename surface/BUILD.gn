@@ -31,6 +31,9 @@ config("surface_config") {
 config("surface_public_config") {
   include_dirs = [
     "//foundation/communication/ipc/interfaces/innerkits/ipc_core/include",
+    "//foundation/graphic/graphic_surface/frame_report/export",
+    "//foundation/graphic/graphic_surface/surface/include",
+    "//foundation/graphic/graphic_surface/interfaces/inner_api",
     "//foundation/graphic/graphic_surface/interfaces/inner_api/surface",
     "//foundation/graphic/graphic_surface/interfaces/inner_api/common",
     "//foundation/graphic/graphic_surface/interfaces/inner_api/utils",
@@ -60,14 +63,18 @@ ohos_shared_library("surface") {
     "src/buffer_queue_producer.cpp",
     "src/buffer_utils.cpp",
     "src/consumer_surface.cpp",
+    "src/consumer_surface_delegator.cpp",
     "src/metadata_helper.cpp",
     "src/native_buffer.cpp",
     "src/native_window.cpp",
     "src/producer_surface.cpp",
+    "src/producer_surface_delegator.cpp",
     "src/surface_buffer_impl.cpp",
     "src/surface_delegate.cpp",
     "src/surface_tunnel_handle.cpp",
     "src/surface_utils.cpp",
+    "src/transact_surface_delegator_proxy.cpp",
+    "src/transact_surface_delegator_stub.cpp",
   ]
 
   configs = [ ":surface_config" ]
@@ -79,6 +86,7 @@ ohos_shared_library("surface") {
 
   deps = [
     "$graphic_surface_root/buffer_handle:buffer_handle",
+    "$graphic_surface_root/frame_report:frame_report",
     "$graphic_surface_root/sandbox:sandbox_utils",
     "$graphic_surface_root/scoped_bytrace:scoped_bytrace",
     "$graphic_surface_root/sync_fence:sync_fence",
