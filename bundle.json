@@ -24,7 +24,9 @@
           "hilog",
           "hitrace",
           "init",
-          "ipc"
+          "ipc",
+          "video_processing_engine",
+          "drivers_interface_hwsched"
         ]
       },
       "build": {
@@ -35,15 +37,22 @@
         ],
         "inner_kits": [
           {
-            "type": "so",
+            "type": "none",
             "name": "//foundation/graphic/graphic_surface/surface:surface",
             "header": {
+              "header_base": [
+                "//foundation/graphic/graphic_surface/interfaces/inner_api/surface",
+                "//foundation/graphic/graphic_surface/interfaces/inner_api",
+                "//foundation/graphic/graphic_surface/surface/include"
+              ],
               "header_files": [
+                "buffer_utils.h",
                 "buffer_extra_data.h",
                 "common_types.h",
                 "external_window.h",
                 "native_buffer.h",
                 "native_buffer_inner.h",
+                "native_window.h",
                 "ibuffer_consumer_listener.h",
                 "ibuffer_producer.h",
                 "iconsumer_surface.h",
@@ -52,8 +61,7 @@
                 "surface_type.h",
                 "surface_utils.h",
                 "window.h"
-              ],
-              "header_base": "//foundation/graphic/graphic_surface/interfaces/inner_api/surface"
+              ]
             }
           },
           {

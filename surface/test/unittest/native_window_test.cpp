@@ -14,6 +14,7 @@
  */
 #include <gtest/gtest.h>
 #include "iconsumer_surface.h"
+#include <iservice_registry.h>
 #include <native_window.h>
 #include <securec.h>
 #include "buffer_log.h"
@@ -110,6 +111,7 @@ void NativeWindowTest::TearDownTestCase()
     cSurface = nullptr;
     producer = nullptr;
     pSurface = nullptr;
+    OH_NativeWindow_DestroyNativeWindow(nativeWindow);
     nativeWindow = nullptr;
     nativeWindowBuffer = nullptr;
 }
@@ -613,19 +615,6 @@ HWTEST_F(NativeWindowTest, Unreference001, Function | MediumTest | Level2)
 HWTEST_F(NativeWindowTest, DestroyNativeWindow001, Function | MediumTest | Level2)
 {
     OH_NativeWindow_DestroyNativeWindow(nullptr);
-}
-
-/*
-* Function: OH_NativeWindow_DestroyNativeWindow
-* Type: Function
-* Rank: Important(2)
-* EnvConditions: N/A
-* CaseDescription: 1. call OH_NativeWindow_DestroyNativeWindow
-*                  2. check ret
- */
-HWTEST_F(NativeWindowTest, DestroyNativeWindow002, Function | MediumTest | Level2)
-{
-    OH_NativeWindow_DestroyNativeWindow(nativeWindow);
 }
 
 /*
