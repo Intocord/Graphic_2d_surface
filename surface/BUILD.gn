@@ -38,6 +38,11 @@ config("surface_public_config") {
     "//foundation/graphic/graphic_surface/scoped_bytrace/include",
   ]
 
+  if (defined(graphic_surface_delegator_configs.vendor_root)) {
+    include_dirs +=
+        graphic_surface_delegator_configs.libsurface_ext_delegator_include_dirs
+  }
+
   defines = []
   if (graphic_2d_feature_freemem_enable) {
     defines += [ "SURFACE_ENABLE_FREEMEM" ]
@@ -68,6 +73,8 @@ ohos_shared_library("surface") {
     "src/surface_delegate.cpp",
     "src/surface_tunnel_handle.cpp",
     "src/surface_utils.cpp",
+    "src/transact_surface_delegator_proxy.cpp",
+    "src/transact_surface_delegator_stub.cpp",
   ]
 
   configs = [ ":surface_config" ]
@@ -98,6 +105,11 @@ ohos_shared_library("surface") {
       "drivers_interface_display:display_commontype_idl_headers",
       "drivers_interface_display:libdisplay_buffer_hdi_impl_v1_1",
     ]
+  }
+
+  if (defined(graphic_surface_delegator_configs.vendor_root)) {
+    sources += graphic_surface_delegator_configs.libsurface_ext_delegator_sources
+    sources -= graphic_surface_delegator_configs.libsurface_ext_delegator_sources_del
   }
 
   symlink_target_name = [
