@@ -11,4 +11,17 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+check_delegator_ext_file_args = [
+  "--filename",
+  rebase_path("//foundation/graphic/graphic_2d_ext/delegator/config.gni"),
+]
+graphic_2d_delegator_configs = {
+}
+if (exec_script(check_graphic_ext_file_script,
+                check_delegator_ext_file_args,
+                "string") == "True") {
+  graphic_2d_delegator_configs = {
+    import("//foundation/graphic/graphic_2d_ext/delegator/config.gni")
+  }
+}
 graphic_surface_root = "//foundation/graphic/graphic_surface"

@@ -28,15 +28,80 @@ group("unittest") {
     ":buffer_queue_producer_test",
     ":buffer_queue_test",
     ":buffer_shared_test",
+    ":consumer_surface_delegator_test",
     ":consumer_surface_test",
     ":metadata_helper_test",
     ":native_buffer_test",
     ":native_window_test",
+    ":producer_surface_delegator_test",
     ":producer_surface_test",
     ":surface_buffer_impl_test",
     ":surface_utils_test",
+    ":transact_surface_delegator_stub_test",
   ]
 }
+
+## UnitTest producer_surface_delegator_test {{{
+ohos_unittest("producer_surface_delegator_test") {
+  module_out_path = module_out_path
+
+  sources = []
+  if (defined(
+      graphic_2d_delegator_configs.libsurface_ext_test_producer_delegator_src)) {
+    sources +=
+        graphic_2d_delegator_configs.libsurface_ext_test_producer_delegator_src
+  } else {
+    sources += [ "producer_surface_delegator_test.cpp" ]
+  }
+
+  deps = [ ":surface_test_common" ]
+
+  external_deps = [
+    "c_utils:utils",
+    "hilog:libhilog",
+  ]
+}
+
+## UnitTest producer_surface_delegator_test }}}
+
+## UnitTest consumer_surface_delegator_test {{{
+ohos_unittest("consumer_surface_delegator_test") {
+  module_out_path = module_out_path
+
+  sources = [ "consumer_surface_delegator_test.cpp" ]
+
+  deps = [ ":surface_test_common" ]
+
+  external_deps = [
+    "c_utils:utils",
+    "hilog:libhilog",
+  ]
+}
+
+## UnitTest consumer_surface_delegator_test }}}
+
+## UnitTest transact_surface_delegator_stub_test {{{
+ohos_unittest("transact_surface_delegator_stub_test") {
+  module_out_path = module_out_path
+
+  sources = []
+  if (defined(
+      graphic_2d_delegator_configs.libsurface_ext_test_transact_delegator_src)) {
+    sources +=
+        graphic_2d_delegator_configs.libsurface_ext_test_transact_delegator_src
+  } else {
+    sources += [ "transact_surface_delegator_stub_test.cpp" ]
+  }
+
+  deps = [ ":surface_test_common" ]
+
+  external_deps = [
+    "c_utils:utils",
+    "hilog:libhilog",
+  ]
+}
+
+## UnitTest transact_surface_delegator_stub_test }}}
 
 ## UnitTest buffer_client_producer_remote_test {{{
 ohos_unittest("buffer_client_producer_remote_test") {
