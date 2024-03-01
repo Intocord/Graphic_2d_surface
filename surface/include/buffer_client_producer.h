@@ -54,9 +54,6 @@ public:
     uint32_t GetDefaultUsage() override;
     GSError SetTransform(GraphicTransformType transform) override;
 
-    GSError AttachBufferToQueue(sptr<SurfaceBuffer>& buffer) override;
-    GSError DetachBufferFromQueue(sptr<SurfaceBuffer>& buffer) override;
-
     GSError AttachBuffer(sptr<SurfaceBuffer>& buffer) override;
     GSError DetachBuffer(sptr<SurfaceBuffer>& buffer) override;
     GSError RegisterReleaseListener(sptr<IProducerListener> listener) override;
@@ -79,6 +76,8 @@ public:
     sptr<NativeSurface> GetNativeSurface() override;
 
     GSError SendDeathRecipientObject() override;
+    GSError AttachBufferToQueue(sptr<SurfaceBuffer>& buffer) override;
+    GSError DetachBufferFromQueue(sptr<SurfaceBuffer>& buffer) override;
 
 private:
     static inline BrokerDelegator<BufferClientProducer> delegator_;

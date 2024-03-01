@@ -711,6 +711,11 @@ GSError BufferQueue::AttachBufferToQueue(sptr<SurfaceBuffer> &buffer, InvokerTyp
     }
     {
         std::lock_guard<std::mutex> lockGuard(mutex_);
+        uint32_t sequence = buffer->GetSeqNum();
+        if (bufferQueueCache_.find(sequence) != bufferQueueCache_.end()) {
+            BLOGN_FAILURE_ID(sequence, "buffer is already in cache");
+            return GSERROR_API_FAILED;
+        }
         BufferElement ele;
         if (invokerType == InvokerType::PRODUCER_INVOKER) {
             ele = {
@@ -729,7 +734,6 @@ GSError BufferQueue::AttachBufferToQueue(sptr<SurfaceBuffer> &buffer, InvokerTyp
                 .fence = SyncFence::INVALID_FENCE,
             };
         }
-        uint32_t sequence = buffer->GetSeqNum();
         bufferQueueCache_[sequence] = ele;
         queueSize_++;
     }
@@ -760,8 +764,13 @@ GSError BufferQueue::DetachBufferFromQueue(sptr<SurfaceBuffer> &buffer, InvokerT
                 return GSERROR_INVALID_OPERATING;
             }
         }
-        queueSize_--;
-        bufferQueueCache_.erase(sequence);
+        if (queueSize_ > 0) {
+            queueSize_--;
+            bufferQueueCache_.erase(sequence);
+        } else {
+            BLOGN_FAILURE_ID(sequence, "there has no buffer");
+            return GSERROR_INVALID_OPERATING;
+        }
     }
     return GSERROR_OK;
 }
