@@ -76,6 +76,8 @@ public:
     sptr<NativeSurface> GetNativeSurface() override;
 
     GSError SendDeathRecipientObject() override;
+    GSError AttachBufferToQueue(sptr<SurfaceBuffer>& buffer) override;
+    GSError DetachBufferFromQueue(sptr<SurfaceBuffer>& buffer) override;
 
 private:
     static inline BrokerDelegator<BufferClientProducer> delegator_;

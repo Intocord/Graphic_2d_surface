@@ -60,6 +60,8 @@ public:
     void SetStatus(bool status);
     GSError OnConsumerDied();
     GSError GoBackground();
+    GSError AttachBufferToQueue(sptr<SurfaceBuffer>& buffer);
+    GSError DetachBufferFromQueue(sptr<SurfaceBuffer>& buffer);
 
 private:
     sptr<BufferQueue> bufferQueue_ = nullptr;

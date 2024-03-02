@@ -39,6 +39,11 @@ enum BufferState {
     BUFFER_STATE_ATTACHED,
 };
 
+enum InvokerType {
+    PRODUCER_INVOKER,
+    CONSUMER_INVOKER,
+};
+
 using BufferElement = struct BufferElement {
     sptr<SurfaceBuffer> buffer;
     BufferState state;
@@ -139,6 +144,8 @@ public:
     void SetStatus(bool status);
 
     GSError SetProducerCacheCleanFlag(bool flag);
+    GSError AttachBufferToQueue(sptr<SurfaceBuffer> &buffer, InvokerType invokerType);
+    GSError DetachBufferFromQueue(sptr<SurfaceBuffer> &buffer, InvokerType invokerType);
 
 private:
     GSError AllocBuffer(sptr<SurfaceBuffer>& buffer, const BufferRequestConfig &config);

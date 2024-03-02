@@ -123,6 +123,9 @@ public:
     virtual GSError SetWptrNativeWindowToPSurface(void* nativeWindow) = 0;
     virtual GSError GetLastFlushedBuffer(sptr<SurfaceBuffer>& buffer,
                                 sptr<SyncFence>& fence, float matrix[16]) = 0;
+    virtual GSError AttachBufferToQueue(sptr<SurfaceBuffer>& buffer) = 0;
+    virtual GSError DetachBufferFromQueue(sptr<SurfaceBuffer>& buffer) = 0;
+
 protected:
     IConsumerSurface() = default;
 };
