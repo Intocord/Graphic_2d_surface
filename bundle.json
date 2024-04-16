@@ -13,6 +13,9 @@
       "name": "graphic_surface",
       "subsystem": "graphic",
       "adapted_system_type": [ "standard" ],
+      "features": [
+        "graphic_surface_feature_enable_afbc"
+      ],
       "rom": "10000KB",
       "ram": "10000KB",
       "deps": {

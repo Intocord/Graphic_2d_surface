@@ -12,7 +12,6 @@
 # limitations under the License.
 
 import("//build/ohos.gni")
-import("//foundation/graphic/graphic_2d/graphic_config.gni")
 import("//foundation/graphic/graphic_surface/graphic_surface_config.gni")
 
 if (graphic_2d_ext_delegator && graphic_2d_ext_delegator_gni != "") {
@@ -55,12 +54,6 @@ config("surface_public_config") {
   }
 
   defines = []
-  if (graphic_2d_feature_freemem_enable) {
-    defines += [ "SURFACE_ENABLE_FREEMEM" ]
-  }
-  if (graphic_2d_feature_drivers_interface_display_enable) {
-    defines += [ "DRIVERS_INTERFACE_DISPLAY_ENABLE" ]
-  }
   defines += gpu_defines
 
   cflags = [ "-Wno-error=deprecated-declarations" ]
