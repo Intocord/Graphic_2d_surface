@@ -33,6 +33,10 @@ config("sync_fence_public_config") {
   include_dirs = [
     "include",
     "//foundation/graphic/graphic_surface/interfaces/inner_api/utils",
+    "//commonlibrary/c_utils/base/include",
+    "//base/hiviewdfx/hilog/interfaces/native/innerkits",
+    "//base/notification/eventhandler/interfaces/inner_api",
+    "//foundation/graphic/graphic_2d/utils/log",
   ]
 }
 
@@ -51,9 +55,9 @@ ohos_shared_library("sync_fence") {
 
   public_external_deps = [
     "c_utils:utils",
-    "hitrace:hitrace_meter",
-    "hilog:libhilog",
     "eventhandler:libeventhandler",
+    "hilog:libhilog",
+    "hitrace:hitrace_meter",
   ]
 
   innerapi_tags = [

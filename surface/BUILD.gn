@@ -45,6 +45,9 @@ config("surface_public_config") {
   ]
 
   defines = []
+  if (is_emulator) {
+    defines += [ "SURFACE_EMULATOR" ]
+  }
   defines += gpu_defines
 
   cflags = [ "-Wno-error=deprecated-declarations" ]
@@ -107,7 +110,7 @@ ohos_shared_library("surface") {
     "init:libbegetutil",
   ]
 
-  public_external_deps = [ "ipc:ipc_core" ]
+  public_external_deps = [ "ipc:ipc_single" ]
 
   symlink_target_name = [
     "libnative_buffer.so",

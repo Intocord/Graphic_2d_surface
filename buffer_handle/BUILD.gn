@@ -29,6 +29,11 @@ config("buffer_handle_config") {
 config("buffer_handle_public_config") {
   include_dirs = [
     "//foundation/graphic/graphic_surface/interfaces/inner_api/utils",
+    "../../../../drivers/peripheral/base",
+    "../../../../commonlibrary/c_utils/base/include",
+    "../../../../base/hiviewdfx/hilog/interfaces/native/innerkits",
+    "../../../../base/notification/eventhandler/interfaces/inner_api",
+    "../../../../foundation/graphic/graphic_2d/utils/log",
   ]
 }
 
@@ -43,9 +48,9 @@ ohos_static_library("buffer_handle") {
 
   public_external_deps = [
     "c_utils:utils",
+    "eventhandler:libeventhandler",
     "hdf_core:libhdf_utils",
     "hilog:libhilog",
-    "eventhandler:libeventhandler",
   ]
   subsystem_name = "graphic"
   part_name = "graphic_surface"
