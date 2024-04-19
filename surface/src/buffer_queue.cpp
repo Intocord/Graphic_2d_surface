@@ -1050,8 +1050,10 @@ GSError BufferQueue::SetQueueSize(uint32_t queueSize)
         return GSERROR_INVALID_ARGUMENTS;
     }
     {
-        std::lock_guard<std::mutex> lockGuard(mutex_);
-        DeleteBuffersLocked(queueSize_ - queueSize);
+        if (queueSize_ > queueSize) {
+            std::lock_guard<std::mutex> lockGuard(mutex_);
+            DeleteBuffersLocked(queueSize_ - queueSize);
+        }
     }
     // if increase the queue size, try to wakeup the blocked thread
     if (queueSize > queueSize_) {
@@ -1509,14 +1511,16 @@ void BufferQueue::Dump(std::string &result)
     allSurfacesMemSize += memSizeInKB;
     uint32_t resultLen = result.size();
     std::string dumpEndFlag = "dumpend";
-    std::string dumpEndIn(result, resultLen - dumpEndFlag.size(), resultLen - 1);
-    if (dumpEndIn == dumpEndFlag) {
-        ss << allSurfacesMemSize;
-        std::string dumpEndStr = ss.str();
-        result.erase(resultLen - dumpEndFlag.size(), resultLen - 1);
-        result += dumpEndStr + " KiB.\n";
-        allSurfacesMemSize = 0;
-        return;
+    if (resultLen > dumpEndFlag.size()) {
+        std::string dumpEndIn(result, resultLen - dumpEndFlag.size(), dumpEndFlag.size());
+        if (dumpEndIn == dumpEndFlag) {
+            ss << allSurfacesMemSize;
+            std::string dumpEndStr = ss.str();
+            result.erase(resultLen - dumpEndFlag.size(), dumpEndFlag.size());
+            result += dumpEndStr + " KiB.\n";
+            allSurfacesMemSize = 0;
+            return;
+        }
     }
 
     ss.str("");
