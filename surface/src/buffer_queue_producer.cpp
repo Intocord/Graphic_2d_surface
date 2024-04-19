@@ -375,6 +375,10 @@ int32_t BufferQueueProducer::RegisterReleaseListenerRemote(MessageParcel &argume
 {
     sptr<IRemoteObject> listenerObject = arguments.ReadRemoteObject();
     sptr<IProducerListener> listener = iface_cast<IProducerListener>(listenerObject);
+    if (!listener) {
+        reply.WriteInt32(GSERROR_INVALID_ARGUMENTS);
+        return 0;
+    }
     GSError sret = RegisterReleaseListener(listener);
     reply.WriteInt32(sret);
     return 0;
