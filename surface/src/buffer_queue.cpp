@@ -471,6 +471,28 @@ GSError BufferQueue::CheckBufferQueueCache(uint32_t sequence)
     return GSERROR_OK;
 }
 
+GSError BufferQueue::DelegatorQueueBuffer(uint32_t sequence, const sptr<SyncFence>& fence)
+{
+    auto consumerDelegator = wpCSurfaceDelegator_.promote();
+    if (consumerDelegator == nullptr) {
+        BLOGE("Consumer surface delegator has been expired");
+        return GSERROR_INVALID_ARGUMENTS;
+    }
+    GSError ret = consumerDelegator->QueueBuffer(bufferQueueCache_[sequence].buffer, fence->Get());
+    if (ret != GSERROR_OK) {
+        BLOGNE("Consumer surface delegator failed to queuebuffer");
+    }
+    {
+        std::lock_guard<std::mutex> lockGuard(mutex_);
+        bufferQueueCache_[sequence].state = BUFFER_STATE_ACQUIRED;
+    }
+    ret = ReleaseBuffer(bufferQueueCache_[sequence].buffer, SyncFence::INVALID_FENCE);
+    if (ret != GSERROR_OK) {
+        BLOGNE("Consumer surface delegator failed to releasebuffer");
+    }
+    return ret;
+}
+
 GSError BufferQueue::FlushBuffer(uint32_t sequence, const sptr<BufferExtraData> &bedata,
     const sptr<SyncFence>& fence, const BufferFlushConfigWithDamages &config)
 {
@@ -515,15 +537,7 @@ GSError BufferQueue::FlushBuffer(uint32_t sequence, const sptr<BufferExtraData> 
         sequence, uniqueId_, fence->Get());
 
     if (wpCSurfaceDelegator_ != nullptr) {
-        auto consumerDelegator = wpCSurfaceDelegator_.promote();
-        if (consumerDelegator == nullptr) {
-            BLOGE("Consumer surface delegator has been expired");
-            return GSERROR_INVALID_ARGUMENTS;
-        }
-        sret = consumerDelegator->QueueBuffer(bufferQueueCache_[sequence].buffer, fence->Get());
-        if (sret != GSERROR_OK) {
-            BLOGNE("Consumer surface delegator failed to dequeuebuffer");
-        }
+        sret = DelegatorQueueBuffer(sequence, fence);
     }
     return sret;
 }
