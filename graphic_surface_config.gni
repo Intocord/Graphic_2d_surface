@@ -11,6 +11,25 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+declare_args() {
+  graphic_surface_feature_enable_afbc = false
+}
+
+rs_common_define = []
+
+rosen_cross_platform =
+    current_os == "mac" || current_os == "mingw" || current_os == "linux" ||
+    current_os == "android" || current_os == "ios"
+
+if (rosen_cross_platform) {
+  rs_common_define += [ "ROSEN_TRACE_DISABLE" ]
+}
+
+surface_gpu_defines = []
+if (graphic_surface_feature_enable_afbc) {
+  surface_gpu_defines += [ "RS_ENABLE_AFBC" ]
+}
+
 graphic_surface_root = "//foundation/graphic/graphic_surface"
 
 declare_args() {
