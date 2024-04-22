@@ -153,6 +153,13 @@ GSError SurfaceBufferImpl::Alloc(const BufferRequestConfig &config)
     auto dret = g_displayBuffer->AllocMem(info, handle);
     if (dret == GRAPHIC_DISPLAY_SUCCESS) {
         std::lock_guard<std::mutex> lock(mutex_);
+        if (handle != nullptr) {
+            dret = g_displayBuffer->RegisterBuffer(*handle);
+            if (dret != GRAPHIC_DISPLAY_SUCCESS && dret != GRAPHIC_DISPLAY_NOT_SUPPORT) {
+                BLOGE("AllocMem RegisterBuffer Failed with %{public}d", dret);
+                return GenerateError(GSERROR_API_FAILED, dret);
+            }
+        }
         surfaceBufferColorGamut_ = static_cast<GraphicColorGamut>(config.colorGamut);
         transform_ = static_cast<GraphicTransformType>(config.transform);
         surfaceBufferWidth_ = config.width;
@@ -563,11 +570,21 @@ GSError SurfaceBufferImpl::ReadBufferRequestConfig(MessageParcel &parcel)
 
 GSError SurfaceBufferImpl::ReadFromMessageParcel(MessageParcel &parcel)
 {
+    if (GetDisplayBuffer() == nullptr) {
+        BLOGE("GetDisplayBuffer failed!");
+        return GSERROR_INTERNAL;
+    }
+
     std::lock_guard<std::mutex> lock(mutex_);
     FreeBufferHandleLocked();
     handle_ = ReadBufferHandle(parcel);
     if (handle_ == nullptr) {
         return GSERROR_API_FAILED;
+    }
+    auto dret = g_displayBuffer->RegisterBuffer(*handle_);
+    if (dret != GRAPHIC_DISPLAY_SUCCESS && dret != GRAPHIC_DISPLAY_NOT_SUPPORT) {
+        BLOGE("ReadFromMessageParce RegisterBuffer Failed with %{public}d", dret);
+        return GenerateError(GSERROR_API_FAILED, dret);
     }
     return GSERROR_OK;
 }
