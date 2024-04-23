@@ -157,7 +157,7 @@ GSError SurfaceBufferImpl::Alloc(const BufferRequestConfig &config)
             dret = g_displayBuffer->RegisterBuffer(*handle);
             if (dret != GRAPHIC_DISPLAY_SUCCESS && dret != GRAPHIC_DISPLAY_NOT_SUPPORT) {
                 BLOGE("AllocMem RegisterBuffer Failed with %{public}d", dret);
-                return GenerateError(GSERROR_API_FAILED, dret);
+                //return GenerateError(GSERROR_API_FAILED, dret);
             }
         }
         surfaceBufferColorGamut_ = static_cast<GraphicColorGamut>(config.colorGamut);
@@ -584,7 +584,7 @@ GSError SurfaceBufferImpl::ReadFromMessageParcel(MessageParcel &parcel)
     auto dret = g_displayBuffer->RegisterBuffer(*handle_);
     if (dret != GRAPHIC_DISPLAY_SUCCESS && dret != GRAPHIC_DISPLAY_NOT_SUPPORT) {
         BLOGE("ReadFromMessageParce RegisterBuffer Failed with %{public}d", dret);
-        return GenerateError(GSERROR_API_FAILED, dret);
+        //return GenerateError(GSERROR_API_FAILED, dret);
     }
     return GSERROR_OK;
 }
