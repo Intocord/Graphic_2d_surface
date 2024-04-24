@@ -527,6 +527,12 @@ GSError BufferQueue::FlushBuffer(uint32_t sequence, sptr<BufferExtraData> bedata
         sret = consumerDelegator->QueueBuffer(bufferQueueCache_[sequence].buffer, fence->Get());
         if (sret != GSERROR_OK) {
             BLOGNE("Consumer surface delegator failed to dequeuebuffer");
+            return sret;
+        }
+        bufferQueueCache_[sequence].state = BUFFER_STATE_ACQUIRED;
+        sret = ReleaseBuffer(bufferQueueCache_[sequence].buffer, SyncFence::INVALID_FENCE);
+        if (sret != GSERROR_OK) {
+            BLOGNE("Consumer surface delegator failed to releasebuffer");
         }
     }
     return sret;
