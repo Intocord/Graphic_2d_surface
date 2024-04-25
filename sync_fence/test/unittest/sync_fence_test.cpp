@@ -439,19 +439,49 @@ HWTEST_F(SyncFenceTest, TrackFenceTest, Function | MediumTest | Level2)
 {
     sptr<SyncTimeline> syncTimeline_ = new SyncTimeline();
     bool valid = syncTimeline_->IsValid();
+    ASSERT_EQ(true, valid);
+    int32_t fd = syncTimeline_->GenerateFence("test sw_sync_fence_timeline", 1);
+    sptr<SyncFence> syncFence = new SyncFence(fd);
+    ASSERT_GE(fd, 0);
+
+    auto tracker = std::make_shared<SyncFenceTracker>("test sw_sync_fence");
+    tracker->TrackFence(syncFence);
+
+    // increase timeline from 0 -> 1
+    auto ret = syncTimeline_->IncreaseSyncPoint(1);
+    ASSERT_EQ(ret, 0);
+    tracker->TrackFence(syncFence);
+}
+
+/*
+* Function: TrackFenceTestAcquireFence
+* Type: Function
+* Rank: Important(2)
+* EnvConditions: N/A
+* CaseDescription: 1. call TrackFence, call Loop
+*                  2. check ret
+*/
+HWTEST_F(SyncFenceTest, TrackFenceTestAcquireFence, Function | MediumTest | Level2)
+{
+    sptr<SyncTimeline> syncTimeline_ = new SyncTimeline();
+    bool valid = syncTimeline_->IsValid();
     if (valid) {
-        ASSERT_EQ(true, valid);
-        int32_t fd = syncTimeline_->GenerateFence("test sw_sync_fence_timeline", 1);
-        sptr<SyncFence> syncFence = new SyncFence(fd);
+        int32_t fd = syncTimeline_->GenerateFence("Acquire Fence", 20);
         ASSERT_GE(fd, 0);
+        sptr<SyncFence> syncFence = new SyncFence(fd);
 
-        auto tracker = std::make_shared<SyncFenceTracker>("test sw_sync_fence");
-        tracker->TrackFence(syncFence);
-
-        // increase timeline from 0 -> 1
-        auto ret = syncTimeline_->IncreaseSyncPoint(1);
+        auto ret = syncTimeline_->IncreaseSyncPoint(15);
         ASSERT_EQ(ret, 0);
+        auto st = syncFence->GetStatus();
+        ASSERT_EQ(st, FenceStatus::ACTIVE);
+
+        auto tracker = std::make_shared<SyncFenceTracker>("Acquire Fence");
         tracker->TrackFence(syncFence);
+
+        ret = syncTimeline_->IncreaseSyncPoint(15);
+        ASSERT_EQ(ret, 0);
+        st = syncFence->GetStatus();
+        ASSERT_EQ(st, FenceStatus::SIGNALED);
     } else {
         ASSERT_EQ(valid, false);
     }
