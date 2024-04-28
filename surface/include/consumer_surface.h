@@ -131,6 +131,10 @@ public:
     GSError DetachBufferFromQueue(sptr<SurfaceBuffer>& buffer) override;
     GraphicTransformType GetTransformHint() const override;
     GSError SetTransformHint(GraphicTransformType transformHint) override;
+    GSError SetSurfaceSourceType(OHSurfaceSource sourceType) override;
+    OHSurfaceSource GetSurfaceSourceType() const override;
+    GSError SetSurfaceAppFrameworkType(std::string appFrameworkType) override;
+    std::string GetSurfaceAppFrameworkType() const override;
 
     void SetRequestWidthAndHeight(int32_t width, int32_t height) override;
     int32_t GetRequestWidth() override;
