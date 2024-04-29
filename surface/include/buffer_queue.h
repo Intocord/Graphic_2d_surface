@@ -157,6 +157,12 @@ public:
     GSError SetTransformHint(GraphicTransformType transformHint);
     GraphicTransformType GetTransformHint() const;
 
+    GSError SetSurfaceSourceType(OHSurfaceSource sourceType);
+    OHSurfaceSource GetSurfaceSourceType() const;
+
+    GSError SetSurfaceAppFrameworkType(std::string appFrameworkType);
+    std::string GetSurfaceAppFrameworkType() const;
+
 private:
     GSError AllocBuffer(sptr<SurfaceBuffer>& buffer, const BufferRequestConfig &config);
     void DeleteBufferInCache(uint32_t sequence);
@@ -218,6 +224,8 @@ private:
     wptr<ConsumerSurfaceDelegator> wpCSurfaceDelegator_;
     bool isCpuAccessable_ = false;
     GraphicTransformType transformHint_ = GraphicTransformType::GRAPHIC_ROTATE_NONE;
+    OHSurfaceSource sourceType_ = OHSurfaceSource::OH_SURFACE_SOURCE_DEFAULT;
+    std::string appFrameworkType_ = "";
 };
 }; // namespace OHOS
 
