@@ -24,8 +24,10 @@
           "eventhandler",
           "hilog",
           "hitrace",
+          "hisysevent",
           "init",
-          "ipc"
+          "ipc",
+          "resource_schedule_service"
         ]
       },
       "build": {
