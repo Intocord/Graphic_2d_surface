@@ -15,7 +15,13 @@
 
 #include "sync_fence_tracker.h"
 #include "hilog/log.h"
-#include "rs_trace.h"
+
+#ifndef ROSEN_TRACE_DISABLE
+#include "hitrace_meter.h"
+#define RS_TRACE_NAME_FMT(fmt, ...) HITRACE_METER_FMT(HITRACE_TAG_GRAPHIC_AGP, fmt, ##__VA_ARGS__)
+#else
+#define RS_TRACE_NAME_FMT(fmt, ...)
+#endif //ROSEN_TRACE_DISABLE
 
 namespace OHOS {
 using namespace OHOS::HiviewDFX;
