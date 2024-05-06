@@ -32,7 +32,7 @@
 
 using namespace OHOS;
 
-OHNativeWindow* CreateNativeWindowFromSurface(void* pSurface)
+OHNativeWindow* CreateNativeWindowFromSurface(void* pSurface, bool isProtected)
 {
     if (pSurface == nullptr) {
         BLOGE("parameter error, please check input parameter");
@@ -50,6 +50,9 @@ OHNativeWindow* CreateNativeWindowFromSurface(void* pSurface)
     nativeWindow->config.width = nativeWindow->surface->GetDefaultWidth();
     nativeWindow->config.height = nativeWindow->surface->GetDefaultHeight();
     nativeWindow->config.usage = BUFFER_USAGE_CPU_READ | BUFFER_USAGE_MEM_DMA;
+    if (isProtected) {
+        nativeWindow->config.usage |= BUFFER_USAGE_PROTECTED;
+    }
     nativeWindow->config.format = GRAPHIC_PIXEL_FMT_RGBA_8888;
     nativeWindow->config.strideAlignment = 8;   // default stride is 8
     nativeWindow->config.timeout = 3000;        // default timeout is 3000 ms

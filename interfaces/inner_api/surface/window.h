@@ -31,7 +31,7 @@ enum NativeObjectMagic {
 };
 
 // pSurface type is OHOS::sptr<OHOS::Surface>*
-OHNativeWindow* CreateNativeWindowFromSurface(void* pSurface);
+OHNativeWindow* CreateNativeWindowFromSurface(void* pSurface, bool isProtected = false);
 void DestoryNativeWindow(OHNativeWindow* window);
 
 // pSurfaceBuffer type is OHOS::sptr<OHOS::SurfaceBuffer>*
