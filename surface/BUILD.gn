@@ -35,6 +35,7 @@ config("surface_config") {
 config("surface_public_config") {
   include_dirs = [
     "//foundation/communication/ipc/interfaces/innerkits/ipc_core/include",
+    "//foundation/communication/ipc/interfaces/innerkits/c_api/include",
     "$graphic_surface_root/utils/frame_report/export",
     "$graphic_surface_root/surface/include",
     "$graphic_surface_root/interfaces/inner_api",
@@ -122,6 +123,7 @@ ohos_shared_library("surface") {
     "hitrace:hitrace_meter",
     "init:libbegetutil",
     "ipc:ipc_single",
+    "ipc:ipc_ndk"
   ]
 
   symlink_target_name = [
