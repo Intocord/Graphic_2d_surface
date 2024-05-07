@@ -643,6 +643,51 @@ void NativeWindowSetBufferHold(OHNativeWindow *window)
     window->surface->SetBufferHold(true);
 }
 
+int32_t NativeWindowWriteToParcel(OHNativeWindow *window, OHIPCParcel *parcel)
+{
+    if (window == nullptr) {
+        BLOGE("parameter error, please check input parameter");
+        return OHOS::SURFACE_ERROR_INVALID_PARAM;
+    }
+    if (parcel == nullptr || parcel->msgParcel == nullptr) {
+        BLOGE("parcel error, please check input parcel");
+        return OHOS::SURFACE_ERROR_INVALID_PARAM;
+    }
+    sptr<OHOS::Surface> surface = window->surface;
+    if (Surface == nullptr) {
+        BLOGE("surface error, please check input parameter");
+        return OHOS::SURFACE_ERROR_INVALID_PARAM;
+    }
+    auto producer = surface->GetProducer();
+    (parcel->msgParcel)->WriteRemoteObject(producer->AsObject());
+    return OHOS::GSERROR_OK;
+}
+
+OHNativeWindow *NativeWindowReadFromParcel(OHIPCParcel *parcel)
+{
+    if (parcel == nullptr || parcel->msgParcel == nullptr) {
+        BLOGE("parcel error, please check input parcel");
+        return nullptr;
+    }
+    sptr<OHOS::IRemoteObject> surfaceObject = (parcel->msgParcel)->ReadRemoteObject();
+    if(surfaceObject == nullptr) {
+        BLOGE("object error, please check input parcel");
+        return nullptr;
+    }
+    sptr<OHOS::IBufferProducer> bp = iface_cast<IBufferProducer>(surfaceObject);
+    sptr <OHOS::Surface> surface = OHOS::Surface::CreateSurfaceAsProducer(bp);
+    if (surface == nullptr) {
+        BLOGE("read error, producer surface create failed");
+        return nullptr;
+    }
+    auto utils = SurfaceUtils::GetInstance();
+    OHNativeWindow* window = reinterpret_cast<OHNativeWindow*>(utils->GetNativeWindow(surface->GetUniqueId()));
+    if (window == nullptr) {
+        window = CreateNativeWindowFromSurface(surface);
+    }
+    return window;
+}
+
 NativeWindow::NativeWindow() : NativeWindowMagic(NATIVE_OBJECT_MAGIC_WINDOW), surface(nullptr)
 {
 }
@@ -695,4 +740,6 @@ WEAK_ALIAS(NativeWindowSetTunnelHandle, OH_NativeWindow_NativeWindowSetTunnelHan
 WEAK_ALIAS(GetSurfaceId, OH_NativeWindow_GetSurfaceId);
 WEAK_ALIAS(CreateNativeWindowFromSurfaceId, OH_NativeWindow_CreateNativeWindowFromSurfaceId);
 WEAK_ALIAS(NativeWindowSetBufferHold, OH_NativeWindow_SetBufferHold);
+WEAK_ALIAS(NativeWindowWriteToParcel, OH_NativeWindow_WriteToParcel);
+WEAK_ALIAS(NativeWindowReadFromParcel, OH_NativeWindow_ReadFromParcel);
 
