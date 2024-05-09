@@ -654,7 +654,7 @@ int32_t NativeWindowWriteToParcel(OHNativeWindow *window, OHIPCParcel *parcel)
         return OHOS::SURFACE_ERROR_INVALID_PARAM;
     }
     sptr<OHOS::Surface> surface = window->surface;
-    if (Surface == nullptr) {
+    if (surface == nullptr) {
         BLOGE("surface error, please check input parameter");
         return OHOS::SURFACE_ERROR_INVALID_PARAM;
     }
@@ -670,7 +670,7 @@ OHNativeWindow *NativeWindowReadFromParcel(OHIPCParcel *parcel)
         return nullptr;
     }
     sptr<OHOS::IRemoteObject> surfaceObject = (parcel->msgParcel)->ReadRemoteObject();
-    if(surfaceObject == nullptr) {
+    if (surfaceObject == nullptr) {
         BLOGE("object error, please check input parcel");
         return nullptr;
     }
