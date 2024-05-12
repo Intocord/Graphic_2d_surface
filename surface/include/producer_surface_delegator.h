@@ -49,7 +49,7 @@ private:
     sptr<SurfaceBuffer> GetBufferLocked(int32_t slot);
     int32_t GetSlotLocked(const sptr<SurfaceBuffer>& buffer);
     GSError RetryFlushBuffer(const sptr<SurfaceBuffer>& buffer, const sptr<SyncFence>& fence,
-                             BufferFlushConfig& config)
+                             BufferFlushConfig& config);
 };
 } // namespace OHOS
 #endif // PRODUCER_SURFACE_DELEGATOR_H
