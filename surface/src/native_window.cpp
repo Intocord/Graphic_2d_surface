@@ -661,8 +661,8 @@ int32_t NativeWindowWriteToParcel(OHNativeWindow *window, OHIPCParcel *parcel)
         BLOGE("parcel error, please check input parcel");
         return OHOS::SURFACE_ERROR_INVALID_PARAM;
     }
-    sptr<OHOS::Surface> surface = window->surface;
-    if (surface == nullptr) {
+    sptr<OHOS::Surface> windowSurface = window->surface;
+    if (windowSurface == nullptr) {
         BLOGE("parcel error, please check input parcel");
         return OHOS::SURFACE_ERROR_INVALID_PARAM;
     }
@@ -683,15 +683,15 @@ OHNativeWindow *NativeWindowReadFromParcel(OHIPCParcel *parcel)
         return nullptr;
     }
     sptr<OHOS::IBufferProducer> bp = iface_cast<IBufferProducer>(surfaceObject);
-    sptr <OHOS::Surface> surface = OHOS::Surface::CreateSurfaceAsProducer(bp);
-    if (surface == nullptr) {
+    sptr <OHOS::Surface> windowSurface = OHOS::Surface::CreateSurfaceAsProducer(bp);
+    if (windowSurface == nullptr) {
         BLOGE("read error, producersurface create failed");
         return nullptr;
     }
     auto utils = SurfaceUtils::GetInstance();
-    OHNativeWindow* window = reinterpret_cast<OHNativeWindow*>(utils->GetNativeWindow(surface->GetUniqueId()));
+    OHNativeWindow* window = reinterpret_cast<OHNativeWindow*>(utils->GetNativeWindow(windowSurface->GetUniqueId()));
     if (window == nullptr) {
-        window = CreateNativeWindowFromSurface(surface);
+        window = CreateNativeWindowFromSurface(windowSurface);
     }
     return window;
 }
