@@ -26,6 +26,7 @@
 #include "native_surface.h"
 #include "surface_buffer.h"
 #include "surface_type.h"
+#include "external_window.h"
 
 namespace OHOS {
 class SyncFence;
@@ -47,10 +48,10 @@ public:
     virtual GSError RequestBuffer(const BufferRequestConfig &config, sptr<BufferExtraData> &bedata,
                                   RequestBufferReturnValue &retval) = 0;
 
-    virtual GSError CancelBuffer(uint32_t sequence, const sptr<BufferExtraData> &bedata) = 0;
+    virtual GSError CancelBuffer(uint32_t sequence, sptr<BufferExtraData> bedata) = 0;
 
-    virtual GSError FlushBuffer(uint32_t sequence, const sptr<BufferExtraData> &bedata,
-                                const sptr<SyncFence>& fence, BufferFlushConfigWithDamages &config) = 0;
+    virtual GSError FlushBuffer(uint32_t sequence, sptr<BufferExtraData> bedata,
+                                sptr<SyncFence> fence, BufferFlushConfigWithDamages &config) = 0;
 
     virtual GSError AttachBuffer(sptr<SurfaceBuffer>& buffer) = 0;
     virtual GSError DetachBuffer(sptr<SurfaceBuffer>& buffer) = 0;
@@ -80,6 +81,7 @@ public:
     virtual GSError Disconnect() = 0;
 
     virtual GSError SetScalingMode(uint32_t sequence, ScalingMode scalingMode) = 0;
+    virtual GSError SetBufferHold(bool hold) = 0;
     virtual GSError SetMetaData(uint32_t sequence, const std::vector<GraphicHDRMetaData> &metaData) = 0;
     virtual GSError SetMetaDataSet(uint32_t sequence, GraphicHDRMetadataKey key,
                                    const std::vector<uint8_t> &metaData) = 0;
@@ -89,16 +91,23 @@ public:
     virtual sptr<NativeSurface> GetNativeSurface() = 0;
     virtual GSError UnRegisterReleaseListener() = 0;
     virtual GSError GetLastFlushedBuffer(sptr<SurfaceBuffer>& buffer,
-        sptr<SyncFence>& fence, float matrix[16]) = 0;
+        sptr<SyncFence>& fence, float matrix[16], bool isUseNewMatrix) = 0;
     virtual GSError SendAddDeathRecipientObject() = 0;
     virtual GSError AttachBuffer(sptr<SurfaceBuffer>& buffer, int32_t timeOut) = 0;
 
     virtual GSError GetTransform(GraphicTransformType &transform) = 0;
 
-    virtual GSError AttachBufferToQueue(sptr<SurfaceBuffer>& buffer) = 0;
-    virtual GSError DetachBufferFromQueue(sptr<SurfaceBuffer>& buffer) = 0;
+    virtual GSError AttachBufferToQueue(sptr<SurfaceBuffer> buffer) = 0;
+    virtual GSError DetachBufferFromQueue(sptr<SurfaceBuffer> buffer) = 0;
     virtual GSError GetTransformHint(GraphicTransformType &transformHint) = 0;
     virtual GSError SetTransformHint(GraphicTransformType transformHint) = 0;
+    virtual GSError SetScalingMode(ScalingMode scalingMode) = 0;
+
+    virtual GSError SetSurfaceSourceType(OHSurfaceSource sourceType) = 0;
+    virtual GSError GetSurfaceSourceType(OHSurfaceSource &sourceType) = 0;
+
+    virtual GSError SetSurfaceAppFrameworkType(std::string appFrameworkType) = 0;
+    virtual GSError GetSurfaceAppFrameworkType(std::string &appFrameworkType) = 0;
     DECLARE_INTERFACE_DESCRIPTOR(u"surf.IBufferProducer");
 
 protected:
@@ -136,6 +145,12 @@ protected:
         BUFFER_PRODUCER_SET_DEFAULT_USAGE = 30,
         BUFFER_PRODUCER_GET_TRANSFORMHINT = 31,
         BUFFER_PRODUCER_SET_TRANSFORMHINT = 32,
+        BUFFER_PRODUCER_SET_BUFFER_HOLD = 33,
+        BUFFER_PRODUCER_SET_SOURCE_TYPE = 34,
+        BUFFER_PRODUCER_GET_SOURCE_TYPE = 35,
+        BUFFER_PRODUCER_SET_APP_FRAMEWORK_TYPE = 36,
+        BUFFER_PRODUCER_GET_APP_FRAMEWORK_TYPE = 37,
+        BUFFER_PRODUCER_SET_SCALING_MODEV2 = 38,
     };
 };
 } // namespace OHOS

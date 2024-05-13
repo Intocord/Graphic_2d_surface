@@ -18,6 +18,7 @@
 #include <mutex>
 
 #include <message_parcel.h>
+#include <parameters.h>
 #include <securec.h>
 #include <sys/mman.h>
 #include "buffer_log.h"
@@ -107,12 +108,14 @@ SurfaceBufferImpl::SurfaceBufferImpl()
 
         mutex.unlock();
     }
+    metaDataCache_.clear();
     bedata_ = new BufferExtraDataImpl;
     BLOGD("ctor +[%{public}u]", sequenceNumber_);
 }
 
 SurfaceBufferImpl::SurfaceBufferImpl(uint32_t seqNum)
 {
+    metaDataCache_.clear();
     sequenceNumber_ = seqNum;
     bedata_ = new BufferExtraDataImpl;
     BLOGD("ctor =[%{public}u]", sequenceNumber_);
@@ -127,6 +130,15 @@ SurfaceBufferImpl::~SurfaceBufferImpl()
 SurfaceBufferImpl *SurfaceBufferImpl::FromBase(const sptr<SurfaceBuffer>& buffer)
 {
     return static_cast<SurfaceBufferImpl*>(buffer.GetRefPtr());
+}
+
+bool SurfaceBufferImpl::MetaDataCached(const uint32_t key, const std::vector<uint8_t>& value)
+{
+    if (metaDataCache_.find(key) != metaDataCache_.end() &&
+        metaDataCache_[key] == value) {
+        return true;
+    }
+    return false;
 }
 
 GSError SurfaceBufferImpl::Alloc(const BufferRequestConfig &config)
@@ -150,6 +162,11 @@ GSError SurfaceBufferImpl::Alloc(const BufferRequestConfig &config)
 
     BufferHandle *handle = nullptr;
     OHOS::HDI::Display::Buffer::V1_0::AllocInfo info = {config.width, config.height, config.usage, config.format};
+    static bool debugHebcDisabled =
+        std::atoi((system::GetParameter("persist.graphic.debug_hebc.disabled", "0")).c_str()) != 0;
+    if (debugHebcDisabled) {
+        info.usage |= (BUFFER_USAGE_CPU_READ | BUFFER_USAGE_CPU_WRITE | BUFFER_USAGE_MEM_DMA);
+    }
     auto dret = g_displayBuffer->AllocMem(info, handle);
     if (dret == GRAPHIC_DISPLAY_SUCCESS) {
         std::lock_guard<std::mutex> lock(mutex_);
@@ -185,9 +202,6 @@ GSError SurfaceBufferImpl::Map()
         }
         handle = handle_;
     }
-#ifdef RS_ENABLE_AFBC
-    handle->usage |= (BUFFER_USAGE_CPU_READ | BUFFER_USAGE_CPU_WRITE | BUFFER_USAGE_MEM_DMA);
-#endif
 
     if (handle->usage & BUFFER_USAGE_PROTECTED) {
         BLOGD("handle usage is BUFFER_USAGE_PROTECTED, do not Map");
@@ -490,13 +504,13 @@ GSError SurfaceBufferImpl::GetPlanesInfo(void **planesInfo)
     return GSERROR_OK;
 }
 
-void SurfaceBufferImpl::SetExtraData(const sptr<BufferExtraData> &bedata)
+void SurfaceBufferImpl::SetExtraData(sptr<BufferExtraData> bedata)
 {
     std::lock_guard<std::mutex> lock(mutex_);
     bedata_ = bedata;
 }
 
-const sptr<BufferExtraData>& SurfaceBufferImpl::GetExtraData() const
+sptr<BufferExtraData> SurfaceBufferImpl::GetExtraData() const
 {
     std::lock_guard<std::mutex> lock(mutex_);
     return bedata_;
@@ -519,7 +533,7 @@ GSError SurfaceBufferImpl::WriteBufferRequestConfig(MessageParcel &parcel)
         !parcel.WriteUint32(static_cast<uint32_t>(bufferRequestConfig_.colorGamut)) ||
         !parcel.WriteUint32(static_cast<uint32_t>(bufferRequestConfig_.transform))) {
         BLOGE("%{public}s a lot failed", __func__);
-        return GSERROR_API_FAILED;
+        return SURFACE_ERROR_UNKOWN;
     }
     return GSERROR_OK;
 }
@@ -631,8 +645,15 @@ GSError SurfaceBufferImpl::SetMetadata(uint32_t key, const std::vector<uint8_t>&
         BLOGE("Failure, Reason: handle_ is nullptr");
         return GSERROR_NOT_INIT;
     }
+
+    if (MetaDataCached(key, value)) {
+        return GSERROR_OK;
+    }
+
     auto dret = g_displayBuffer->SetMetadata(*handle_, key, value);
     if (dret == GRAPHIC_DISPLAY_SUCCESS) {
+        // cache metaData
+        metaDataCache_[key] = value;
         return GSERROR_OK;
     }
     return GenerateError(GSERROR_API_FAILED, dret);
@@ -697,6 +718,7 @@ GSError SurfaceBufferImpl::EraseMetadataKey(uint32_t key)
     }
     auto dret = g_displayBuffer->EraseMetadataKey(*handle_, key);
     if (dret == GRAPHIC_DISPLAY_SUCCESS) {
+        metaDataCache_.erase(key);
         return GSERROR_OK;
     }
     return GenerateError(GSERROR_API_FAILED, dret);

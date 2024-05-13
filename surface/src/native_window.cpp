@@ -47,14 +47,15 @@ OHNativeWindow* CreateNativeWindowFromSurface(void* pSurface)
         delete nativeWindow;
         return nullptr;
     }
-    nativeWindow->config.width = nativeWindow->surface->GetDefaultWidth();
-    nativeWindow->config.height = nativeWindow->surface->GetDefaultHeight();
-    nativeWindow->config.usage = BUFFER_USAGE_CPU_READ | BUFFER_USAGE_MEM_DMA;
-    nativeWindow->config.format = GRAPHIC_PIXEL_FMT_RGBA_8888;
-    nativeWindow->config.strideAlignment = 8;   // default stride is 8
-    nativeWindow->config.timeout = 3000;        // default timeout is 3000 ms
-    nativeWindow->config.colorGamut = GraphicColorGamut::GRAPHIC_COLOR_GAMUT_SRGB;
-    nativeWindow->config.transform = GraphicTransformType::GRAPHIC_ROTATE_NONE;
+    OHOS::BufferRequestConfig *windowConfig = nativeWindow->surface->GetWindowConfig();
+    windowConfig->width = nativeWindow->surface->GetDefaultWidth();
+    windowConfig->height = nativeWindow->surface->GetDefaultHeight();
+    windowConfig->usage = BUFFER_USAGE_CPU_READ | BUFFER_USAGE_MEM_DMA;
+    windowConfig->format = GRAPHIC_PIXEL_FMT_RGBA_8888;
+    windowConfig->strideAlignment = 8;   // default stride is 8
+    windowConfig->timeout = 3000;        // default timeout is 3000 ms
+    windowConfig->colorGamut = GraphicColorGamut::GRAPHIC_COLOR_GAMUT_SRGB;
+    windowConfig->transform = GraphicTransformType::GRAPHIC_ROTATE_NONE;
 
     NativeObjectReference(nativeWindow);
     auto utils = SurfaceUtils::GetInstance();
@@ -113,7 +114,7 @@ int32_t NativeWindowRequestBuffer(OHNativeWindow *window,
 {
     if (window == nullptr || buffer == nullptr || fenceFd == nullptr) {
         BLOGE("parameter error, please check input parameter");
-        return OHOS::GSERROR_INVALID_ARGUMENTS;
+        return OHOS::SURFACE_ERROR_INVALID_PARAM;
     }
     OHOS::sptr<OHOS::SurfaceBuffer> sfbuffer;
     OHOS::sptr<OHOS::SyncFence> releaseFence = OHOS::SyncFence::INVALID_FENCE;
@@ -121,23 +122,24 @@ int32_t NativeWindowRequestBuffer(OHNativeWindow *window,
     int32_t ret;
     int32_t requestWidth = window->surface->GetRequestWidth();
     int32_t requestHeight = window->surface->GetRequestHeight();
+    OHOS::BufferRequestConfig *windowConfig = window->surface->GetWindowConfig();
     if (requestWidth != 0 && requestHeight != 0) {
         OHOS::BufferRequestConfig config;
-        if (memcpy_s(&config, sizeof(OHOS::BufferRequestConfig), &(window->config),
+        if (memcpy_s(&config, sizeof(OHOS::BufferRequestConfig), windowConfig,
             sizeof(OHOS::BufferRequestConfig)) != EOK) {
             BLOGE("memcpy_s failed");
-            return OHOS::GSERROR_INTERNAL;
+            return OHOS::SURFACE_ERROR_UNKOWN;
         }
         config.width = requestWidth;
         config.height = requestHeight;
         ret = window->surface->RequestBuffer(sfbuffer, releaseFence, config);
     } else {
-        ret = window->surface->RequestBuffer(sfbuffer, releaseFence, window->config);
+        ret = window->surface->RequestBuffer(sfbuffer, releaseFence, *windowConfig);
     }
-    if (ret != OHOS::GSError::GSERROR_OK || sfbuffer == nullptr) {
+    if (ret != OHOS::GSError::SURFACE_ERROR_OK || sfbuffer == nullptr) {
         BLOGE("API failed, please check RequestBuffer function ret:%{public}d, Queue Id:%{public}" PRIu64,
                 ret, window->surface->GetUniqueId());
-        return OHOS::GSERROR_NO_BUFFER;
+        return ret;
     }
     uint32_t seqNum = sfbuffer->GetSeqNum();
     if (window->bufferCache_.find(seqNum) == window->bufferCache_.end()) {
@@ -153,7 +155,7 @@ int32_t NativeWindowRequestBuffer(OHNativeWindow *window,
         (*buffer)->uiTimestamp = window->uiTimestamp;
     }
     *fenceFd = releaseFence->Dup();
-    return OHOS::GSERROR_OK;
+    return OHOS::SURFACE_ERROR_OK;
 }
 
 int32_t NativeWindowFlushBuffer(OHNativeWindow *window, OHNativeWindowBuffer *buffer,
@@ -161,7 +163,7 @@ int32_t NativeWindowFlushBuffer(OHNativeWindow *window, OHNativeWindowBuffer *bu
 {
     if (window == nullptr || buffer == nullptr || window->surface == nullptr) {
         BLOGE("parameter error, please check input parameter");
-        return OHOS::GSERROR_INVALID_ARGUMENTS;
+        return OHOS::SURFACE_ERROR_INVALID_PARAM;
     }
 
     OHOS::BufferFlushConfigWithDamages config;
@@ -178,12 +180,13 @@ int32_t NativeWindowFlushBuffer(OHNativeWindow *window, OHNativeWindowBuffer *bu
         }
         config.timestamp = buffer->uiTimestamp;
     } else {
+        OHOS::BufferRequestConfig *windowConfig = window->surface->GetWindowConfig();
         config.damages.reserve(1);
         OHOS::Rect damage = {
             .x = 0,
             .y = 0,
-            .w = window->config.width,
-            .h = window->config.height,
+            .w = windowConfig->width,
+            .h = windowConfig->height,
         };
         config.damages.emplace_back(damage);
         config.timestamp = buffer->uiTimestamp;
@@ -198,35 +201,35 @@ int32_t NativeWindowFlushBuffer(OHNativeWindow *window, OHNativeWindowBuffer *bu
         }
     }
 
-    return OHOS::GSERROR_OK;
+    return OHOS::SURFACE_ERROR_OK;
 }
 
 int32_t GetLastFlushedBuffer(OHNativeWindow *window, OHNativeWindowBuffer **buffer, int *fenceFd, float matrix[16])
 {
     if (window == nullptr || buffer == nullptr) {
         BLOGE("parameter error, please check input parameter");
-        return OHOS::GSERROR_INVALID_ARGUMENTS;
+        return OHOS::SURFACE_ERROR_INVALID_PARAM;
     }
     OHNativeWindowBuffer *nwBuffer = new OHNativeWindowBuffer();
     OHOS::sptr<OHOS::SyncFence> acquireFence = OHOS::SyncFence::INVALID_FENCE;
-    int32_t ret = window->surface->GetLastFlushedBuffer(nwBuffer->sfbuffer, acquireFence, matrix);
-    if (ret != OHOS::GSError::GSERROR_OK || nwBuffer->sfbuffer == nullptr) {
+    int32_t ret = window->surface->GetLastFlushedBuffer(nwBuffer->sfbuffer, acquireFence, matrix, false);
+    if (ret != OHOS::GSError::SURFACE_ERROR_OK || nwBuffer->sfbuffer == nullptr) {
         BLOGE("GetLastFlushedBuffer fail");
         return ret;
     }
     *buffer = nwBuffer;
     NativeObjectReference(nwBuffer);
     *fenceFd = acquireFence->Dup();
-    return OHOS::GSERROR_OK;
+    return OHOS::SURFACE_ERROR_OK;
 }
 
 int32_t NativeWindowAttachBuffer(OHNativeWindow *window, OHNativeWindowBuffer *buffer)
 {
     if (window == nullptr || buffer == nullptr) {
         BLOGE("parameter error, please check input parameter");
-        return OHOS::GSERROR_INVALID_ARGUMENTS;
+        return OHOS::SURFACE_ERROR_INVALID_PARAM;
     }
-    BLOGE_CHECK_AND_RETURN_RET(window->surface != nullptr, SURFACE_ERROR_ERROR, "window surface is null");
+    BLOGE_CHECK_AND_RETURN_RET(window->surface != nullptr, SURFACE_ERROR_INVALID_PARAM, "window surface is null");
     return window->surface->AttachBufferToQueue(buffer->sfbuffer);
 }
 
@@ -234,9 +237,9 @@ int32_t NativeWindowDetachBuffer(OHNativeWindow *window, OHNativeWindowBuffer *b
 {
     if (window == nullptr || buffer == nullptr) {
         BLOGE("parameter error, please check input parameter");
-        return OHOS::GSERROR_INVALID_ARGUMENTS;
+        return OHOS::SURFACE_ERROR_INVALID_PARAM;
     }
-    BLOGE_CHECK_AND_RETURN_RET(window->surface != nullptr, SURFACE_ERROR_ERROR, "window surface is null");
+    BLOGE_CHECK_AND_RETURN_RET(window->surface != nullptr, SURFACE_ERROR_INVALID_PARAM, "window surface is null");
     return window->surface->DetachBufferFromQueue(buffer->sfbuffer);
 }
 
@@ -244,9 +247,9 @@ int32_t NativeWindowCancelBuffer(OHNativeWindow *window, OHNativeWindowBuffer *b
 {
     if (window == nullptr || buffer == nullptr) {
         BLOGD("parameter error, please check input parameter");
-        return OHOS::GSERROR_INVALID_ARGUMENTS;
+        return OHOS::SURFACE_ERROR_INVALID_PARAM;
     }
-    BLOGE_CHECK_AND_RETURN_RET(window->surface != nullptr, SURFACE_ERROR_ERROR, "window surface is null");
+    BLOGE_CHECK_AND_RETURN_RET(window->surface != nullptr, SURFACE_ERROR_INVALID_PARAM, "window surface is null");
     window->surface->CancelBuffer(buffer->sfbuffer);
     return OHOS::GSERROR_OK;
 }
@@ -254,46 +257,53 @@ int32_t NativeWindowCancelBuffer(OHNativeWindow *window, OHNativeWindowBuffer *b
 static void HandleNativeWindowSetUsage(OHNativeWindow *window, va_list args)
 {
     uint64_t usage = va_arg(args, uint64_t);
-    window->config.usage = usage;
+    OHOS::BufferRequestConfig *windowConfig = window->surface->GetWindowConfig();
+    windowConfig->usage = usage;
 }
 
 static void HandleNativeWindowSetBufferGeometry(OHNativeWindow *window, va_list args)
 {
     int32_t width = va_arg(args, int32_t);
     int32_t height = va_arg(args, int32_t);
-    window->config.height = height;
-    window->config.width = width;
+    OHOS::BufferRequestConfig *windowConfig = window->surface->GetWindowConfig();
+    windowConfig->height = height;
+    windowConfig->width = width;
 }
 
 static void HandleNativeWindowSetFormat(OHNativeWindow *window, va_list args)
 {
     int32_t format = va_arg(args, int32_t);
-    window->config.format = format;
+    OHOS::BufferRequestConfig *windowConfig = window->surface->GetWindowConfig();
+    windowConfig->format = format;
 }
 
 static void HandleNativeWindowSetStride(OHNativeWindow *window, va_list args)
 {
     int32_t stride = va_arg(args, int32_t);
-    window->config.strideAlignment = stride;
+    OHOS::BufferRequestConfig *windowConfig = window->surface->GetWindowConfig();
+    windowConfig->strideAlignment = stride;
 }
 
 static void HandleNativeWindowSetTimeout(OHNativeWindow *window, va_list args)
 {
     int32_t timeout = va_arg(args, int32_t);
-    window->config.timeout = timeout;
+    OHOS::BufferRequestConfig *windowConfig = window->surface->GetWindowConfig();
+    windowConfig->timeout = timeout;
 }
 
 static void HandleNativeWindowSetColorGamut(OHNativeWindow *window, va_list args)
 {
     int32_t colorGamut = va_arg(args, int32_t);
-    window->config.colorGamut = static_cast<GraphicColorGamut>(colorGamut);
+    OHOS::BufferRequestConfig *windowConfig = window->surface->GetWindowConfig();
+    windowConfig->colorGamut = static_cast<GraphicColorGamut>(colorGamut);
 }
 
 static void HandleNativeWindowSetTransform(OHNativeWindow *window, va_list args)
 {
     int32_t transform = va_arg(args, int32_t);
-    window->config.transform = static_cast<GraphicTransformType>(transform);
     window->surface->SetTransform(static_cast<GraphicTransformType>(transform));
+    OHOS::BufferRequestConfig *windowConfig = window->surface->GetWindowConfig();
+    windowConfig->transform = static_cast<GraphicTransformType>(transform);
 }
 
 static void HandleNativeWindowSetUiTimestamp(OHNativeWindow *window, va_list args)
@@ -302,10 +312,24 @@ static void HandleNativeWindowSetUiTimestamp(OHNativeWindow *window, va_list arg
     window->uiTimestamp = static_cast<int64_t>(uiTimestamp);
 }
 
+static void HandleNativeWindowSetSurfaceSourceType(OHNativeWindow *window, va_list args)
+{
+    OHSurfaceSource sourceType = va_arg(args, OHSurfaceSource);
+    window->surface->SetSurfaceSourceType(sourceType);
+}
+
+static void HandleNativeWindowSetSurfaceAppFrameworkType(OHNativeWindow *window, va_list args)
+{
+    char* appFrameworkType = va_arg(args, char*);
+    std::string typeStr(appFrameworkType);
+    window->surface->SetSurfaceAppFrameworkType(typeStr);
+}
+
 static void HandleNativeWindowGetUsage(OHNativeWindow *window, va_list args)
 {
     uint64_t *value = va_arg(args, uint64_t*);
-    uint64_t usage = window->config.usage;
+    OHOS::BufferRequestConfig *windowConfig = window->surface->GetWindowConfig();
+    uint64_t usage = windowConfig->usage;
     *value = usage;
 }
 
@@ -313,32 +337,37 @@ static void HandleNativeWindowGetBufferGeometry(OHNativeWindow *window, va_list 
 {
     int32_t *height = va_arg(args, int32_t*);
     int32_t *width = va_arg(args, int32_t*);
-    *height = window->config.height;
-    *width = window->config.width;
+    OHOS::BufferRequestConfig *windowConfig = window->surface->GetWindowConfig();
+    *height = windowConfig->height;
+    *width = windowConfig->width;
 }
 
 static void HandleNativeWindowGetFormat(OHNativeWindow *window, va_list args)
 {
     int32_t *format = va_arg(args, int32_t*);
-    *format = window->config.format;
+    OHOS::BufferRequestConfig *windowConfig = window->surface->GetWindowConfig();
+    *format = windowConfig->format;
 }
 
 static void HandleNativeWindowGetStride(OHNativeWindow *window, va_list args)
 {
     int32_t *stride = va_arg(args, int32_t*);
-    *stride = window->config.strideAlignment;
+    OHOS::BufferRequestConfig *windowConfig = window->surface->GetWindowConfig();
+    *stride = windowConfig->strideAlignment;
 }
 
 static void HandleNativeWindowGetTimeout(OHNativeWindow *window, va_list args)
 {
     int32_t *timeout = va_arg(args, int32_t*);
-    *timeout = window->config.timeout;
+    OHOS::BufferRequestConfig *windowConfig = window->surface->GetWindowConfig();
+    *timeout = windowConfig->timeout;
 }
 
 static void HandleNativeWindowGetColorGamut(OHNativeWindow *window, va_list args)
 {
     int32_t *colorGamut = va_arg(args, int32_t*);
-    *colorGamut = static_cast<int32_t>(window->config.colorGamut);
+    OHOS::BufferRequestConfig *windowConfig = window->surface->GetWindowConfig();
+    *colorGamut = static_cast<int32_t>(windowConfig->colorGamut);
 }
 
 static void HandleNativeWindowGetTransform(OHNativeWindow *window, va_list args)
@@ -353,6 +382,19 @@ static void HandleNativeWindowGetBufferQueueSize(OHNativeWindow *window, va_list
     *bufferQueueSize = static_cast<int32_t>(window->surface->GetQueueSize());
 }
 
+static void HandleNativeWindowGetSurfaceSourceType(OHNativeWindow *window, va_list args)
+{
+    OHSurfaceSource *sourceType = va_arg(args, OHSurfaceSource*);
+    *sourceType = window->surface->GetSurfaceSourceType();
+}
+
+static void HandleNativeWindowGetSurfaceAppFrameworkType(OHNativeWindow *window, va_list args)
+{
+    const char **appFrameworkType = va_arg(args, const char**);
+    std::string typeStr = window->surface->GetSurfaceAppFrameworkType();
+    *appFrameworkType = typeStr.c_str();
+}
+
 static std::map<int, std::function<void(OHNativeWindow*, va_list)>> operationMap = {
     {SET_USAGE, HandleNativeWindowSetUsage},
     {SET_BUFFER_GEOMETRY, HandleNativeWindowSetBufferGeometry},
@@ -362,6 +404,8 @@ static std::map<int, std::function<void(OHNativeWindow*, va_list)>> operationMap
     {SET_COLOR_GAMUT, HandleNativeWindowSetColorGamut},
     {SET_TRANSFORM, HandleNativeWindowSetTransform},
     {SET_UI_TIMESTAMP, HandleNativeWindowSetUiTimestamp},
+    {SET_SOURCE_TYPE, HandleNativeWindowSetSurfaceSourceType},
+    {SET_APP_FRAMEWORK_TYPE, HandleNativeWindowSetSurfaceAppFrameworkType},
     {GET_USAGE, HandleNativeWindowGetUsage},
     {GET_BUFFER_GEOMETRY, HandleNativeWindowGetBufferGeometry},
     {GET_FORMAT, HandleNativeWindowGetFormat},
@@ -370,6 +414,8 @@ static std::map<int, std::function<void(OHNativeWindow*, va_list)>> operationMap
     {GET_COLOR_GAMUT, HandleNativeWindowGetColorGamut},
     {GET_TRANSFORM, HandleNativeWindowGetTransform},
     {GET_BUFFERQUEUE_SIZE, HandleNativeWindowGetBufferQueueSize},
+    {GET_SOURCE_TYPE, HandleNativeWindowGetSurfaceSourceType},
+    {GET_APP_FRAMEWORK_TYPE, HandleNativeWindowGetSurfaceAppFrameworkType},
 };
 
 static int32_t InternalHandleNativeWindowOpt(OHNativeWindow *window, int code, va_list args)
@@ -385,7 +431,7 @@ int32_t NativeWindowHandleOpt(OHNativeWindow *window, int code, ...)
 {
     if (window == nullptr) {
         BLOGD("parameter error, please check input parameter");
-        return OHOS::GSERROR_INVALID_ARGUMENTS;
+        return OHOS::SURFACE_ERROR_INVALID_PARAM;
     }
     va_list args;
     va_start(args, code);
@@ -407,7 +453,7 @@ int32_t GetNativeObjectMagic(void *obj)
 {
     if (obj == nullptr) {
         BLOGE("parameter error, please check input parameter");
-        return OHOS::GSERROR_INVALID_ARGUMENTS;
+        return -1;
     }
     NativeWindowMagic* nativeWindowMagic = reinterpret_cast<NativeWindowMagic *>(obj);
     return nativeWindowMagic->magic;
@@ -416,15 +462,16 @@ int32_t GetNativeObjectMagic(void *obj)
 int32_t NativeObjectReference(void *obj)
 {
     if (obj == nullptr) {
-        BLOGD("parameter error, please check input parameter");
-        return OHOS::GSERROR_INVALID_ARGUMENTS;
+        BLOGE("parameter error, please check input parameter");
+        return OHOS::SURFACE_ERROR_INVALID_PARAM;
     }
     switch (GetNativeObjectMagic(obj)) {
         case NATIVE_OBJECT_MAGIC_WINDOW:
         case NATIVE_OBJECT_MAGIC_WINDOW_BUFFER:
             break;
         default:
-            return OHOS::GSERROR_TYPE_ERROR;
+            BLOGE("parameter error, magic illegal");
+            return OHOS::SURFACE_ERROR_INVALID_PARAM;
     }
     OHOS::RefBase *ref = reinterpret_cast<OHOS::RefBase *>(obj);
     ref->IncStrongRef(ref);
@@ -435,14 +482,15 @@ int32_t NativeObjectUnreference(void *obj)
 {
     if (obj == nullptr) {
         BLOGD("parameter error, please check input parameter");
-        return OHOS::GSERROR_INVALID_ARGUMENTS;
+        return OHOS::SURFACE_ERROR_INVALID_PARAM;
     }
     switch (GetNativeObjectMagic(obj)) {
         case NATIVE_OBJECT_MAGIC_WINDOW:
         case NATIVE_OBJECT_MAGIC_WINDOW_BUFFER:
             break;
         default:
-            return OHOS::GSERROR_TYPE_ERROR;
+            BLOGE("parameter error, magic illegal");
+            return OHOS::SURFACE_ERROR_INVALID_PARAM;
     }
     OHOS::RefBase *ref = reinterpret_cast<OHOS::RefBase *>(obj);
     ref->DecStrongRef(ref);
@@ -455,9 +503,20 @@ int32_t NativeWindowSetScalingMode(OHNativeWindow *window, uint32_t sequence, OH
         scalingMode < OHScalingMode::OH_SCALING_MODE_FREEZE ||
         scalingMode > OHScalingMode::OH_SCALING_MODE_NO_SCALE_CROP) {
         BLOGE("parameter error, please check input parameter");
-        return OHOS::GSERROR_INVALID_ARGUMENTS;
+        return OHOS::SURFACE_ERROR_INVALID_PARAM;
     }
     return window->surface->SetScalingMode(sequence, static_cast<ScalingMode>(scalingMode));
+}
+
+int32_t NativeWindowSetScalingModeV2(OHNativeWindow *window, OHScalingModeV2 scalingMode)
+{
+    if (window == nullptr || window->surface == nullptr ||
+        scalingMode < OHScalingModeV2::OH_SCALING_MODE_FREEZE_V2 ||
+        scalingMode > OHScalingModeV2::OH_SCALING_MODE_SCALE_FIT_V2) {
+        BLOGE("parameter error, please check input parameter");
+        return OHOS::GSERROR_INVALID_ARGUMENTS;
+    }
+    return window->surface->SetScalingMode(static_cast<ScalingMode>(scalingMode));
 }
 
 int32_t NativeWindowSetMetaData(OHNativeWindow *window, uint32_t sequence, int32_t size,
@@ -465,7 +524,7 @@ int32_t NativeWindowSetMetaData(OHNativeWindow *window, uint32_t sequence, int32
 {
     if (window == nullptr || window->surface == nullptr || size <= 0 || metaData == nullptr) {
         BLOGE("parameter error, please check input parameter");
-        return OHOS::GSERROR_INVALID_ARGUMENTS;
+        return OHOS::SURFACE_ERROR_INVALID_PARAM;
     }
 
     std::vector<GraphicHDRMetaData> data(reinterpret_cast<const GraphicHDRMetaData *>(metaData),
@@ -480,7 +539,7 @@ int32_t NativeWindowSetMetaDataSet(OHNativeWindow *window, uint32_t sequence, OH
         key < OHHDRMetadataKey::OH_METAKEY_RED_PRIMARY_X || key > OHHDRMetadataKey::OH_METAKEY_HDR_VIVID ||
         size <= 0 || metaData == nullptr) {
         BLOGE("parameter error, please check input parameter");
-        return OHOS::GSERROR_INVALID_ARGUMENTS;
+        return OHOS::SURFACE_ERROR_INVALID_PARAM;
     }
     std::vector<uint8_t> data(metaData, metaData + size);
     return window->surface->SetMetaDataSet(sequence, static_cast<GraphicHDRMetadataKey>(key), data);
@@ -490,7 +549,7 @@ int32_t NativeWindowSetTunnelHandle(OHNativeWindow *window, const OHExtDataHandl
 {
     if (window == nullptr || window->surface == nullptr || handle == nullptr) {
         BLOGE("parameter error, please check input parameter");
-        return OHOS::GSERROR_INVALID_ARGUMENTS;
+        return OHOS::SURFACE_ERROR_INVALID_PARAM;
     }
     return window->surface->SetTunnelHandle(reinterpret_cast<const OHOS::GraphicExtDataHandle*>(handle));
 }
@@ -499,12 +558,10 @@ int32_t GetSurfaceId(OHNativeWindow *window, uint64_t *surfaceId)
 {
     if (window == nullptr || surfaceId == nullptr) {
         BLOGE("parameter error, please check input parameter");
-        return OHOS::GSERROR_INVALID_ARGUMENTS;
+        return OHOS::SURFACE_ERROR_INVALID_PARAM;
     }
 
     *surfaceId = window->surface->GetUniqueId();
-    auto utils = SurfaceUtils::GetInstance();
-    utils->Add(*surfaceId, window->surface);
     return OHOS::GSERROR_OK;
 }
 
@@ -512,7 +569,7 @@ int32_t CreateNativeWindowFromSurfaceId(uint64_t surfaceId, OHNativeWindow **win
 {
     if (window == nullptr) {
         BLOGE("parameter error, please check input parameter");
-        return OHOS::GSERROR_INVALID_ARGUMENTS;
+        return OHOS::SURFACE_ERROR_INVALID_PARAM;
     }
 
     auto utils = SurfaceUtils::GetInstance();
@@ -528,19 +585,8 @@ int32_t CreateNativeWindowFromSurfaceId(uint64_t surfaceId, OHNativeWindow **win
     if (nativeWindow->surface == nullptr) {
         BLOGE("window surface is null");
         delete nativeWindow;
-        return OHOS::GSERROR_INVALID_ARGUMENTS;
+        return OHOS::SURFACE_ERROR_INVALID_PARAM;
     }
-    nativeWindow->config.width = nativeWindow->surface->GetDefaultWidth();
-    nativeWindow->config.height = nativeWindow->surface->GetDefaultHeight();
-    nativeWindow->config.usage = BUFFER_USAGE_CPU_READ | BUFFER_USAGE_MEM_DMA;
-#ifdef SURFACE_EMULATOR
-    nativeWindow->config.usage |= BUFFER_USAGE_CPU_WRITE;
-#endif
-    nativeWindow->config.format = GRAPHIC_PIXEL_FMT_RGBA_8888;
-    nativeWindow->config.strideAlignment = 8;   // default stride is 8
-    nativeWindow->config.timeout = 3000;        // default timeout is 3000 ms
-    nativeWindow->config.colorGamut = GraphicColorGamut::GRAPHIC_COLOR_GAMUT_SRGB;
-    nativeWindow->config.transform = GraphicTransformType::GRAPHIC_ROTATE_NONE;
 
     NativeObjectReference(nativeWindow);
     utils->AddNativeWindow(nativeWindow->surface->GetUniqueId(), nativeWindow);
@@ -553,7 +599,7 @@ int32_t NativeWindowGetTransformHint(OHNativeWindow *window, OH_NativeBuffer_Tra
 {
     if (window == nullptr || window->surface == nullptr || transform == nullptr) {
         BLOGE("parameter error, please check input parameter");
-        return OHOS::GSERROR_INVALID_ARGUMENTS;
+        return OHOS::SURFACE_ERROR_INVALID_PARAM;
     }
     *transform = static_cast<OH_NativeBuffer_TransformType>(window->surface->GetTransformHint());
     return OHOS::GSERROR_OK;
@@ -563,7 +609,7 @@ int32_t NativeWindowSetTransformHint(OHNativeWindow *window, OH_NativeBuffer_Tra
 {
     if (window == nullptr || window->surface == nullptr) {
         BLOGE("parameter error, please check input parameter");
-        return OHOS::GSERROR_INVALID_ARGUMENTS;
+        return OHOS::SURFACE_ERROR_INVALID_PARAM;
     }
     return window->surface->SetTransformHint(static_cast<OHOS::GraphicTransformType>(transform));
 }
@@ -572,11 +618,12 @@ int32_t NativeWindowGetDefaultWidthAndHeight(OHNativeWindow *window, int32_t *wi
 {
     if (window == nullptr || window->surface == nullptr || width == nullptr || height == nullptr) {
         BLOGE("parameter error, please check input parameter");
-        return OHOS::GSERROR_INVALID_ARGUMENTS;
+        return OHOS::SURFACE_ERROR_INVALID_PARAM;
     }
-    if (window->config.width != 0 && window->config.height != 0) {
-        *width = window->config.width;
-        *height = window->config.height;
+    OHOS::BufferRequestConfig *windowConfig = window->surface->GetWindowConfig();
+    if (windowConfig->width != 0 && windowConfig->height != 0) {
+        *width = windowConfig->width;
+        *height = windowConfig->height;
     } else {
         *width = window->surface->GetDefaultWidth();
         *height = window->surface->GetDefaultHeight();
@@ -588,10 +635,38 @@ int32_t NativeWindowSetRequestWidthAndHeight(OHNativeWindow *window, int32_t wid
 {
     if (window == nullptr) {
         BLOGE("parameter error, please check input parameter");
-        return OHOS::GSERROR_INVALID_ARGUMENTS;
+        return OHOS::SURFACE_ERROR_INVALID_PARAM;
     }
     window->surface->SetRequestWidthAndHeight(width, height);
     return OHOS::GSERROR_OK;
+}
+
+void NativeWindowSetBufferHold(OHNativeWindow *window)
+{
+    if (window == nullptr || window->surface == nullptr) {
+        BLOGE("parameter error, please check input parameter(window or surface is nullptr)");
+        return;
+    }
+    window->surface->SetBufferHold(true);
+}
+
+int32_t GetLastFlushedBufferV2(OHNativeWindow *window, OHNativeWindowBuffer **buffer, int *fenceFd, float matrix[16])
+{
+    if (window == nullptr || buffer == nullptr || fenceFd == nullptr) {
+        BLOGE("parameter error, please check input parameter");
+        return OHOS::SURFACE_ERROR_INVALID_PARAM;
+    }
+    OHNativeWindowBuffer *nwBuffer = new OHNativeWindowBuffer();
+    OHOS::sptr<OHOS::SyncFence> acquireFence = OHOS::SyncFence::INVALID_FENCE;
+    int32_t ret = window->surface->GetLastFlushedBuffer(nwBuffer->sfbuffer, acquireFence, matrix, true);
+    if (ret != OHOS::GSError::SURFACE_ERROR_OK || nwBuffer->sfbuffer == nullptr) {
+        BLOGE("GetLastFlushedBufferV2 fail");
+        return ret;
+    }
+    *buffer = nwBuffer;
+    NativeObjectReference(nwBuffer);
+    *fenceFd = acquireFence->Dup();
+    return OHOS::SURFACE_ERROR_OK;
 }
 
 NativeWindow::NativeWindow() : NativeWindowMagic(NATIVE_OBJECT_MAGIC_WINDOW), surface(nullptr)
@@ -602,7 +677,6 @@ NativeWindow::~NativeWindow()
 {
     if (surface != nullptr) {
         auto utils = SurfaceUtils::GetInstance();
-        utils->Remove(surface->GetUniqueId());
         utils->RemoveNativeWindow(surface->GetUniqueId());
     }
 
@@ -639,9 +713,12 @@ WEAK_ALIAS(NativeObjectReference, OH_NativeWindow_NativeObjectReference);
 WEAK_ALIAS(NativeObjectUnreference, OH_NativeWindow_NativeObjectUnreference);
 WEAK_ALIAS(GetNativeObjectMagic, OH_NativeWindow_GetNativeObjectMagic);
 WEAK_ALIAS(NativeWindowSetScalingMode, OH_NativeWindow_NativeWindowSetScalingMode);
+WEAK_ALIAS(NativeWindowSetScalingModeV2, OH_NativeWindow_NativeWindowSetScalingModeV2);
 WEAK_ALIAS(NativeWindowSetMetaData, OH_NativeWindow_NativeWindowSetMetaData);
 WEAK_ALIAS(NativeWindowSetMetaDataSet, OH_NativeWindow_NativeWindowSetMetaDataSet);
 WEAK_ALIAS(NativeWindowSetTunnelHandle, OH_NativeWindow_NativeWindowSetTunnelHandle);
 WEAK_ALIAS(GetSurfaceId, OH_NativeWindow_GetSurfaceId);
 WEAK_ALIAS(CreateNativeWindowFromSurfaceId, OH_NativeWindow_CreateNativeWindowFromSurfaceId);
+WEAK_ALIAS(NativeWindowSetBufferHold, OH_NativeWindow_SetBufferHold);
+WEAK_ALIAS(GetLastFlushedBufferV2, OH_NativeWindow_GetLastFlushedBufferV2);
 

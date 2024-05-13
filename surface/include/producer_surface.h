@@ -57,7 +57,7 @@ public:
     GSError FlushBuffer(sptr<SurfaceBuffer>& buffer,
                         const sptr<SyncFence>& fence, BufferFlushConfig &config) override;
     GSError GetLastFlushedBuffer(sptr<SurfaceBuffer>& buffer,
-        sptr<SyncFence>& fence, float matrix[16]) override;
+        sptr<SyncFence>& fence, float matrix[16], bool isUseNewMatrix = false) override;
     GSError FlushBuffer(sptr<SurfaceBuffer>& buffer, const sptr<SyncFence>& fence,
                         BufferFlushConfigWithDamages &config) override;
     GSError AcquireBuffer(sptr<SurfaceBuffer>& buffer, sptr<SyncFence>& fence,
@@ -82,6 +82,7 @@ public:
     int32_t GetDefaultHeight() override;
     GSError SetDefaultUsage(uint64_t usage) override;
     uint64_t GetDefaultUsage() override;
+    void SetBufferHold(bool hold) override;
 
     GSError SetUserData(const std::string &key, const std::string &val) override;
     std::string GetUserData(const std::string &key) override;
@@ -129,14 +130,21 @@ public:
     GSError RegisterUserDataChangeListener(const std::string &funcName, OnUserDataChangeFunc func) override;
     GSError UnRegisterUserDataChangeListener(const std::string &funcName) override;
     GSError ClearUserDataChangeListener() override;
-    GSError AttachBufferToQueue(sptr<SurfaceBuffer>& buffer) override;
-    GSError DetachBufferFromQueue(sptr<SurfaceBuffer>& buffer) override;
+    GSError AttachBufferToQueue(sptr<SurfaceBuffer> buffer) override;
+    GSError DetachBufferFromQueue(sptr<SurfaceBuffer> buffer) override;
     GraphicTransformType GetTransformHint() const override;
     GSError SetTransformHint(GraphicTransformType transformHint) override;
 
     void SetRequestWidthAndHeight(int32_t width, int32_t height) override;
     int32_t GetRequestWidth() override;
     int32_t GetRequestHeight() override;
+    GSError SetScalingMode(ScalingMode scalingMode) override;
+    GSError SetSurfaceSourceType(OHSurfaceSource sourceType) override;
+    OHSurfaceSource GetSurfaceSourceType() const override;
+    GSError SetSurfaceAppFrameworkType(std::string appFrameworkType) override;
+    std::string GetSurfaceAppFrameworkType() const override;
+
+    BufferRequestConfig* GetWindowConfig() override;
 private:
     bool IsRemote();
     void CleanAllLocked();
@@ -156,6 +164,7 @@ private:
     std::mutex lockMutex_;
     int32_t requestWidth_ = 0;
     int32_t requestHeight_ = 0;
+    BufferRequestConfig windowConfig_ = {0};
 };
 } // namespace OHOS
 

@@ -121,7 +121,7 @@ public:
     virtual GSError UnRegisterReleaseListener() = 0;
     virtual GSError SetWptrNativeWindowToPSurface(void* nativeWindow) = 0;
     virtual GSError GetLastFlushedBuffer(sptr<SurfaceBuffer>& buffer,
-        sptr<SyncFence>& fence, float matrix[16]) = 0;
+        sptr<SyncFence>& fence, float matrix[16], bool isUseNewMatrix = false) = 0;
     virtual GSError AttachBuffer(sptr<SurfaceBuffer>& buffer, int32_t timeOut) = 0;
     virtual GSError RegisterSurfaceDelegator(sptr<IRemoteObject> client) = 0;
     virtual GSError RegisterReleaseListener(OnReleaseFuncWithFence func) = 0;
@@ -129,8 +129,8 @@ public:
     virtual GSError UnRegisterUserDataChangeListener(const std::string &funcName) = 0;
     virtual GSError ClearUserDataChangeListener() = 0;
 
-    virtual GSError AttachBufferToQueue(sptr<SurfaceBuffer>& buffer) = 0;
-    virtual GSError DetachBufferFromQueue(sptr<SurfaceBuffer>& buffer) = 0;
+    virtual GSError AttachBufferToQueue(sptr<SurfaceBuffer> buffer) = 0;
+    virtual GSError DetachBufferFromQueue(sptr<SurfaceBuffer> buffer) = 0;
 
     virtual GraphicTransformType GetTransformHint() const = 0;
     virtual GSError SetTransformHint(GraphicTransformType transformHint) = 0;
@@ -138,6 +138,15 @@ public:
     virtual void SetRequestWidthAndHeight(int32_t width, int32_t height) = 0;
     virtual int32_t GetRequestWidth() = 0;
     virtual int32_t GetRequestHeight() = 0;
+    virtual GSError SetSurfaceSourceType(OHSurfaceSource sourceType) = 0;
+    virtual OHSurfaceSource GetSurfaceSourceType() const = 0;
+    virtual GSError SetSurfaceAppFrameworkType(std::string appFrameworkType) = 0;
+    virtual std::string GetSurfaceAppFrameworkType() const = 0;
+
+    virtual void SetBufferHold(bool hold) = 0;
+    virtual GSError SetScalingMode(ScalingMode scalingMode) = 0;
+
+    virtual BufferRequestConfig* GetWindowConfig() = 0;
 protected:
     Surface() = default;
 };

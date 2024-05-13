@@ -72,16 +72,16 @@ public:
     GSError ReuseBuffer(const BufferRequestConfig &config, sptr<BufferExtraData> &bedata,
                         struct IBufferProducer::RequestBufferReturnValue &retval);
 
-    GSError CancelBuffer(uint32_t sequence, const sptr<BufferExtraData> &bedata);
+    GSError CancelBuffer(uint32_t sequence, sptr<BufferExtraData> bedata);
 
-    GSError FlushBuffer(uint32_t sequence, const sptr<BufferExtraData> &bedata,
-                        const sptr<SyncFence>& fence, const BufferFlushConfigWithDamages &config);
+    GSError FlushBuffer(uint32_t sequence, sptr<BufferExtraData> bedata,
+                        sptr<SyncFence> fence, const BufferFlushConfigWithDamages &config);
 
-    GSError DoFlushBuffer(uint32_t sequence, const sptr<BufferExtraData> &bedata,
-                          const sptr<SyncFence>& fence, const BufferFlushConfigWithDamages &config);
+    GSError DoFlushBuffer(uint32_t sequence, sptr<BufferExtraData> bedata,
+                          sptr<SyncFence> fence, const BufferFlushConfigWithDamages &config);
 
     GSError GetLastFlushedBuffer(sptr<SurfaceBuffer>& buffer, sptr<SyncFence>& fence,
-        float matrix[16]);
+        float matrix[16], bool isUseNewMatrix);
 
     GSError AcquireBuffer(sptr<SurfaceBuffer>& buffer, sptr<SyncFence>& fence,
                           int64_t &timestamp, std::vector<Rect> &damages);
@@ -128,6 +128,11 @@ public:
     GSError IsSupportedAlloc(const std::vector<BufferVerifyAllocInfo> &infos,
                              std::vector<bool> &supporteds) const;
 
+    GSError SetBufferHold(bool hold);
+    inline bool IsBufferHold()
+    {
+        return isBufferHold_;
+    }
     GSError SetScalingMode(uint32_t sequence, ScalingMode scalingMode);
     GSError GetScalingMode(uint32_t sequence, ScalingMode &scalingMode);
     GSError SetMetaData(uint32_t sequence, const std::vector<GraphicHDRMetaData> &metaData);
@@ -151,11 +156,18 @@ public:
         isCpuAccessable_ = on;
     }
 
-    GSError AttachBufferToQueue(sptr<SurfaceBuffer> &buffer, InvokerType invokerType);
-    GSError DetachBufferFromQueue(sptr<SurfaceBuffer> &buffer, InvokerType invokerType);
+    GSError AttachBufferToQueue(sptr<SurfaceBuffer> buffer, InvokerType invokerType);
+    GSError DetachBufferFromQueue(sptr<SurfaceBuffer> buffer, InvokerType invokerType);
 
     GSError SetTransformHint(GraphicTransformType transformHint);
     GraphicTransformType GetTransformHint() const;
+    GSError SetScalingMode(ScalingMode scalingMode);
+
+    GSError SetSurfaceSourceType(OHSurfaceSource sourceType);
+    OHSurfaceSource GetSurfaceSourceType() const;
+
+    GSError SetSurfaceAppFrameworkType(std::string appFrameworkType);
+    std::string GetSurfaceAppFrameworkType() const;
 
 private:
     GSError AllocBuffer(sptr<SurfaceBuffer>& buffer, const BufferRequestConfig &config);
@@ -181,11 +193,13 @@ private:
     GSError ReallocBuffer(const BufferRequestConfig &config, struct IBufferProducer::RequestBufferReturnValue &retval);
     void SetSurfaceBufferHebcMetaLocked(sptr<SurfaceBuffer> buffer);
     GSError RequestBufferCheckStatus();
+    GSError DelegatorQueueBuffer(uint32_t sequence, sptr<SyncFence> fence);
 
     int32_t defaultWidth = 0;
     int32_t defaultHeight = 0;
     uint64_t defaultUsage = 0;
     uint32_t queueSize_ = SURFACE_DEFAULT_QUEUE_SIZE;
+    ScalingMode scalingMode_ = ScalingMode::SCALING_MODE_SCALE_TO_WINDOW;
     GraphicTransformType transform_ = GraphicTransformType::GRAPHIC_ROTATE_NONE;
     GraphicTransformType lastFlushedTransform_ = GraphicTransformType::GRAPHIC_ROTATE_NONE;
     std::string name_;
@@ -196,7 +210,7 @@ private:
     std::map<uint32_t, BufferElement> bufferQueueCache_;
     sptr<IBufferConsumerListener> listener_ = nullptr;
     IBufferConsumerListenerClazz *listenerClazz_ = nullptr;
-    std::mutex mutex_;
+    mutable std::mutex mutex_;
     std::mutex listenerMutex_;
     std::mutex producerListenerMutex_;
     const uint64_t uniqueId_;
@@ -217,6 +231,9 @@ private:
     wptr<ConsumerSurfaceDelegator> wpCSurfaceDelegator_;
     bool isCpuAccessable_ = false;
     GraphicTransformType transformHint_ = GraphicTransformType::GRAPHIC_ROTATE_NONE;
+    bool isBufferHold_ = false;
+    OHSurfaceSource sourceType_ = OHSurfaceSource::OH_SURFACE_SOURCE_DEFAULT;
+    std::string appFrameworkType_ = "";
 };
 }; // namespace OHOS
 

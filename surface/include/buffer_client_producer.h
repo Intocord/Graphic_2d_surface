@@ -36,12 +36,12 @@ public:
     GSError RequestBuffer(const BufferRequestConfig &config, sptr<BufferExtraData> &bedata,
                           RequestBufferReturnValue &retval) override;
 
-    GSError CancelBuffer(uint32_t sequence, const sptr<BufferExtraData> &bedata) override;
+    GSError CancelBuffer(uint32_t sequence, sptr<BufferExtraData> bedata) override;
 
-    GSError FlushBuffer(uint32_t sequence, const sptr<BufferExtraData> &bedata,
-                        const sptr<SyncFence>& fence, BufferFlushConfigWithDamages &config) override;
+    GSError FlushBuffer(uint32_t sequence, sptr<BufferExtraData> bedata,
+                        sptr<SyncFence> fence, BufferFlushConfigWithDamages &config) override;
     GSError GetLastFlushedBuffer(sptr<SurfaceBuffer>& buffer,
-        sptr<SyncFence>& fence, float matrix[16]) override;
+        sptr<SyncFence>& fence, float matrix[16], bool isUseNewMatrix) override;
     uint32_t GetQueueSize() override;
     GSError SetQueueSize(uint32_t queueSize) override;
 
@@ -69,6 +69,7 @@ public:
     GSError GoBackground() override;
 
     GSError SetScalingMode(uint32_t sequence, ScalingMode scalingMode) override;
+    GSError SetBufferHold(bool hold) override;
     GSError SetMetaData(uint32_t sequence, const std::vector<GraphicHDRMetaData> &metaData) override;
     GSError SetMetaDataSet(uint32_t sequence, GraphicHDRMetadataKey key,
                            const std::vector<uint8_t> &metaData) override;
@@ -80,11 +81,18 @@ public:
     GSError SendAddDeathRecipientObject() override;
 
     GSError GetTransform(GraphicTransformType &transform) override;
-    GSError AttachBufferToQueue(sptr<SurfaceBuffer>& buffer) override;
-    GSError DetachBufferFromQueue(sptr<SurfaceBuffer>& buffer) override;
+    GSError AttachBufferToQueue(sptr<SurfaceBuffer> buffer) override;
+    GSError DetachBufferFromQueue(sptr<SurfaceBuffer> buffer) override;
 
     GSError GetTransformHint(GraphicTransformType &transformHint) override;
     GSError SetTransformHint(GraphicTransformType transformHint) override;
+    GSError SetScalingMode(ScalingMode scalingMode) override;
+
+    GSError SetSurfaceSourceType(OHSurfaceSource sourceType) override;
+    GSError GetSurfaceSourceType(OHSurfaceSource &sourceType) override;
+
+    GSError SetSurfaceAppFrameworkType(std::string appFrameworkType) override;
+    GSError GetSurfaceAppFrameworkType(std::string &appFrameworkType) override;
 private:
     static inline BrokerDelegator<BufferClientProducer> delegator_;
     std::string name_ = "not init";
@@ -92,6 +100,7 @@ private:
     std::mutex mutex_;
     sptr<IBufferProducerToken> token_;
     GraphicTransformType lastSetTransformTypeHint_ = GraphicTransformType::GRAPHIC_ROTATE_BUTT;
+    GraphicTransformType lastSetTransformType_ = GraphicTransformType::GRAPHIC_ROTATE_BUTT;
 };
 }; // namespace OHOS
 

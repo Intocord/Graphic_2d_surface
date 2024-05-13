@@ -448,6 +448,46 @@ HWTEST_F(NativeWindowTest, HandleOpt010, Function | MediumTest | Level2)
 }
 
 /*
+* Function: OH_NativeWindow_NativeWindowHandleOpt
+* Type: Function
+* Rank: Important(2)
+* EnvConditions: N/A
+* CaseDescription: 1. call OH_NativeWindow_NativeWindowHandleOpt by different param
+*                  2. check ret
+ */
+HWTEST_F(NativeWindowTest, HandleOpt011, Function | MediumTest | Level1)
+{
+    int code = SET_SOURCE_TYPE;
+    OHSurfaceSource typeSet = OHSurfaceSource::OH_SURFACE_SOURCE_GAME;
+    ASSERT_EQ(OH_NativeWindow_NativeWindowHandleOpt(nativeWindow, code, typeSet), OHOS::GSERROR_OK);
+
+    code = GET_SOURCE_TYPE;
+    OHSurfaceSource typeGet = OHSurfaceSource::OH_SURFACE_SOURCE_DEFAULT;
+    ASSERT_EQ(OH_NativeWindow_NativeWindowHandleOpt(nativeWindow, code, &typeGet), OHOS::GSERROR_OK);
+    ASSERT_EQ(typeSet, typeGet);
+}
+
+/*
+* Function: OH_NativeWindow_NativeWindowHandleOpt
+* Type: Function
+* Rank: Important(2)
+* EnvConditions: N/A
+* CaseDescription: 1. call OH_NativeWindow_NativeWindowHandleOpt by different param
+*                  2. check ret
+ */
+HWTEST_F(NativeWindowTest, HandleOpt012, Function | MediumTest | Level1)
+{
+    int code = SET_APP_FRAMEWORK_TYPE;
+    const char* typeSet = "test";
+    ASSERT_EQ(OH_NativeWindow_NativeWindowHandleOpt(nativeWindow, code, typeSet), OHOS::GSERROR_OK);
+
+    code = GET_APP_FRAMEWORK_TYPE;
+    const char* typeGet;
+    ASSERT_EQ(OH_NativeWindow_NativeWindowHandleOpt(nativeWindow, code, &typeGet), OHOS::GSERROR_OK);
+    ASSERT_EQ(0, strcmp(typeSet, typeGet));
+}
+
+/*
 * Function: OH_NativeWindow_NativeWindowAttachBuffer
 * Type: Function
 * Rank: Important(2)
@@ -528,7 +568,8 @@ HWTEST_F(NativeWindowTest, NativeWindowAttachBuffer002, Function | MediumTest | 
     ASSERT_EQ(OH_NativeWindow_NativeWindowAttachBuffer(nativeWindowTmp, nativeWindowBuffer), OHOS::GSERROR_OK);
     ASSERT_EQ(OH_NativeWindow_NativeWindowHandleOpt(nativeWindowTmp, code, &queueSize), OHOS::GSERROR_OK);
     ASSERT_EQ(queueSize, 3);
-    ASSERT_EQ(OH_NativeWindow_NativeWindowAttachBuffer(nativeWindowTmp, nativeWindowBuffer), OHOS::GSERROR_API_FAILED);
+    ASSERT_EQ(OH_NativeWindow_NativeWindowAttachBuffer(nativeWindowTmp, nativeWindowBuffer),
+        OHOS::GSERROR_BUFFER_IS_INCACHE);
 
     struct Region *region = new Region();
     struct Region::Rect *rect = new Region::Rect();
@@ -590,7 +631,7 @@ void NativeWindowAttachBuffer003Test(NativeWindow *nativeWindowTmp, NativeWindow
     ASSERT_EQ(ret, GSERROR_OK);
 
     ASSERT_EQ(OH_NativeWindow_NativeWindowAttachBuffer(nativeWindowTmp1, nativeWindowBuffer1),
-        OHOS::GSERROR_API_FAILED);
+        OHOS::SURFACE_ERROR_BUFFER_QUEUE_FULL);
 }
 
 /*
@@ -665,9 +706,10 @@ HWTEST_F(NativeWindowTest, NativeWindowAttachBuffer004, Function | MediumTest | 
     ASSERT_EQ(ret, GSERROR_OK);
 
     ASSERT_EQ(OH_NativeWindow_NativeWindowDetachBuffer(nativeWindowTmp, nativeWindowBuffer),
-        OHOS::GSERROR_INVALID_OPERATING);
+        OHOS::SURFACE_ERROR_BUFFER_STATE_INVALID);
 
-    ASSERT_EQ(OH_NativeWindow_NativeWindowDetachBuffer(nativeWindow, nativeWindowBuffer), OHOS::GSERROR_NO_ENTRY);
+    ASSERT_EQ(OH_NativeWindow_NativeWindowDetachBuffer(nativeWindow, nativeWindowBuffer),
+        OHOS::SURFACE_ERROR_BUFFER_NOT_INCACHE);
 
     OH_NativeWindow_DestroyNativeWindow(nativeWindowTmp);
 }
@@ -929,6 +971,16 @@ HWTEST_F(NativeWindowTest, FlushBuffer003, Function | MediumTest | Level2)
     delete rect;
     delete region;
 }
+constexpr int32_t MATRIX_SIZE = 16;
+bool CheckMatricIsSame(float matrixOld[MATRIX_SIZE], float matrixNew[MATRIX_SIZE])
+{
+    for (int32_t i = 0; i < MATRIX_SIZE; i++) {
+        if (fabs(matrixOld[i] - matrixNew[i]) > 1e-6) {
+            return false;
+        }
+    }
+    return true;
+}
 
 /*
 * Function: OH_NativeWindow_GetLastFlushedBuffer
@@ -942,6 +994,10 @@ HWTEST_F(NativeWindowTest, FlushBuffer003, Function | MediumTest | Level2)
  */
 HWTEST_F(NativeWindowTest, GetLastFlushedBuffer001, Function | MediumTest | Level2)
 {
+    int code = SET_TRANSFORM;
+    int32_t transform = GraphicTransformType::GRAPHIC_ROTATE_90;
+    ASSERT_EQ(OH_NativeWindow_NativeWindowHandleOpt(nativeWindow, code, transform), OHOS::GSERROR_OK);
+
     NativeWindowBuffer *nativeWindowBuffer = nullptr;
     int fenceFd = -1;
     int32_t ret = OH_NativeWindow_NativeWindowRequestBuffer(nativeWindow, &nativeWindowBuffer, &fenceFd);
@@ -964,6 +1020,12 @@ HWTEST_F(NativeWindowTest, GetLastFlushedBuffer001, Function | MediumTest | Leve
         OHOS::GSERROR_OK);
     BufferHandle *lastFlushedHanlde = OH_NativeWindow_GetBufferHandleFromNative(lastFlushedBuffer);
     ASSERT_EQ(bufferHanlde->virAddr, lastFlushedHanlde->virAddr);
+
+    ASSERT_EQ(OH_NativeWindow_GetLastFlushedBufferV2(nativeWindow, &lastFlushedBuffer, &lastFlushedFenceFd, matrix),
+        OHOS::GSERROR_OK);
+    float matrix90[16] = {0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1};
+    bool bRet = CheckMatricIsSame(matrix90, matrix);
+    ASSERT_EQ(bRet, true);
 }
 
 /*
@@ -1001,7 +1063,7 @@ HWTEST_F(NativeWindowTest, GetLastFlushedBuffer002, Function | MediumTest | Leve
     int lastFlushedFenceFd;
     float matrix[16];
     ASSERT_EQ(OH_NativeWindow_GetLastFlushedBuffer(nativeWindow, &lastFlushedBuffer, &lastFlushedFenceFd, matrix),
-        OHOS::GSERROR_NO_PERMISSION);
+        OHOS::SURFACE_ERROR_NOT_SUPPORT);
 }
 /*
 * Function: OH_NativeWindow_NativeWindowAbortBuffer
@@ -1168,6 +1230,21 @@ HWTEST_F(NativeWindowTest, SetScalingMode004, Function | MediumTest | Level1)
     OHScalingMode scalingMode = OHScalingMode::OH_SCALING_MODE_SCALE_TO_WINDOW;
     ASSERT_EQ(OH_NativeWindow_NativeWindowSetScalingMode(nativeWindow, sequence, scalingMode), OHOS::GSERROR_OK);
 }
+
+/*
+* Function: OH_NativeWindow_NativeWindowSetScalingModeV2
+* Type: Function
+* Rank: Important(1)
+* EnvConditions: N/A
+* CaseDescription: 1. call OH_NativeWindow_NativeWindowSetScalingModeV2 with abnormal parameters and check ret
+*                  2. call OH_NativeWindow_NativeWindowSetScalingModeV2 with normal parameters and check ret
+ */
+HWTEST_F(NativeWindowTest, SetScalingMode005, Function | MediumTest | Level1)
+{
+    OHScalingModeV2 scalingMode = OHScalingModeV2::OH_SCALING_MODE_SCALE_TO_WINDOW_V2;
+    ASSERT_EQ(OH_NativeWindow_NativeWindowSetScalingModeV2(nativeWindow, scalingMode), OHOS::GSERROR_OK);
+}
+
 
 /*
 * Function: OH_NativeWindow_NativeWindowSetMetaData
@@ -1438,5 +1515,36 @@ HWTEST_F(NativeWindowTest, NativeWindowGetDefaultWidthAndHeight001, Function | M
     ASSERT_EQ(NativeWindowGetDefaultWidthAndHeight(nativeWindow, &width, &height), OHOS::GSERROR_OK);
     ASSERT_EQ(width, 300);
     ASSERT_EQ(height, 400);
+}
+
+/*
+* Function: NativeWindowSetBufferHold
+* Type: Function
+* Rank: Important(1)
+* EnvConditions: N/A
+* CaseDescription: 1. call NativeWindowSetBufferHold and no ret
+* @tc.require: issueI5GMZN issueI5IWHW
+ */
+HWTEST_F(NativeWindowTest, NativeWindowSetBufferHold001, Function | MediumTest | Level1)
+{
+    NativeWindowSetBufferHold(nativeWindow);
+    int fenceFd = -1;
+    struct Region *region = new Region();
+    region->rectNumber = 0;
+    region->rects = nullptr;
+    ASSERT_EQ(OH_NativeWindow_NativeWindowFlushBuffer(nativeWindow, nativeWindowBuffer, fenceFd, *region),
+              OHOS::GSERROR_OK);
+    region->rectNumber = 1;
+    struct Region::Rect * rect = new Region::Rect();
+    rect->x = 0x100;
+    rect->y = 0x100;
+    rect->w = 0x100;
+    rect->h = 0x100;
+    region->rects = rect;
+    ASSERT_EQ(OH_NativeWindow_NativeWindowFlushBuffer(nativeWindow, nativeWindowBuffer, fenceFd, *region),
+              OHOS::GSERROR_OK);
+    delete rect;
+    delete region;
+    cSurface->SetBufferHold(false);
 }
 }

@@ -54,7 +54,7 @@ public:
     GSError FlushBuffer(sptr<SurfaceBuffer>& buffer, const sptr<SyncFence>& fence,
                         BufferFlushConfigWithDamages &config) override;
     GSError GetLastFlushedBuffer(sptr<SurfaceBuffer>& buffer,
-        sptr<SyncFence>& fence, float matrix[16]) override;
+        sptr<SyncFence>& fence, float matrix[16], bool isUseNewMatrix = false) override;
     GSError AcquireBuffer(sptr<SurfaceBuffer>& buffer, sptr<SyncFence>& fence,
                           int64_t &timestamp, Rect &damage) override;
     GSError AcquireBuffer(sptr<SurfaceBuffer>& buffer, sptr<SyncFence>& fence,
@@ -127,14 +127,29 @@ public:
     GSError UnRegisterUserDataChangeListener(const std::string &funcName) override;
     GSError ClearUserDataChangeListener() override;
     void ConsumerRequestCpuAccess(bool on) override;
-    GSError AttachBufferToQueue(sptr<SurfaceBuffer>& buffer) override;
-    GSError DetachBufferFromQueue(sptr<SurfaceBuffer>& buffer) override;
+    GSError AttachBufferToQueue(sptr<SurfaceBuffer> buffer) override;
+    GSError DetachBufferFromQueue(sptr<SurfaceBuffer> buffer) override;
     GraphicTransformType GetTransformHint() const override;
     GSError SetTransformHint(GraphicTransformType transformHint) override;
+    inline bool IsBufferHold() override
+    {
+        if (consumer_ == nullptr) {
+            return false;
+        }
+        return consumer_->IsBufferHold();
+    }
+    void SetBufferHold(bool hold) override;
 
     void SetRequestWidthAndHeight(int32_t width, int32_t height) override;
     int32_t GetRequestWidth() override;
     int32_t GetRequestHeight() override;
+    GSError SetScalingMode(ScalingMode scalingMode) override;
+    GSError SetSurfaceSourceType(OHSurfaceSource sourceType) override;
+    OHSurfaceSource GetSurfaceSourceType() const override;
+    GSError SetSurfaceAppFrameworkType(std::string appFrameworkType) override;
+    std::string GetSurfaceAppFrameworkType() const override;
+
+    BufferRequestConfig* GetWindowConfig() override;
 private:
     std::map<std::string, std::string> userData_;
     sptr<BufferQueueProducer> producer_ = nullptr;

@@ -111,7 +111,7 @@ GSError ConsumerSurface::FlushBuffer(sptr<SurfaceBuffer>& buffer, const sptr<Syn
 }
 
 GSError ConsumerSurface::GetLastFlushedBuffer(sptr<SurfaceBuffer>& buffer,
-    sptr<SyncFence>& fence, float matrix[16])
+    sptr<SyncFence>& fence, float matrix[16], bool isUseNewMatrix)
 {
     return GSERROR_NOT_SUPPORT;
 }
@@ -179,7 +179,7 @@ GSError ConsumerSurface::ReleaseBuffer(sptr<SurfaceBuffer>& buffer, int32_t fenc
     return ReleaseBuffer(buffer, syncFence);
 }
 
-GSError ConsumerSurface::AttachBufferToQueue(sptr<SurfaceBuffer>& buffer)
+GSError ConsumerSurface::AttachBufferToQueue(sptr<SurfaceBuffer> buffer)
 {
     if (buffer == nullptr || consumer_ == nullptr) {
         return GSERROR_INVALID_ARGUMENTS;
@@ -188,7 +188,7 @@ GSError ConsumerSurface::AttachBufferToQueue(sptr<SurfaceBuffer>& buffer)
     return consumer_->AttachBufferToQueue(buffer);
 }
 
-GSError ConsumerSurface::DetachBufferFromQueue(sptr<SurfaceBuffer>& buffer)
+GSError ConsumerSurface::DetachBufferFromQueue(sptr<SurfaceBuffer> buffer)
 {
     if (buffer == nullptr || consumer_ == nullptr) {
         return GSERROR_INVALID_ARGUMENTS;
@@ -420,10 +420,19 @@ GSError ConsumerSurface::Disconnect()
 GSError ConsumerSurface::SetScalingMode(uint32_t sequence, ScalingMode scalingMode)
 {
     if (scalingMode < ScalingMode::SCALING_MODE_FREEZE ||
-        scalingMode > ScalingMode::SCALING_MODE_NO_SCALE_CROP) {
+        scalingMode > ScalingMode::SCALING_MODE_SCALE_FIT) {
         return GSERROR_INVALID_ARGUMENTS;
     }
     return producer_->SetScalingMode(sequence, scalingMode);
+}
+
+GSError ConsumerSurface::SetScalingMode(ScalingMode scalingMode)
+{
+    if (scalingMode < ScalingMode::SCALING_MODE_FREEZE ||
+        scalingMode > ScalingMode::SCALING_MODE_SCALE_FIT) {
+        return GSERROR_INVALID_ARGUMENTS;
+    }
+    return producer_->SetScalingMode(scalingMode);
 }
 
 GSError ConsumerSurface::GetScalingMode(uint32_t sequence, ScalingMode &scalingMode)
@@ -476,6 +485,15 @@ GSError ConsumerSurface::SetTunnelHandle(const GraphicExtDataHandle *handle)
 sptr<SurfaceTunnelHandle> ConsumerSurface::GetTunnelHandle() const
 {
     return consumer_->GetTunnelHandle();
+}
+
+void ConsumerSurface::SetBufferHold(bool hold)
+{
+    if (consumer_ == nullptr) {
+        BLOGNE("ConsumerSurface::SetBufferHold producer is nullptr.");
+        return;
+    }
+    consumer_->SetBufferHold(hold);
 }
 
 GSError ConsumerSurface::SetPresentTimestamp(uint32_t sequence, const GraphicPresentTimestamp &timestamp)
@@ -548,6 +566,36 @@ GSError ConsumerSurface::SetTransformHint(GraphicTransformType transformHint)
     return producer_->SetTransformHint(transformHint);
 }
 
+GSError ConsumerSurface::SetSurfaceSourceType(OHSurfaceSource sourceType)
+{
+    return producer_->SetSurfaceSourceType(sourceType);
+}
+
+OHSurfaceSource ConsumerSurface::GetSurfaceSourceType() const
+{
+    OHSurfaceSource sourceType = OHSurfaceSource::OH_SURFACE_SOURCE_DEFAULT;
+    if (producer_->GetSurfaceSourceType(sourceType) != GSERROR_OK) {
+        BLOGNE("Warning GetSurfaceSourceType failed.");
+        return OHSurfaceSource::OH_SURFACE_SOURCE_DEFAULT;
+    }
+    return sourceType;
+}
+
+GSError ConsumerSurface::SetSurfaceAppFrameworkType(std::string appFrameworkType)
+{
+    return producer_->SetSurfaceAppFrameworkType(appFrameworkType);
+}
+
+std::string ConsumerSurface::GetSurfaceAppFrameworkType() const
+{
+    std::string appFrameworkType = "";
+    if (producer_->GetSurfaceAppFrameworkType(appFrameworkType) != GSERROR_OK) {
+        BLOGNE("Warning GetSurfaceAppFrameworkType failed.");
+        return "";
+    }
+    return appFrameworkType;
+}
+
 void ConsumerSurface::SetRequestWidthAndHeight(int32_t width, int32_t height)
 {
     (void)width;
@@ -562,5 +610,10 @@ int32_t ConsumerSurface::GetRequestWidth()
 int32_t ConsumerSurface::GetRequestHeight()
 {
     return 0;
+}
+
+BufferRequestConfig* ConsumerSurface::GetWindowConfig()
+{
+    return nullptr;
 }
 } // namespace OHOS

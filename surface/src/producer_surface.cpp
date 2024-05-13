@@ -42,6 +42,8 @@ sptr<Surface> Surface::CreateSurfaceAsProducer(sptr<IBufferProducer>& producer)
         BLOGE("Failure, Reason: producer surf init failed");
         return nullptr;
     }
+    auto utils = SurfaceUtils::GetInstance();
+    utils->Add(surf->GetUniqueId(), surf);
     return surf;
 }
 
@@ -51,6 +53,14 @@ ProducerSurface::ProducerSurface(sptr<IBufferProducer>& producer)
     if (producer_) {
         producer_->SendAddDeathRecipientObject();
     }
+    windowConfig_.width = GetDefaultWidth();
+    windowConfig_.height = GetDefaultHeight();
+    windowConfig_.usage = BUFFER_USAGE_CPU_READ | BUFFER_USAGE_MEM_DMA;
+    windowConfig_.format = GRAPHIC_PIXEL_FMT_RGBA_8888;
+    windowConfig_.strideAlignment = 8;     // default stride is 8
+    windowConfig_.timeout = 3000;          // default timeout is 3000 ms
+    windowConfig_.colorGamut = GraphicColorGamut::GRAPHIC_COLOR_GAMUT_SRGB;
+    windowConfig_.transform = GraphicTransformType::GRAPHIC_ROTATE_NONE;
     BLOGND("ctor");
 }
 
@@ -64,6 +74,8 @@ ProducerSurface::~ProducerSurface()
     if (ret != GSERROR_OK) {
         BLOGND("Disconnect failed, %{public}s", GSErrorStr(ret).c_str());
     }
+    auto utils = SurfaceUtils::GetInstance();
+    utils->Remove(GetUniqueId());
 }
 
 GSError ProducerSurface::Init()
@@ -112,7 +124,8 @@ GSError ProducerSurface::RequestBuffer(sptr<SurfaceBuffer>& buffer,
     if (retval.buffer != nullptr) {
         bufferProducerCache_[retval.sequence] = retval.buffer;
     } else if (bufferProducerCache_.find(retval.sequence) == bufferProducerCache_.end()) {
-        return GSERROR_API_FAILED;
+        BLOGNE("buffer producer cache not find buffer(%{public}u)", retval.sequence);
+        return SURFACE_ERROR_UNKOWN;
     } else {
         retval.buffer = bufferProducerCache_[retval.sequence];
         retval.buffer->SetSurfaceBufferColorGamut(config.colorGamut);
@@ -163,7 +176,7 @@ GSError ProducerSurface::FlushBuffer(sptr<SurfaceBuffer>& buffer, const sptr<Syn
         return GSERROR_INVALID_ARGUMENTS;
     }
 
-    const sptr<BufferExtraData>& bedata = buffer->GetExtraData();
+    sptr<BufferExtraData> bedata = buffer->GetExtraData();
     auto ret = producer_->FlushBuffer(buffer->GetSeqNum(), bedata, fence, config);
     if (ret == GSERROR_NO_CONSUMER) {
         CleanCache();
@@ -173,9 +186,9 @@ GSError ProducerSurface::FlushBuffer(sptr<SurfaceBuffer>& buffer, const sptr<Syn
 }
 
 GSError ProducerSurface::GetLastFlushedBuffer(sptr<SurfaceBuffer>& buffer,
-    sptr<SyncFence>& fence, float matrix[16])
+    sptr<SyncFence>& fence, float matrix[16], bool isUseNewMatrix)
 {
-    auto ret = producer_->GetLastFlushedBuffer(buffer, fence, matrix);
+    auto ret = producer_->GetLastFlushedBuffer(buffer, fence, matrix, isUseNewMatrix);
     return ret;
 }
 
@@ -208,7 +221,7 @@ GSError ProducerSurface::CancelBuffer(sptr<SurfaceBuffer>& buffer)
         return GSERROR_INVALID_ARGUMENTS;
     }
 
-    const sptr<BufferExtraData>& bedata = buffer->GetExtraData();
+    sptr<BufferExtraData> bedata = buffer->GetExtraData();
     return producer_->CancelBuffer(buffer->GetSeqNum(), bedata);
 }
 
@@ -231,34 +244,34 @@ GSError ProducerSurface::ReleaseBuffer(sptr<SurfaceBuffer>& buffer, int32_t fenc
     return GSERROR_NOT_SUPPORT;
 }
 
-GSError ProducerSurface::AttachBufferToQueue(sptr<SurfaceBuffer>& buffer)
+GSError ProducerSurface::AttachBufferToQueue(sptr<SurfaceBuffer> buffer)
 {
     if (buffer == nullptr) {
-        return GSERROR_INVALID_ARGUMENTS;
+        return SURFACE_ERROR_UNKOWN;
     }
     auto ret = producer_->AttachBufferToQueue(buffer);
     if (ret == GSERROR_OK) {
         std::lock_guard<std::mutex> lockGuard(mutex_);
         if (bufferProducerCache_.find(buffer->GetSeqNum()) != bufferProducerCache_.end()) {
             BLOGNE("Attach already exist buffer %{public}d", buffer->GetSeqNum());
-            return GSERROR_API_FAILED;
+            return SURFACE_ERROR_BUFFER_IS_INCACHE;
         }
         bufferProducerCache_[buffer->GetSeqNum()] = buffer;
     }
     return ret;
 }
 
-GSError ProducerSurface::DetachBufferFromQueue(sptr<SurfaceBuffer>& buffer)
+GSError ProducerSurface::DetachBufferFromQueue(sptr<SurfaceBuffer> buffer)
 {
     if (buffer == nullptr) {
-        return GSERROR_INVALID_ARGUMENTS;
+        return SURFACE_ERROR_UNKOWN;
     }
     auto ret = producer_->DetachBufferFromQueue(buffer);
     if (ret == GSERROR_OK) {
         std::lock_guard<std::mutex> lockGuard(mutex_);
         if (bufferProducerCache_.find(buffer->GetSeqNum()) == bufferProducerCache_.end()) {
             BLOGNE("Detach not exist buffer %{public}d", buffer->GetSeqNum());
-            return GSERROR_API_FAILED;
+            return SURFACE_ERROR_BUFFER_NOT_INCACHE;
         }
         bufferProducerCache_.erase(buffer->GetSeqNum());
     }
@@ -389,6 +402,36 @@ GSError ProducerSurface::SetDefaultUsage(uint64_t usage)
 uint64_t ProducerSurface::GetDefaultUsage()
 {
     return producer_->GetDefaultUsage();
+}
+
+GSError ProducerSurface::SetSurfaceSourceType(OHSurfaceSource sourceType)
+{
+    return producer_->SetSurfaceSourceType(sourceType);
+}
+
+OHSurfaceSource ProducerSurface::GetSurfaceSourceType() const
+{
+    OHSurfaceSource sourceType = OHSurfaceSource::OH_SURFACE_SOURCE_DEFAULT;
+    if (producer_->GetSurfaceSourceType(sourceType) != GSERROR_OK) {
+        BLOGNE("Warning ProducerSurface GetSurfaceSourceType failed.");
+        return OHSurfaceSource::OH_SURFACE_SOURCE_DEFAULT;
+    }
+    return sourceType;
+}
+
+GSError ProducerSurface::SetSurfaceAppFrameworkType(std::string appFrameworkType)
+{
+    return producer_->SetSurfaceAppFrameworkType(appFrameworkType);
+}
+
+std::string ProducerSurface::GetSurfaceAppFrameworkType() const
+{
+    std::string appFrameworkType = "";
+    if (producer_->GetSurfaceAppFrameworkType(appFrameworkType) != GSERROR_OK) {
+        BLOGNE("Warning ProducerSurface GetSurfaceAppFrameworkType failed.");
+        return "";
+    }
+    return appFrameworkType;
 }
 
 GSError ProducerSurface::SetUserData(const std::string &key, const std::string &val)
@@ -603,10 +646,28 @@ GSError ProducerSurface::Disconnect()
 GSError ProducerSurface::SetScalingMode(uint32_t sequence, ScalingMode scalingMode)
 {
     if (scalingMode < ScalingMode::SCALING_MODE_FREEZE ||
-        scalingMode > ScalingMode::SCALING_MODE_NO_SCALE_CROP) {
+        scalingMode > ScalingMode::SCALING_MODE_SCALE_FIT) {
         return GSERROR_INVALID_ARGUMENTS;
     }
     return producer_->SetScalingMode(sequence, scalingMode);
+}
+
+GSError ProducerSurface::SetScalingMode(ScalingMode scalingMode)
+{
+    if (scalingMode < ScalingMode::SCALING_MODE_FREEZE ||
+        scalingMode > ScalingMode::SCALING_MODE_SCALE_FIT) {
+        return GSERROR_INVALID_ARGUMENTS;
+    }
+    return producer_->SetScalingMode(scalingMode);
+}
+
+void ProducerSurface::SetBufferHold(bool hold)
+{
+    if (producer_ == nullptr) {
+        BLOGNE("ProducerSurface::SetBufferHold producer is nullptr.");
+        return;
+    }
+    producer_->SetBufferHold(hold);
 }
 
 GSError ProducerSurface::GetScalingMode(uint32_t sequence, ScalingMode &scalingMode)
@@ -707,6 +768,7 @@ sptr<NativeSurface> ProducerSurface::GetNativeSurface()
 GSError ProducerSurface::SetWptrNativeWindowToPSurface(void* nativeWindow)
 {
     NativeWindow *nw = reinterpret_cast<NativeWindow *>(nativeWindow);
+    std::lock_guard<std::mutex> lockGuard(mutex_);
     wpNativeWindow_ = nw;
     return GSERROR_OK;
 }
@@ -728,5 +790,10 @@ int32_t ProducerSurface::GetRequestHeight()
 {
     std::lock_guard<std::mutex> lockGuard(mutex_);
     return requestHeight_;
+}
+
+BufferRequestConfig* ProducerSurface::GetWindowConfig()
+{
+    return &windowConfig_;
 }
 } // namespace OHOS

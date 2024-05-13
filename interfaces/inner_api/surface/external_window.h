@@ -89,7 +89,7 @@ typedef struct Region {
  * @brief Indicates the operation code in the function OH_NativeWindow_NativeWindowHandleOpt.
  * @since 8
  */
-enum NativeWindowOperation {
+typedef enum NativeWindowOperation {
     /**
      * set native window buffer geometry,
      * variable parameter in function is
@@ -199,7 +199,35 @@ enum NativeWindowOperation {
      * @since 12
      */
     GET_BUFFERQUEUE_SIZE,
-};
+    /**
+     * set surface source type,
+     * variable parameter in function is
+     * [in] int32_t sourceType.
+     * @since 12
+     */
+    SET_SOURCE_TYPE,
+    /**
+     * get surface source type,
+     * variable parameter in function is
+     * [out] int32_t *sourceType.
+     * @since 12
+     */
+    GET_SOURCE_TYPE,
+    /**
+     * set app framework type,
+     * variable parameter in function is
+     * [in] char* frameworkType. maximum length is 64 bytes, otherwise the setting fails.
+     * @since 12
+     */
+    SET_APP_FRAMEWORK_TYPE,
+    /**
+     * get app framework type,
+     * variable parameter in function is
+     * [out] char** frameworkType.
+     * @since 12
+     */
+    GET_APP_FRAMEWORK_TYPE,
+} NativeWindowOperation;
 
 /**
  * @brief Indicates Scaling Mode.
@@ -227,6 +255,37 @@ typedef enum {
      */
     OH_SCALING_MODE_NO_SCALE_CROP,
 } OHScalingMode;
+
+/**
+ * @brief Indicates Scaling Mode.
+ * @since 12
+ */
+typedef enum {
+    /**
+     * the window content is not updated until a buffer of
+     * the window size is received
+     */
+    OH_SCALING_MODE_FREEZE_V2 = 0,
+    /**
+     * the buffer is scaled in two dimensions to match the window size
+     */
+    OH_SCALING_MODE_SCALE_TO_WINDOW_V2,
+    /**
+     * the buffer is uniformly scaled so that the smaller size of
+     * the buffer matches the window size
+     */
+    OH_SCALING_MODE_SCALE_CROP_V2,
+    /**
+     * the window is clipped to the size of the buffer's clipping rectangle
+     * pixels outside the clipping rectangle are considered fully transparent.
+     */
+    OH_SCALING_MODE_NO_SCALE_CROP_V2,
+    /**
+     * Adapt to the buffer and scale proportionally to the buffer size. Prioritize displaying all buffer content.
+     * If the size is not the same as the window size, fill the unfilled area of the window with a background color.
+     */
+    OH_SCALING_MODE_SCALE_FIT_V2,
+} OHScalingModeV2;
 
 /**
  * @brief Enumerates the HDR metadata keys.
@@ -273,6 +332,33 @@ typedef struct OHExtDataHandle {
     /**< the reserved data */
     int32_t reserve[0];
 } OHExtDataHandle;
+
+/**
+ * @brief Indicates the source type of surface.
+ * @since 12
+ */
+typedef enum {
+    /*
+     * the default source type of surface.
+     */
+    OH_SURFACE_SOURCE_DEFAULT = 0,
+    /*
+     * the surface is created by ui.
+     */
+    OH_SURFACE_SOURCE_UI,
+    /*
+     * the surface is created by game.
+     */
+    OH_SURFACE_SOURCE_GAME,
+    /*
+     * the surface is created by camera.
+     */
+    OH_SURFACE_SOURCE_CAMERA,
+    /*
+     * the surface is created by video.
+     */
+    OH_SURFACE_SOURCE_VIDEO,
+} OHSurfaceSource;
 
 /**
  * @brief Creates an <b>OHNativeWindow</b> instance.
@@ -557,6 +643,45 @@ int32_t OH_NativeWindow_NativeWindowAttachBuffer(OHNativeWindow *window, OHNativ
  * @version 1.0
  */
 int32_t OH_NativeWindow_NativeWindowDetachBuffer(OHNativeWindow *window, OHNativeWindowBuffer *buffer);
+
+/**
+ * @brief Sets scalingMode of a native window.
+ *
+ * @syscap SystemCapability.Graphic.Graphic2D.NativeWindow
+ * @param window indicates the pointer to an <b>OHNativeWindow</b> instance.
+ * @param scalingMode Indicates the enum value to <b>OHScalingModeV2</b>
+ * @return Returns an error code, 0 is Success, otherwise, failed.
+ * @since 12
+ * @version 1.0
+ */
+int32_t OH_NativeWindow_NativeWindowSetScalingModeV2(OHNativeWindow *window, OHScalingModeV2 scalingMode);
+
+/**
+ * @brief Set native window buffer hold.
+ *
+ * @syscap SystemCapability.Graphic.Graphic2D.NativeWindow
+ * @param window Indicates the pointer to an <b>OHNativeWindow</b> instance.
+ * @since 12
+ * @version 1.0
+ */
+void OH_NativeWindow_SetBufferHold(OHNativeWindow *window);
+
+/**
+ * @brief Get the last flushed <b>OHNativeWindowBuffer</b> from an <b>OHNativeWindow</b> instance.
+ *
+ * @syscap SystemCapability.Graphic.Graphic2D.NativeWindow
+ * @param window Indicates the pointer to an <b>OHNativeWindow</b> instance.
+ * @param buffer Indicates the pointer to an <b>OHNativeWindowBuffer</b> pointer.
+ * @param fenceFd Indicates the pointer to a file descriptor handle.
+ * @param matrix Indicates the retrieved 4*4 transform matrix.
+ * @return 0 - Success.
+ *     40001000 - window is NULL or buffer is NULL or fenceFd is NULL.
+ *     41207000 - buffer state is wrong.
+ * @since 12
+ * @version 1.0
+ */
+int32_t OH_NativeWindow_GetLastFlushedBufferV2(OHNativeWindow *window, OHNativeWindowBuffer **buffer,
+    int *fenceFd, float matrix[16]);
 
 #ifdef __cplusplus
 }

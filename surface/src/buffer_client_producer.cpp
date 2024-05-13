@@ -89,7 +89,7 @@ GSError BufferClientProducer::RequestBuffer(const BufferRequestConfig &config, s
     GSError ret = ReadSurfaceBufferImpl(reply, retval.sequence, retval.buffer);
     if (ret != GSERROR_OK) {
         BLOGN_FAILURE("Read surface buffer impl failed, return %{public}d", ret);
-        return ret;
+        return SURFACE_ERROR_UNKOWN;
     }
     if (retval.buffer != nullptr) {
         retval.buffer->SetBufferRequestConfig(config);
@@ -98,7 +98,7 @@ GSError BufferClientProducer::RequestBuffer(const BufferRequestConfig &config, s
     ret = bedata->ReadFromParcel(reply);
     if (ret != GSERROR_OK) {
         BLOGN_FAILURE("Read extra data from parcel failed, return %{public}d", ret);
-        return ret;
+        return SURFACE_ERROR_UNKOWN;
     }
     retval.fence = SyncFence::ReadFromMessageParcel(reply);
     reply.ReadInt32Vector(&retval.deletingBuffers);
@@ -107,10 +107,10 @@ GSError BufferClientProducer::RequestBuffer(const BufferRequestConfig &config, s
 }
 
 GSError BufferClientProducer::GetLastFlushedBuffer(sptr<SurfaceBuffer>& buffer,
-    sptr<SyncFence>& fence, float matrix[16])
+    sptr<SyncFence>& fence, float matrix[16], bool isUseNewMatrix)
 {
     DEFINE_MESSAGE_VARIABLES(arguments, reply, option, BLOGE);
-
+    arguments.WriteBool(isUseNewMatrix);
     SEND_REQUEST(BUFFER_PRODUCER_GET_LAST_FLUSHED_BUFFER, arguments, reply, option);
     int32_t retCode = reply.ReadInt32();
     if (retCode != GSERROR_OK) {
@@ -121,12 +121,12 @@ GSError BufferClientProducer::GetLastFlushedBuffer(sptr<SurfaceBuffer>& buffer,
     GSError ret = ReadSurfaceBufferImpl(reply, sequence, buffer);
     if (ret != GSERROR_OK) {
         BLOGN_FAILURE("Read surface buffer impl failed, return %{public}d", ret);
-        return ret;
+        return SURFACE_ERROR_UNKOWN;
     }
     ret = buffer->ReadBufferRequestConfig(reply);
     if (ret != GSERROR_OK) {
         BLOGN_FAILURE("ReadBufferRequestConfig failed, return %{public}d", ret);
-        return ret;
+        return SURFACE_ERROR_UNKOWN;
     }
 
     fence = SyncFence::ReadFromMessageParcel(reply);
@@ -135,12 +135,12 @@ GSError BufferClientProducer::GetLastFlushedBuffer(sptr<SurfaceBuffer>& buffer,
     if (memcpy_s(matrix, readMatrixVector.size() * sizeof(float),
         readMatrixVector.data(), readMatrixVector.size() * sizeof(float)) != EOK) {
         BLOGN_FAILURE("memcpy_s fail");
-        return GSERROR_API_FAILED;
+        return SURFACE_ERROR_UNKOWN;
     }
     return GSERROR_OK;
 }
 
-GSError BufferClientProducer::CancelBuffer(uint32_t sequence, const sptr<BufferExtraData> &bedata)
+GSError BufferClientProducer::CancelBuffer(uint32_t sequence, sptr<BufferExtraData> bedata)
 {
     DEFINE_MESSAGE_VARIABLES(arguments, reply, option, BLOGE);
 
@@ -160,8 +160,8 @@ GSError BufferClientProducer::CancelBuffer(uint32_t sequence, const sptr<BufferE
     return GSERROR_OK;
 }
 
-GSError BufferClientProducer::FlushBuffer(uint32_t sequence, const sptr<BufferExtraData> &bedata,
-                                          const sptr<SyncFence>& fence, BufferFlushConfigWithDamages &config)
+GSError BufferClientProducer::FlushBuffer(uint32_t sequence, sptr<BufferExtraData> bedata,
+                                          sptr<SyncFence> fence, BufferFlushConfigWithDamages &config)
 {
     DEFINE_MESSAGE_VARIABLES(arguments, reply, option, BLOGE);
 
@@ -179,7 +179,7 @@ GSError BufferClientProducer::FlushBuffer(uint32_t sequence, const sptr<BufferEx
     return GSERROR_OK;
 }
 
-GSError BufferClientProducer::AttachBufferToQueue(sptr<SurfaceBuffer>& buffer)
+GSError BufferClientProducer::AttachBufferToQueue(sptr<SurfaceBuffer> buffer)
 {
     DEFINE_MESSAGE_VARIABLES(arguments, reply, option, BLOGE);
     uint32_t sequence = buffer->GetSeqNum();
@@ -194,7 +194,7 @@ GSError BufferClientProducer::AttachBufferToQueue(sptr<SurfaceBuffer>& buffer)
     return GSERROR_OK;
 }
 
-GSError BufferClientProducer::DetachBufferFromQueue(sptr<SurfaceBuffer>& buffer)
+GSError BufferClientProducer::DetachBufferFromQueue(sptr<SurfaceBuffer> buffer)
 {
     DEFINE_MESSAGE_VARIABLES(arguments, reply, option, BLOGE);
     uint32_t sequence = buffer->GetSeqNum();
@@ -428,6 +428,14 @@ GSError BufferClientProducer::GoBackground()
 
 GSError BufferClientProducer::SetTransform(GraphicTransformType transform)
 {
+    {
+        std::lock_guard<std::mutex> lockGuard(mutex_);
+        if (lastSetTransformType_ == transform) {
+            return GSERROR_OK;
+        }
+        lastSetTransformType_ = transform;
+    }
+
     DEFINE_MESSAGE_VARIABLES(arguments, reply, option, BLOGE);
 
     arguments.WriteUint32(static_cast<uint32_t>(transform));
@@ -436,6 +444,10 @@ GSError BufferClientProducer::SetTransform(GraphicTransformType transform)
     int32_t ret = reply.ReadInt32();
     if (ret != GSERROR_OK) {
         BLOGN_FAILURE("Remote return %{public}d", ret);
+        {
+            std::lock_guard<std::mutex> lockGuard(mutex_);
+            lastSetTransformType_ = GraphicTransformType::GRAPHIC_ROTATE_BUTT;
+        }
         return (GSError)ret;
     }
 
@@ -483,6 +495,34 @@ GSError BufferClientProducer::SetScalingMode(uint32_t sequence, ScalingMode scal
     arguments.WriteUint32(sequence);
     arguments.WriteInt32(static_cast<int32_t>(scalingMode));
     SEND_REQUEST(BUFFER_PRODUCER_SET_SCALING_MODE, arguments, reply, option);
+    int32_t ret = reply.ReadInt32();
+    if (ret != GSERROR_OK) {
+        BLOGN_FAILURE("Remote return %{public}d", ret);
+        return (GSError)ret;
+    }
+
+    return GSERROR_OK;
+}
+
+GSError BufferClientProducer::SetScalingMode(ScalingMode scalingMode)
+{
+    DEFINE_MESSAGE_VARIABLES(arguments, reply, option, BLOGE);
+    arguments.WriteInt32(static_cast<int32_t>(scalingMode));
+    SEND_REQUEST(BUFFER_PRODUCER_SET_SCALING_MODEV2, arguments, reply, option);
+    int32_t ret = reply.ReadInt32();
+    if (ret != GSERROR_OK) {
+        BLOGN_FAILURE("Remote return %{public}d", ret);
+        return (GSError)ret;
+    }
+
+    return GSERROR_OK;
+}
+
+GSError BufferClientProducer::SetBufferHold(bool hold)
+{
+    DEFINE_MESSAGE_VARIABLES(arguments, reply, option, BLOGE);
+    arguments.WriteBool(hold);
+    SEND_REQUEST(BUFFER_PRODUCER_SET_BUFFER_HOLD, arguments, reply, option);
     int32_t ret = reply.ReadInt32();
     if (ret != GSERROR_OK) {
         BLOGN_FAILURE("Remote return %{public}d", ret);
@@ -635,6 +675,60 @@ GSError BufferClientProducer::SetTransformHint(GraphicTransformType transformHin
         std::lock_guard<std::mutex> lockGuard(mutex_);
         lastSetTransformTypeHint_ = transformHint;
     }
+    return GSERROR_OK;
+}
+
+GSError BufferClientProducer::SetSurfaceSourceType(OHSurfaceSource sourceType)
+{
+    DEFINE_MESSAGE_VARIABLES(arguments, reply, option, BLOGE);
+    arguments.WriteUint32(static_cast<uint32_t>(sourceType));
+    SEND_REQUEST(BUFFER_PRODUCER_SET_SOURCE_TYPE, arguments, reply, option);
+    int32_t ret = reply.ReadInt32();
+    if (ret != GSERROR_OK) {
+        BLOGN_FAILURE("Remote return %{public}d", ret);
+        return (GSError)ret;
+    }
+
+    return GSERROR_OK;
+}
+
+GSError BufferClientProducer::GetSurfaceSourceType(OHSurfaceSource &sourceType)
+{
+    DEFINE_MESSAGE_VARIABLES(arguments, reply, option, BLOGE);
+    SEND_REQUEST(BUFFER_PRODUCER_GET_SOURCE_TYPE, arguments, reply, option);
+    auto ret = static_cast<GSError>(reply.ReadInt32());
+    if (ret != GSERROR_OK) {
+        BLOGN_FAILURE("Remote return %{public}d", static_cast<int>(ret));
+        return ret;
+    }
+    sourceType = static_cast<OHSurfaceSource>(reply.ReadUint32());
+    return GSERROR_OK;
+}
+
+GSError BufferClientProducer::SetSurfaceAppFrameworkType(std::string appFrameworkType)
+{
+    DEFINE_MESSAGE_VARIABLES(arguments, reply, option, BLOGE);
+    arguments.WriteString(appFrameworkType);
+    SEND_REQUEST(BUFFER_PRODUCER_SET_APP_FRAMEWORK_TYPE, arguments, reply, option);
+    int32_t ret = reply.ReadInt32();
+    if (ret != GSERROR_OK) {
+        BLOGN_FAILURE("Remote return %{public}d", ret);
+        return (GSError)ret;
+    }
+
+    return GSERROR_OK;
+}
+
+GSError BufferClientProducer::GetSurfaceAppFrameworkType(std::string &appFrameworkType)
+{
+    DEFINE_MESSAGE_VARIABLES(arguments, reply, option, BLOGE);
+    SEND_REQUEST(BUFFER_PRODUCER_GET_APP_FRAMEWORK_TYPE, arguments, reply, option);
+    auto ret = static_cast<GSError>(reply.ReadInt32());
+    if (ret != GSERROR_OK) {
+        BLOGN_FAILURE("Remote return %{public}d", static_cast<int>(ret));
+        return ret;
+    }
+    appFrameworkType = static_cast<std::string>(reply.ReadString());
     return GSERROR_OK;
 }
 }; // namespace OHOS
