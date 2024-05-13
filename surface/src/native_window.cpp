@@ -654,7 +654,7 @@ void NativeWindowSetBufferHold(OHNativeWindow *window)
 int32_t NativeWindowWriteToParcel(OHNativeWindow *window, OHIPCParcel *parcel)
 {
     if (window == nullptr) {
-        BLOGE("parameter error, please check input parameter");
+        BLOGE("parameter error, please check input window");
         return OHOS::SURFACE_ERROR_INVALID_PARAM;
     }
     if (parcel == nullptr || parcel->msgParcel == nullptr) {
@@ -663,7 +663,7 @@ int32_t NativeWindowWriteToParcel(OHNativeWindow *window, OHIPCParcel *parcel)
     }
     sptr<OHOS::Surface> windowSurface = window->surface;
     if (windowSurface == nullptr) {
-        BLOGE("parcel error, please check input parcel");
+        BLOGE("parameter error, please check input window");
         return OHOS::SURFACE_ERROR_INVALID_PARAM;
     }
     auto producer = windowSurface->GetProducer();
