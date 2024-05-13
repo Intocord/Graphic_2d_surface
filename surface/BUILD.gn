@@ -125,7 +125,7 @@ ohos_shared_library("surface") {
   ]
 
   public_external_deps = [
-    "ipc:ipc_ndk"
+    "ipc:ipc_capi"
   ]
 
   symlink_target_name = [
