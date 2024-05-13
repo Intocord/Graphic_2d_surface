@@ -666,7 +666,7 @@ int32_t NativeWindowWriteToParcel(OHNativeWindow *window, OHIPCParcel *parcel)
         BLOGE("parcel error, please check input parcel");
         return OHOS::SURFACE_ERROR_INVALID_PARAM;
     }
-    auto producer = surface->GetProducer();
+    auto producer = windowSurface->GetProducer();
     (parcel->msgParcel)->WriteRemoteObject(producer->AsObject());
     return OHOS::GSERROR_OK;
 }
