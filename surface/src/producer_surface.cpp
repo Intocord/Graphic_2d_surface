@@ -42,6 +42,8 @@ sptr<Surface> Surface::CreateSurfaceAsProducer(sptr<IBufferProducer>& producer)
         BLOGE("Failure, Reason: producer surf init failed");
         return nullptr;
     }
+    auto utils = SurfaceUtils::GetInstance();
+    utils->Add(surf->GetUniqueId(), surf);
     return surf;
 }
 
@@ -51,6 +53,14 @@ ProducerSurface::ProducerSurface(sptr<IBufferProducer>& producer)
     if (producer_) {
         producer_->SendAddDeathRecipientObject();
     }
+    windowConfig_.width = GetDefaultWidth();
+    windowConfig_.height = GetDefaultHeight();
+    windowConfig_.usage = BUFFER_USAGE_CPU_READ | BUFFER_USAGE_MEM_DMA;
+    windowConfig_.format = GRAPHIC_PIXEL_FMT_RGBA_8888;
+    windowConfig_.strideAlignment = 8;     // default stride is 8
+    windowConfig_.timeout = 3000;          // default timeout is 3000 ms
+    windowConfig_.colorGamut = GraphicColorGamut::GRAPHIC_COLOR_GAMUT_SRGB;
+    windowConfig_.transform = GraphicTransformType::GRAPHIC_ROTATE_NONE;
     BLOGND("ctor");
 }
 
@@ -64,6 +74,8 @@ ProducerSurface::~ProducerSurface()
     if (ret != GSERROR_OK) {
         BLOGND("Disconnect failed, %{public}s", GSErrorStr(ret).c_str());
     }
+    auto utils = SurfaceUtils::GetInstance();
+    utils->Remove(GetUniqueId());
 }
 
 GSError ProducerSurface::Init()
@@ -174,9 +186,9 @@ GSError ProducerSurface::FlushBuffer(sptr<SurfaceBuffer>& buffer, const sptr<Syn
 }
 
 GSError ProducerSurface::GetLastFlushedBuffer(sptr<SurfaceBuffer>& buffer,
-    sptr<SyncFence>& fence, float matrix[16])
+    sptr<SyncFence>& fence, float matrix[16], bool isUseNewMatrix)
 {
-    auto ret = producer_->GetLastFlushedBuffer(buffer, fence, matrix);
+    auto ret = producer_->GetLastFlushedBuffer(buffer, fence, matrix, isUseNewMatrix);
     return ret;
 }
 
@@ -778,5 +790,10 @@ int32_t ProducerSurface::GetRequestHeight()
 {
     std::lock_guard<std::mutex> lockGuard(mutex_);
     return requestHeight_;
+}
+
+BufferRequestConfig* ProducerSurface::GetWindowConfig()
+{
+    return &windowConfig_;
 }
 } // namespace OHOS

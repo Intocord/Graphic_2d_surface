@@ -111,7 +111,7 @@ GSError ConsumerSurface::FlushBuffer(sptr<SurfaceBuffer>& buffer, const sptr<Syn
 }
 
 GSError ConsumerSurface::GetLastFlushedBuffer(sptr<SurfaceBuffer>& buffer,
-    sptr<SyncFence>& fence, float matrix[16])
+    sptr<SyncFence>& fence, float matrix[16], bool isUseNewMatrix)
 {
     return GSERROR_NOT_SUPPORT;
 }
@@ -610,5 +610,10 @@ int32_t ConsumerSurface::GetRequestWidth()
 int32_t ConsumerSurface::GetRequestHeight()
 {
     return 0;
+}
+
+BufferRequestConfig* ConsumerSurface::GetWindowConfig()
+{
+    return nullptr;
 }
 } // namespace OHOS

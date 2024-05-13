@@ -74,6 +74,7 @@ void NativeWindowSetBufferHold(OHNativeWindow *window);
 int32_t NativeWindowSetScalingModeV2(OHNativeWindow *window, OHScalingModeV2 scalingMode);
 int32_t NativeWindowWriteToParcel(OHNativeWindow *window, OHIPCParcel *parcel);
 OHNativeWindow *NativeWindowReadFromParcel(OHIPCParcel *parcel);
+int32_t GetLastFlushedBufferV2(OHNativeWindow *window, OHNativeWindowBuffer **buffer, int *fenceFd, float matrix[16]);
 
 #ifdef __cplusplus
 }
