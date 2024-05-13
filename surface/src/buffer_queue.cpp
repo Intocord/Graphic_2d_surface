@@ -1257,11 +1257,6 @@ GSError BufferQueue::SetTransformHint(GraphicTransformType transformHint)
     return GSERROR_OK;
 }
 
-GraphicTransformType BufferQueue::GetTransformHint() const
-{
-    return transformHint_;
-}
-
 GSError BufferQueue::IsSupportedAlloc(const std::vector<BufferVerifyAllocInfo> &infos,
                                       std::vector<bool> &supporteds) const
 {

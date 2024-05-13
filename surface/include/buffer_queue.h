@@ -155,7 +155,6 @@ public:
     GSError DetachBufferFromQueue(sptr<SurfaceBuffer> &buffer, InvokerType invokerType);
 
     GSError SetTransformHint(GraphicTransformType transformHint);
-    GraphicTransformType GetTransformHint() const;
 
 private:
     GSError AllocBuffer(sptr<SurfaceBuffer>& buffer, const BufferRequestConfig &config);

@@ -535,12 +535,7 @@ void ConsumerSurface::ConsumerRequestCpuAccess(bool on)
 
 GraphicTransformType ConsumerSurface::GetTransformHint() const
 {
-    GraphicTransformType transformHint = GraphicTransformType::GRAPHIC_ROTATE_BUTT;
-    if (producer_->GetTransformHint(transformHint) != GSERROR_OK) {
-        BLOGNE("Warning ProducerSurface GetTransformHint failed.");
-        return GraphicTransformType::GRAPHIC_ROTATE_BUTT;
-    }
-    return transformHint;
+    return GraphicTransformType::GRAPHIC_ROTATE_NONE;
 }
 
 GSError ConsumerSurface::SetTransformHint(GraphicTransformType transformHint)
