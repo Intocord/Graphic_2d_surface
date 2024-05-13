@@ -24,6 +24,7 @@
 #include "surface_type.h"
 #include "surface_utils.h"
 #include "sync_fence.h"
+#include "ipc_inner_object.h"
 
 #ifndef WEAK_ALIAS
     #define WEAK_ALIAS(old, new) \
