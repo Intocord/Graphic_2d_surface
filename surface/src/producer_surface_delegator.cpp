@@ -84,7 +84,7 @@ int ProducerSurfaceDelegator::OnRemoteRequest(uint32_t code, MessageParcel &data
     return ERR_NONE;
 }
 
-GSError RetryFlushBuffer(const sptr<SurfaceBuffer>& buffer, const sptr<SyncFence>& fence,
+GSError ProducerSurfaceDelegator::RetryFlushBuffer(const sptr<SurfaceBuffer>& buffer, const sptr<SyncFence>& fence,
                          BufferFlushConfig& config)
 {
     return GSERROR_OK;
