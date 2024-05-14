@@ -41,7 +41,7 @@ ohos_static_library("frame_report") {
     "hilog:libhilog",
     "init:libbeget_proxy",
     "init:libbegetutil",
-    "bounds_checking_function:libsec_shared",
+    "bounds_checking_function:libsec_shared"
   ]
 
   defines = []
