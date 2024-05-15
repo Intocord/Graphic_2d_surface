@@ -634,15 +634,8 @@ GSError BufferClientProducer::GetTransform(GraphicTransformType &transform)
 
 GSError BufferClientProducer::GetTransformHint(GraphicTransformType &transformHint)
 {
-    DEFINE_MESSAGE_VARIABLES(arguments, reply, option, BLOGE);
-    SEND_REQUEST(BUFFER_PRODUCER_GET_TRANSFORMHINT, arguments, reply, option);
-
-    auto ret = static_cast<GSError>(reply.ReadInt32());
-    if (ret != GSERROR_OK) {
-        BLOGN_FAILURE("Remote return %{public}d", static_cast<int>(ret));
-        return ret;
-    }
-    transformHint = static_cast<GraphicTransformType>(reply.ReadUint32());
+    std::lock_guard<std::mutex> lockGuard(mutex_);
+    transformHint = lastSetTransformTypeHint_;
     return GSERROR_OK;
 }
 
@@ -657,6 +650,11 @@ GSError BufferClientProducer::SetTransformHint(GraphicTransformType transformHin
     if (ret != GSERROR_OK) {
         BLOGN_FAILURE("Remote return %{public}d", ret);
         return (GSError)ret;
+    }
+
+    {
+        std::lock_guard<std::mutex> lockGuard(mutex_);
+        lastSetTransformTypeHint_ = transformHint;
     }
 
     return GSERROR_OK;

@@ -1291,11 +1291,6 @@ GSError BufferQueue::SetTransformHint(GraphicTransformType transformHint)
     return GSERROR_OK;
 }
 
-GraphicTransformType BufferQueue::GetTransformHint() const
-{
-    return transformHint_;
-}
-
 GSError BufferQueue::SetSurfaceSourceType(OHSurfaceSource sourceType)
 {
     sourceType_ = sourceType;

@@ -70,7 +70,6 @@ BufferQueueProducer::BufferQueueProducer(sptr<BufferQueue> bufferQueue)
     memberFuncMap_[BUFFER_PRODUCER_ATTACH_BUFFER_TO_QUEUE] = &BufferQueueProducer::AttachBufferToQueueRemote;
     memberFuncMap_[BUFFER_PRODUCER_DETACH_BUFFER_FROM_QUEUE] = &BufferQueueProducer::DetachBufferFromQueueRemote;
     memberFuncMap_[BUFFER_PRODUCER_SET_DEFAULT_USAGE] = &BufferQueueProducer::SetDefaultUsageRemote;
-    memberFuncMap_[BUFFER_PRODUCER_GET_TRANSFORMHINT] = &BufferQueueProducer::GetTransformHintRemote;
     memberFuncMap_[BUFFER_PRODUCER_SET_TRANSFORMHINT] = &BufferQueueProducer::SetTransformHintRemote;
     memberFuncMap_[BUFFER_PRODUCER_SET_BUFFER_HOLD] = &BufferQueueProducer::SetBufferHoldRemote;
     memberFuncMap_[BUFFER_PRODUCER_SET_SCALING_MODEV2] = &BufferQueueProducer::SetScalingModeV2Remote;
@@ -557,22 +556,6 @@ int32_t BufferQueueProducer::SetTransformHintRemote(MessageParcel &arguments,
     return 0;
 }
 
-int32_t BufferQueueProducer::GetTransformHintRemote(
-    MessageParcel &arguments, MessageParcel &reply, MessageOption &option)
-{
-    GraphicTransformType transformHint = GraphicTransformType::GRAPHIC_ROTATE_BUTT;
-    auto ret = GetTransformHint(transformHint);
-    if (ret != GSERROR_OK) {
-        reply.WriteInt32(static_cast<int32_t>(ret));
-        return -1;
-    }
-
-    reply.WriteInt32(GSERROR_OK);
-    reply.WriteUint32(static_cast<uint32_t>(transformHint));
-
-    return 0;
-}
-
 int32_t BufferQueueProducer::SetSurfaceSourceTypeRemote(MessageParcel &arguments,
     MessageParcel &reply, MessageOption &option)
 {
@@ -868,13 +851,7 @@ GSError BufferQueueProducer::SetTransformHint(GraphicTransformType transformHint
 
 GSError BufferQueueProducer::GetTransformHint(GraphicTransformType &transformHint)
 {
-    std::lock_guard<std::mutex> lock(mutex_);
-    if (bufferQueue_ == nullptr) {
-        transformHint = GraphicTransformType::GRAPHIC_ROTATE_BUTT;
-        return GSERROR_INVALID_ARGUMENTS;
-    }
-    transformHint = bufferQueue_->GetTransformHint();
-    return GSERROR_OK;
+    return GSERROR_INVALID_ARGUMENTS;
 }
 
 GSError BufferQueueProducer::SetSurfaceSourceType(OHSurfaceSource sourceType)

@@ -160,7 +160,6 @@ public:
     GSError DetachBufferFromQueue(sptr<SurfaceBuffer> buffer, InvokerType invokerType);
 
     GSError SetTransformHint(GraphicTransformType transformHint);
-    GraphicTransformType GetTransformHint() const;
     GSError SetScalingMode(ScalingMode scalingMode);
 
     GSError SetSurfaceSourceType(OHSurfaceSource sourceType);
