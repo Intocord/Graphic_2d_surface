@@ -634,6 +634,13 @@ GSError BufferClientProducer::GetTransform(GraphicTransformType &transform)
 
 GSError BufferClientProducer::GetTransformHint(GraphicTransformType &transformHint)
 {
+    {
+        std::lock_guard<std::mutex> lockGurad(mutex_);
+        if (lastSetTransformTypeHint_ != GraphicTransformType::GRAPHIC_ROTATE_BUTT) {
+            transformHint = lastSetTransformTypeHint_;
+            return GSERROR_OK;
+        }
+    }
     DEFINE_MESSAGE_VARIABLES(arguments, reply, option, BLOGE);
     SEND_REQUEST(BUFFER_PRODUCER_GET_TRANSFORMHINT, arguments, reply, option);
 
@@ -643,6 +650,11 @@ GSError BufferClientProducer::GetTransformHint(GraphicTransformType &transformHi
         return ret;
     }
     transformHint = static_cast<GraphicTransformType>(reply.ReadUint32());
+
+    {
+        std::lock_guard<std::mutex> lockGuard(mutex_);
+        lastSetTransformTypeHint_ = transformHint;
+    }
     return GSERROR_OK;
 }
 
@@ -659,6 +671,10 @@ GSError BufferClientProducer::SetTransformHint(GraphicTransformType transformHin
         return (GSError)ret;
     }
 
+    {
+        std::lock_guard<std::mutex> lockGuard(mutex_);
+        lastSetTransformTypeHint_ = transformHint;
+    }
     return GSERROR_OK;
 }
 
