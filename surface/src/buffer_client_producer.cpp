@@ -398,10 +398,11 @@ uint64_t BufferClientProducer::GetDefaultUsage()
     return reply.ReadUint32();
 }
 
-GSError BufferClientProducer::CleanCache()
+GSError BufferClientProducer::CleanCache(bool cleanAll)
 {
     DEFINE_MESSAGE_VARIABLES(arguments, reply, option, BLOGE);
 
+    arguments.WriteBool(cleanAll);
     SEND_REQUEST(BUFFER_PRODUCER_CLEAN_CACHE, arguments, reply, option);
     int32_t ret = reply.ReadInt32();
     if (ret != GSERROR_OK) {
@@ -634,16 +635,7 @@ GSError BufferClientProducer::GetTransform(GraphicTransformType &transform)
 
 GSError BufferClientProducer::GetTransformHint(GraphicTransformType &transformHint)
 {
-    DEFINE_MESSAGE_VARIABLES(arguments, reply, option, BLOGE);
-    SEND_REQUEST(BUFFER_PRODUCER_GET_TRANSFORMHINT, arguments, reply, option);
-
-    auto ret = static_cast<GSError>(reply.ReadInt32());
-    if (ret != GSERROR_OK) {
-        BLOGN_FAILURE("Remote return %{public}d", static_cast<int>(ret));
-        return ret;
-    }
-    transformHint = static_cast<GraphicTransformType>(reply.ReadUint32());
-    return GSERROR_OK;
+    return GSERROR_NOT_SUPPORT;
 }
 
 GSError BufferClientProducer::SetTransformHint(GraphicTransformType transformHint)
@@ -713,6 +705,38 @@ GSError BufferClientProducer::GetSurfaceAppFrameworkType(std::string &appFramewo
         return ret;
     }
     appFrameworkType = static_cast<std::string>(reply.ReadString());
+    return GSERROR_OK;
+}
+
+GSError BufferClientProducer::SetHdrWhitePointBrightness(float brightness)
+{
+    DEFINE_MESSAGE_VARIABLES(arguments, reply, option, BLOGE);
+
+    arguments.WriteFloat(brightness);
+
+    SEND_REQUEST(BUFFER_PRODUCER_SET_HDRWHITEPOINTBRIGHTNESS, arguments, reply, option);
+    int32_t ret = reply.ReadInt32();
+    if (ret != GSERROR_OK) {
+        BLOGN_FAILURE("Remote return %{public}d", ret);
+        return (GSError)ret;
+    }
+
+    return GSERROR_OK;
+}
+
+GSError BufferClientProducer::SetSdrWhitePointBrightness(float brightness)
+{
+    DEFINE_MESSAGE_VARIABLES(arguments, reply, option, BLOGE);
+
+    arguments.WriteFloat(brightness);
+
+    SEND_REQUEST(BUFFER_PRODUCER_SET_SDRWHITEPOINTBRIGHTNESS, arguments, reply, option);
+    int32_t ret = reply.ReadInt32();
+    if (ret != GSERROR_OK) {
+        BLOGN_FAILURE("Remote return %{public}d", ret);
+        return (GSError)ret;
+    }
+
     return GSERROR_OK;
 }
 }; // namespace OHOS

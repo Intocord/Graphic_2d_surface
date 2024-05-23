@@ -78,6 +78,10 @@ BufferQueueProducer::BufferQueueProducer(sptr<BufferQueue> bufferQueue)
     memberFuncMap_[BUFFER_PRODUCER_GET_SOURCE_TYPE] = &BufferQueueProducer::GetSurfaceSourceTypeRemote;
     memberFuncMap_[BUFFER_PRODUCER_SET_APP_FRAMEWORK_TYPE] = &BufferQueueProducer::SetSurfaceAppFrameworkTypeRemote;
     memberFuncMap_[BUFFER_PRODUCER_GET_APP_FRAMEWORK_TYPE] = &BufferQueueProducer::GetSurfaceAppFrameworkTypeRemote;
+    memberFuncMap_[BUFFER_PRODUCER_SET_HDRWHITEPOINTBRIGHTNESS] =
+        &BufferQueueProducer::SetHdrWhitePointBrightnessRemote;
+    memberFuncMap_[BUFFER_PRODUCER_SET_SDRWHITEPOINTBRIGHTNESS] =
+        &BufferQueueProducer::SetSdrWhitePointBrightnessRemote;
 }
 
 BufferQueueProducer::~BufferQueueProducer()
@@ -378,7 +382,8 @@ int32_t BufferQueueProducer::GetUniqueIdRemote(MessageParcel &arguments, Message
 
 int32_t BufferQueueProducer::CleanCacheRemote(MessageParcel &arguments, MessageParcel &reply, MessageOption &option)
 {
-    reply.WriteInt32(CleanCache());
+    bool cleanAll = arguments.ReadBool();
+    reply.WriteInt32(CleanCache(cleanAll));
     return 0;
 }
 
@@ -623,6 +628,24 @@ int32_t BufferQueueProducer::GetSurfaceAppFrameworkTypeRemote(
     return 0;
 }
 
+int32_t BufferQueueProducer::SetHdrWhitePointBrightnessRemote(
+    MessageParcel &arguments, MessageParcel &reply, MessageOption &option)
+{
+    float brightness = arguments.ReadFloat();
+    GSError sret = SetHdrWhitePointBrightness(brightness);
+    reply.WriteInt32(sret);
+    return 0;
+}
+
+int32_t BufferQueueProducer::SetSdrWhitePointBrightnessRemote(
+    MessageParcel &arguments, MessageParcel &reply, MessageOption &option)
+{
+    float brightness = arguments.ReadFloat();
+    GSError sret = SetSdrWhitePointBrightness(brightness);
+    reply.WriteInt32(sret);
+    return 0;
+}
+
 GSError BufferQueueProducer::RequestBuffer(const BufferRequestConfig &config, sptr<BufferExtraData> &bedata,
                                            RequestBufferReturnValue &retval)
 {
@@ -778,7 +801,7 @@ uint64_t BufferQueueProducer::GetUniqueId()
     return bufferQueue_->GetUniqueId();
 }
 
-GSError BufferQueueProducer::CleanCache()
+GSError BufferQueueProducer::CleanCache(bool cleanAll)
 {
     if (bufferQueue_ == nullptr) {
         return GSERROR_INVALID_ARGUMENTS;
@@ -792,7 +815,7 @@ GSError BufferQueueProducer::CleanCache()
         }
     }
 
-    return bufferQueue_->CleanCache();
+    return bufferQueue_->CleanCache(cleanAll);
 }
 
 GSError BufferQueueProducer::GoBackground()
@@ -915,6 +938,26 @@ GSError BufferQueueProducer::GetSurfaceAppFrameworkType(std::string &appFramewor
     return GSERROR_OK;
 }
 
+GSError BufferQueueProducer::SetHdrWhitePointBrightness(float brightness)
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+    if (bufferQueue_ == nullptr) {
+        BLOGNE("bufferQueue is null");
+        return SURFACE_ERROR_UNKOWN;
+    }
+    return bufferQueue_->SetHdrWhitePointBrightness(brightness);
+}
+
+GSError BufferQueueProducer::SetSdrWhitePointBrightness(float brightness)
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+    if (bufferQueue_ == nullptr) {
+        BLOGNE("bufferQueue is null");
+        return SURFACE_ERROR_UNKOWN;
+    }
+    return bufferQueue_->SetSdrWhitePointBrightness(brightness);
+}
+
 GSError BufferQueueProducer::IsSupportedAlloc(const std::vector<BufferVerifyAllocInfo> &infos,
                                               std::vector<bool> &supporteds)
 {
@@ -948,7 +991,7 @@ GSError BufferQueueProducer::Disconnect()
         }
         connectedPid_ = 0;
     }
-    return bufferQueue_->CleanCache();
+    return bufferQueue_->CleanCache(false);
 }
 
 GSError BufferQueueProducer::SetScalingMode(uint32_t sequence, ScalingMode scalingMode)
@@ -1063,7 +1106,7 @@ void BufferQueueProducer::OnBufferProducerRemoteDied()
         }
         connectedPid_ = 0;
     }
-    bufferQueue_->CleanCache();
+    bufferQueue_->CleanCache(false);
 }
 
 BufferQueueProducer::ProducerSurfaceDeathRecipient::ProducerSurfaceDeathRecipient(

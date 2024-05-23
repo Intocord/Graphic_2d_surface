@@ -82,7 +82,7 @@ public:
     virtual GSError UnregisterConsumerListener() = 0;
 
     // Call carefully. This interface will empty all caches of the current process
-    virtual GSError CleanCache() = 0;
+    virtual GSError CleanCache(bool cleanAll = false) = 0;
     virtual GSError GoBackground() = 0;
 
     virtual GSError SetTransform(GraphicTransformType transform) = 0;
@@ -147,6 +147,8 @@ public:
     virtual GSError SetScalingMode(ScalingMode scalingMode) = 0;
 
     virtual BufferRequestConfig* GetWindowConfig() = 0;
+    virtual GSError SetHdrWhitePointBrightness(float brightness) = 0;
+    virtual GSError SetSdrWhitePointBrightness(float brightness) = 0;
 protected:
     Surface() = default;
 };

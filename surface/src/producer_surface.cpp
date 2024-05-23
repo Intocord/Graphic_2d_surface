@@ -134,13 +134,6 @@ GSError ProducerSurface::RequestBuffer(sptr<SurfaceBuffer>& buffer,
     buffer = retval.buffer;
     fence = retval.fence;
 
-    if (static_cast<uint64_t>(config.usage) & BUFFER_USAGE_CPU_WRITE) {
-        ret = buffer->InvalidateCache();
-        if (ret != GSERROR_OK) {
-            BLOGNW("Warning [%{public}d], InvalidateCache failed", retval.sequence);
-        }
-    }
-
     if (buffer != nullptr) {
         buffer->SetExtraData(bedataimpl);
     }
@@ -173,6 +166,7 @@ GSError ProducerSurface::FlushBuffer(sptr<SurfaceBuffer>& buffer, const sptr<Syn
                                      BufferFlushConfigWithDamages &config)
 {
     if (buffer == nullptr) {
+        BLOGNE("Input buffer is nullptr");
         return GSERROR_INVALID_ARGUMENTS;
     }
 
@@ -381,17 +375,18 @@ int32_t ProducerSurface::GetDefaultHeight()
 
 GraphicTransformType ProducerSurface::GetTransformHint() const
 {
-    GraphicTransformType transformHint = GraphicTransformType::GRAPHIC_ROTATE_BUTT;
-    if (producer_->GetTransformHint(transformHint) != GSERROR_OK) {
-        BLOGNE("Warning ProducerSurface GetTransformHint failed.");
-        return GraphicTransformType::GRAPHIC_ROTATE_BUTT;
-    }
-    return transformHint;
+    std::lock_guard<std::mutex> lockGuard(mutex_);
+    return lastSetTransformHint_;
 }
 
 GSError ProducerSurface::SetTransformHint(GraphicTransformType transformHint)
 {
-    return producer_->SetTransformHint(transformHint);
+    GSError err = producer_->SetTransformHint(transformHint);
+    if (err == GSERROR_OK) {
+        std::lock_guard<std::mutex> lockGuard(mutex_);
+        lastSetTransformHint_ = transformHint;
+    }
+    return err;
 }
 
 GSError ProducerSurface::SetDefaultUsage(uint64_t usage)
@@ -568,14 +563,14 @@ void ProducerSurface::CleanAllLocked()
     }
 }
 
-GSError ProducerSurface::CleanCache()
+GSError ProducerSurface::CleanCache(bool cleanAll)
 {
     BLOGND("Queue Id:%{public}" PRIu64, queueId_);
     {
         std::lock_guard<std::mutex> lockGuard(mutex_);
         CleanAllLocked();
     }
-    return producer_->CleanCache();
+    return producer_->CleanCache(cleanAll);
 }
 
 GSError ProducerSurface::GoBackground()
@@ -795,5 +790,23 @@ int32_t ProducerSurface::GetRequestHeight()
 BufferRequestConfig* ProducerSurface::GetWindowConfig()
 {
     return &windowConfig_;
+}
+
+GSError ProducerSurface::SetHdrWhitePointBrightness(float brightness)
+{
+    if (brightness < 0.0 || brightness > 1.0) {
+        BLOGNE("input brightness over range[0.0-1.0], brightness:%{public}f", brightness);
+        return GSERROR_INVALID_ARGUMENTS;
+    }
+    return producer_->SetHdrWhitePointBrightness(brightness);
+}
+
+GSError ProducerSurface::SetSdrWhitePointBrightness(float brightness)
+{
+    if (brightness < 0.0 || brightness > 1.0) {
+        BLOGNE("input brightness over range[0.0-1.0], brightness:%{public}f", brightness);
+        return GSERROR_INVALID_ARGUMENTS;
+    }
+    return producer_->SetSdrWhitePointBrightness(brightness);
 }
 } // namespace OHOS

@@ -98,7 +98,7 @@ public:
     void Dump(std::string &result) const override {};
 
     // Call carefully. This interface will empty all caches of the current process
-    GSError CleanCache() override;
+    GSError CleanCache(bool cleanAll = false) override;
     GSError GoBackground() override;
 
     GSError SetTransform(GraphicTransformType transform) override;
@@ -145,6 +145,8 @@ public:
     std::string GetSurfaceAppFrameworkType() const override;
 
     BufferRequestConfig* GetWindowConfig() override;
+    GSError SetHdrWhitePointBrightness(float brightness) override;
+    GSError SetSdrWhitePointBrightness(float brightness) override;
 private:
     bool IsRemote();
     void CleanAllLocked();
@@ -164,6 +166,7 @@ private:
     std::mutex lockMutex_;
     int32_t requestWidth_ = 0;
     int32_t requestHeight_ = 0;
+    GraphicTransformType lastSetTransformHint_ = GraphicTransformType::GRAPHIC_ROTATE_NONE;
     BufferRequestConfig windowConfig_ = {0};
 };
 } // namespace OHOS

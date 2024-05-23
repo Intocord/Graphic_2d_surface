@@ -112,8 +112,9 @@ GSError BufferQueue::PopFromFreeList(sptr<SurfaceBuffer> &buffer,
     }
 
     for (auto it = freeList_.begin(); it != freeList_.end(); it++) {
-        if (bufferQueueCache_[*it].config == config) {
-            buffer = bufferQueueCache_[*it].buffer;
+        auto mapIter = bufferQueueCache_.find(*it);
+        if (mapIter != bufferQueueCache_.end() && mapIter->second.config == config) {
+            buffer = mapIter->second.buffer;
             freeList_.erase(it);
             return GSERROR_OK;
         }
@@ -466,14 +467,15 @@ GSError BufferQueue::CheckBufferQueueCache(uint32_t sequence)
 {
     std::lock_guard<std::mutex> lockGuard(mutex_);
     if (bufferQueueCache_.find(sequence) == bufferQueueCache_.end()) {
-        return GSERROR_NO_ENTRY;
+        BLOGN_FAILURE_ID(sequence, "bufferQueueCache not find sequence:%{public}u", sequence);
+        return SURFACE_ERROR_BUFFER_NOT_INCACHE;
     }
 
     if (isShared_ == false) {
         auto &state = bufferQueueCache_[sequence].state;
         if (state != BUFFER_STATE_REQUESTED && state != BUFFER_STATE_ATTACHED) {
             BLOGN_FAILURE_ID(sequence, "invalid state %{public}d", state);
-            return GSERROR_NO_ENTRY;
+            return SURFACE_ERROR_BUFFER_STATE_INVALID;
         }
     }
     return GSERROR_OK;
@@ -528,6 +530,7 @@ GSError BufferQueue::FlushBuffer(uint32_t sequence, sptr<BufferExtraData> bedata
     {
         std::lock_guard<std::mutex> lockGuard(listenerMutex_);
         if (listener_ == nullptr && listenerClazz_ == nullptr) {
+            BLOGNE("Consumer is not ready");
             CancelBuffer(sequence, bedata);
             return GSERROR_NO_CONSUMER;
         }
@@ -623,7 +626,8 @@ GSError BufferQueue::DoFlushBuffer(uint32_t sequence, sptr<BufferExtraData> beda
     ScopedBytrace bufferName(name_ + ":" + std::to_string(sequence));
     std::lock_guard<std::mutex> lockGuard(mutex_);
     if (bufferQueueCache_.find(sequence) == bufferQueueCache_.end()) {
-        return GSERROR_NO_ENTRY;
+        BLOGE("bufferQueueCache not find sequence:%{public}u", sequence);
+        return SURFACE_ERROR_BUFFER_NOT_INCACHE;
     }
     if (bufferQueueCache_[sequence].isDeleting) {
         DeleteBufferInCache(sequence);
@@ -1242,16 +1246,26 @@ GSError BufferQueue::GoBackground()
     return GSERROR_OK;
 }
 
-GSError BufferQueue::CleanCache()
+GSError BufferQueue::CleanCache(bool cleanAll)
 {
     {
         std::lock_guard<std::mutex> lockGuard(listenerMutex_);
-        if (listener_ != nullptr) {
-            ScopedBytrace bufferIPCSend("OnCleanCache");
-            listener_->OnCleanCache();
-        } else if (listenerClazz_ != nullptr) {
-            ScopedBytrace bufferIPCSend("OnCleanCache");
-            listenerClazz_->OnCleanCache();
+        if (cleanAll) {
+            if (listener_ != nullptr) {
+                ScopedBytrace bufferIPCSend("OnGoBackground");
+                listener_->OnGoBackground();
+            } else if (listenerClazz_ != nullptr) {
+                ScopedBytrace bufferIPCSend("OnGoBackground");
+                listenerClazz_->OnGoBackground();
+            }
+        } else {
+            if (listener_ != nullptr) {
+                ScopedBytrace bufferIPCSend("OnCleanCache");
+                listener_->OnCleanCache();
+            } else if (listenerClazz_ != nullptr) {
+                ScopedBytrace bufferIPCSend("OnCleanCache");
+                listenerClazz_->OnCleanCache();
+            }
         }
     }
     std::lock_guard<std::mutex> lockGuard(mutex_);
@@ -1275,7 +1289,21 @@ uint64_t BufferQueue::GetUniqueId() const
 
 GSError BufferQueue::SetTransform(GraphicTransformType transform)
 {
+    if (transform_ == transform) {
+        return GSERROR_OK;
+    }
+
     transform_ = transform;
+    {
+        std::lock_guard<std::mutex> lockGuard(listenerMutex_);
+        if (listener_ != nullptr) {
+            ScopedBytrace bufferIPCSend("OnTransformChange");
+            listener_->OnTransformChange();
+        } else if (listenerClazz_ != nullptr) {
+            ScopedBytrace bufferIPCSend("OnTransformChange");
+            listenerClazz_->OnTransformChange();
+        }
+    }
     return GSERROR_OK;
 }
 
@@ -1304,6 +1332,28 @@ GSError BufferQueue::SetSurfaceSourceType(OHSurfaceSource sourceType)
 OHSurfaceSource BufferQueue::GetSurfaceSourceType() const
 {
     return sourceType_;
+}
+
+GSError BufferQueue::SetHdrWhitePointBrightness(float brightness)
+{
+    hdrWhitePointBrightness_ = brightness;
+    return GSERROR_OK;
+}
+
+GSError BufferQueue::SetSdrWhitePointBrightness(float brightness)
+{
+    sdrWhitePointBrightness_ = brightness;
+    return GSERROR_OK;
+}
+
+float BufferQueue::GetHdrWhitePointBrightness() const
+{
+    return hdrWhitePointBrightness_;
+}
+
+float BufferQueue::GetSdrWhitePointBrightness() const
+{
+    return sdrWhitePointBrightness_;
 }
 
 GSError BufferQueue::SetSurfaceAppFrameworkType(std::string appFrameworkType)
@@ -1605,7 +1655,7 @@ void BufferQueue::Dump(std::string &result)
     ss.str("");
     ss << memSizeInKB;
     std::string str = ss.str();
-    result.append("    BufferQueue:\n");
+    result.append("\nBufferQueue:\n");
     result += "      default-size = [" + std::to_string(defaultWidth) + "x" + std::to_string(defaultHeight) + "]" +
         ", FIFO = " + std::to_string(queueSize_) +
         ", name = " + name_ +
@@ -1613,7 +1663,9 @@ void BufferQueue::Dump(std::string &result)
         ", usedBufferListLen = " + std::to_string(GetUsedSize()) +
         ", freeBufferListLen = " + std::to_string(freeList_.size()) +
         ", dirtyBufferListLen = " + std::to_string(dirtyList_.size()) +
-        ", totalBuffersMemSize = " + str + "(KiB).\n";
+        ", totalBuffersMemSize = " + str + "(KiB)" +
+        ", hdrWhitePointBrightness = " + std::to_string(hdrWhitePointBrightness_) +
+        ", sdrWhitePointBrightness = " + std::to_string(sdrWhitePointBrightness_) + "\n";
 
     result.append("      bufferQueueCache:\n");
     DumpCache(result);

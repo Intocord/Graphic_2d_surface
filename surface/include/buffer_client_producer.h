@@ -64,7 +64,7 @@ public:
     GSError IsSupportedAlloc(const std::vector<BufferVerifyAllocInfo> &infos, std::vector<bool> &supporteds) override;
 
     // Call carefully. This interface will empty all caches of the current process
-    GSError CleanCache() override;
+    GSError CleanCache(bool cleanAll) override;
     GSError Disconnect() override;
     GSError GoBackground() override;
 
@@ -93,6 +93,9 @@ public:
 
     GSError SetSurfaceAppFrameworkType(std::string appFrameworkType) override;
     GSError GetSurfaceAppFrameworkType(std::string &appFrameworkType) override;
+
+    GSError SetHdrWhitePointBrightness(float brightness) override;
+    GSError SetSdrWhitePointBrightness(float brightness) override;
 private:
     static inline BrokerDelegator<BufferClientProducer> delegator_;
     std::string name_ = "not init";
