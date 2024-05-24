@@ -590,7 +590,7 @@ GSError BufferQueue::GetLastFlushedBuffer(sptr<SurfaceBuffer>& buffer,
     return GSERROR_OK;
 }
 
-void BufferQueue::DumpToFile(uint32_t sequence)
+void BufferQueue::DumpToFile(uint32_t sequence, std::string filePath)
 {
     static bool dumpBufferEnabled = system::GetParameter("persist.dumpbuffer.enabled", "0") != "0";
     if (!dumpBufferEnabled || access("/data/bq_dump", F_OK) == -1) {
@@ -608,7 +608,7 @@ void BufferQueue::DumpToFile(uint32_t sequence)
     int64_t nowVal = (int64_t)now.tv_sec * secToUsec + (int64_t)now.tv_usec;
 
     std::stringstream ss;
-    ss << "/data/bq_" << GetRealPid() << "_" << name_ << "_" << nowVal << "_" << buffer->GetWidth()
+    ss << filePath << GetRealPid() << "_" << name_ << "_" << nowVal << "_" << buffer->GetWidth()
         << "x" << buffer->GetHeight() << ".raw";
     std::ofstream rawDataFile(ss.str(), std::ofstream::binary);
     if (!rawDataFile.good()) {
@@ -663,7 +663,8 @@ GSError BufferQueue::DoFlushBuffer(uint32_t sequence, sptr<BufferExtraData> beda
     }
     // if you need dump SurfaceBuffer to file, you should execute hdc shell param set persist.dumpbuffer.enabled 1
     // and reboot your device
-    DumpToFile(sequence);
+    DumpToFile(sequence, "/data/bq_");
+    DumpToFile(sequence, "/data/storage/el1/base/appIn_");
     CountTrace(HITRACE_TAG_GRAPHIC_AGP, name_, static_cast<int32_t>(dirtyList_.size()));
     return GSERROR_OK;
 }
