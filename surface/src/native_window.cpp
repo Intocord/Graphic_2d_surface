@@ -33,7 +33,7 @@
 
 using namespace OHOS;
 
-OHNativeWindow* CreateNativeWindowFromSurface(void* pSurface)
+OHNativeWindow* CreateNativeWindowFromSurfaceInner(void* pSurface, uint32_t apiVersion)
 {
     if (pSurface == nullptr) {
         BLOGE("parameter error, please check input parameter");
@@ -51,39 +51,7 @@ OHNativeWindow* CreateNativeWindowFromSurface(void* pSurface)
     OHOS::BufferRequestConfig *windowConfig = nativeWindow->surface->GetWindowConfig();
     windowConfig->width = nativeWindow->surface->GetDefaultWidth();
     windowConfig->height = nativeWindow->surface->GetDefaultHeight();
-    windowConfig->usage = BUFFER_USAGE_CPU_READ | BUFFER_USAGE_MEM_DMA;
-    windowConfig->format = GRAPHIC_PIXEL_FMT_RGBA_8888;
-    windowConfig->strideAlignment = 8;   // default stride is 8
-    windowConfig->timeout = 3000;        // default timeout is 3000 ms
-    windowConfig->colorGamut = GraphicColorGamut::GRAPHIC_COLOR_GAMUT_SRGB;
-    windowConfig->transform = GraphicTransformType::GRAPHIC_ROTATE_NONE;
-
-    NativeObjectReference(nativeWindow);
-    auto utils = SurfaceUtils::GetInstance();
-    utils->AddNativeWindow(nativeWindow->surface->GetUniqueId(), nativeWindow);
-    nativeWindow->surface->SetWptrNativeWindowToPSurface(nativeWindow);
-    return nativeWindow;
-}
-
-OHNativeWindow* CreateNativeWindowFromSurfaceV2(void* pSurface, uint32_t apiVersion)
-{
-    if (pSurface == nullptr) {
-        BLOGE("parameter error, please check input parameter");
-        return nullptr;
-    }
-
-    OHNativeWindow* nativeWindow = new OHNativeWindow();
-    nativeWindow->surface =
-                *reinterpret_cast<OHOS::sptr<OHOS::Surface> *>(pSurface);
-    if (nativeWindow->surface == nullptr) {
-        BLOGE("window surface is null");
-        delete nativeWindow;
-        return nullptr;
-    }
-    OHOS::BufferRequestConfig *windowConfig = nativeWindow->surface->GetWindowConfig();
-    windowConfig->width = nativeWindow->surface->GetDefaultWidth();
-    windowConfig->height = nativeWindow->surface->GetDefaultHeight();
-    if (apiVersion >= 0 && apiVersion <= 11) {  // 11 : api version
+    if (apiVersion >= 0 && apiVersion <= 12) {  // 12 : api version
         windowConfig->usage = BUFFER_USAGE_CPU_READ | BUFFER_USAGE_MEM_DMA;
     } else {
         windowConfig->usage = BUFFER_USAGE_MEM_DMA;
@@ -99,6 +67,16 @@ OHNativeWindow* CreateNativeWindowFromSurfaceV2(void* pSurface, uint32_t apiVers
     utils->AddNativeWindow(nativeWindow->surface->GetUniqueId(), nativeWindow);
     nativeWindow->surface->SetWptrNativeWindowToPSurface(nativeWindow);
     return nativeWindow;
+}
+
+OHNativeWindow* CreateNativeWindowFromSurface(void* pSurface)
+{
+    return CreateNativeWindowFromSurfaceInner(pSurface, 0);
+}
+
+OHNativeWindow* CreateNativeWindowFromSurfaceV2(void* pSurface, uint32_t apiVersion)
+{
+    return CreateNativeWindowFromSurfaceInner(pSurface, apiVersion);
 }
 
 void DestoryNativeWindow(OHNativeWindow *window)
