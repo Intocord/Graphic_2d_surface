@@ -37,6 +37,9 @@ public:
     GSError RequestBuffer(sptr<SurfaceBuffer>& buffer,
                           int32_t &fence, BufferRequestConfig &config) override;
 
+    GSError RequestBuffers(std::vector<sptr<SurfaceBuffer>> &buffers,
+        std::vector<sptr<SyncFence>> &fences, BufferRequestConfig &config) override;
+
     GSError CancelBuffer(sptr<SurfaceBuffer>& buffer) override;
 
     GSError FlushBuffer(sptr<SurfaceBuffer>& buffer,
@@ -53,6 +56,10 @@ public:
                         const sptr<SyncFence>& fence, BufferFlushConfig &config) override;
     GSError FlushBuffer(sptr<SurfaceBuffer>& buffer, const sptr<SyncFence>& fence,
                         BufferFlushConfigWithDamages &config) override;
+
+    GSError FlushBuffers(const std::vector<sptr<SurfaceBuffer>> &buffers,
+        const std::vector<sptr<SyncFence>> &fences, const std::vector<BufferFlushConfigWithDamages> &config) override;
+
     GSError GetLastFlushedBuffer(sptr<SurfaceBuffer>& buffer,
         sptr<SyncFence>& fence, float matrix[16], bool isUseNewMatrix = false) override;
     GSError AcquireBuffer(sptr<SurfaceBuffer>& buffer, sptr<SyncFence>& fence,
@@ -92,7 +99,7 @@ public:
 
     void Dump(std::string &result) const override;
 
-    GSError CleanCache() override;
+    GSError CleanCache(bool cleanAll = false) override;
     GSError GoBackground() override;
 
     GSError SetTransform(GraphicTransformType transform) override;
@@ -150,6 +157,10 @@ public:
     std::string GetSurfaceAppFrameworkType() const override;
 
     BufferRequestConfig* GetWindowConfig() override;
+    GSError SetHdrWhitePointBrightness(float brightness) override;
+    GSError SetSdrWhitePointBrightness(float brightness) override;
+    float GetHdrWhitePointBrightness() const override;
+    float GetSdrWhitePointBrightness() const override;
 private:
     std::map<std::string, std::string> userData_;
     sptr<BufferQueueProducer> producer_ = nullptr;

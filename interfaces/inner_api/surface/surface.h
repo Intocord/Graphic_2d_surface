@@ -38,6 +38,9 @@ public:
     virtual GSError RequestBuffer(sptr<SurfaceBuffer>& buffer,
                                   int32_t &fence, BufferRequestConfig &config) = 0;
 
+    virtual GSError RequestBuffers(std::vector<sptr<SurfaceBuffer>> &buffers,
+        std::vector<sptr<SyncFence>> &fences, BufferRequestConfig &config);
+
     virtual GSError CancelBuffer(sptr<SurfaceBuffer>& buffer) = 0;
 
     virtual GSError FlushBuffer(sptr<SurfaceBuffer>& buffer,
@@ -82,7 +85,7 @@ public:
     virtual GSError UnregisterConsumerListener() = 0;
 
     // Call carefully. This interface will empty all caches of the current process
-    virtual GSError CleanCache() = 0;
+    virtual GSError CleanCache(bool cleanAll = false) = 0;
     virtual GSError GoBackground() = 0;
 
     virtual GSError SetTransform(GraphicTransformType transform) = 0;
@@ -118,6 +121,8 @@ public:
     virtual bool QueryIfBufferAvailable() = 0;
     virtual GSError FlushBuffer(sptr<SurfaceBuffer>& buffer, const sptr<SyncFence>& fence,
                                 BufferFlushConfigWithDamages &config) = 0;
+    virtual GSError FlushBuffers(const std::vector<sptr<SurfaceBuffer>> &buffers,
+        const std::vector<sptr<SyncFence>> &fences, const std::vector<BufferFlushConfigWithDamages> &configs) = 0;
     virtual GSError UnRegisterReleaseListener() = 0;
     virtual GSError SetWptrNativeWindowToPSurface(void* nativeWindow) = 0;
     virtual GSError GetLastFlushedBuffer(sptr<SurfaceBuffer>& buffer,
@@ -147,6 +152,8 @@ public:
     virtual GSError SetScalingMode(ScalingMode scalingMode) = 0;
 
     virtual BufferRequestConfig* GetWindowConfig() = 0;
+    virtual GSError SetHdrWhitePointBrightness(float brightness) = 0;
+    virtual GSError SetSdrWhitePointBrightness(float brightness) = 0;
 protected:
     Surface() = default;
 };

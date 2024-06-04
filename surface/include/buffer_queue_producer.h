@@ -39,12 +39,18 @@ public:
 
     virtual GSError RequestBuffer(const BufferRequestConfig &config, sptr<BufferExtraData> &bedata,
                                   RequestBufferReturnValue &retval) override;
+    GSError RequestBuffers(const BufferRequestConfig &config, std::vector<sptr<BufferExtraData>> &bedata,
+        std::vector<RequestBufferReturnValue> &retvalues) override;
 
     GSError CancelBuffer(uint32_t sequence, sptr<BufferExtraData> bedata) override;
 
     GSError FlushBuffer(uint32_t sequence, sptr<BufferExtraData> bedata,
                         sptr<SyncFence> fence, BufferFlushConfigWithDamages &config) override;
 
+    GSError FlushBuffers(const std::vector<uint32_t> &sequences,
+        const std::vector<sptr<BufferExtraData>> &bedata,
+        const std::vector<sptr<SyncFence>> &fences,
+        const std::vector<BufferFlushConfigWithDamages> &configs) override;
     GSError GetLastFlushedBuffer(sptr<SurfaceBuffer>& buffer, sptr<SyncFence>& fence,
         float matrix[16], bool isUseNewMatrix) override;
 
@@ -65,7 +71,7 @@ public:
     GSError SetDefaultUsage(uint64_t usage) override;
     uint64_t GetDefaultUsage() override;
 
-    GSError CleanCache() override;
+    GSError CleanCache(bool cleanAll) override;
     GSError GoBackground() override;
 
     GSError RegisterReleaseListener(sptr<IProducerListener> listener) override;
@@ -106,14 +112,19 @@ public:
     GSError SetSurfaceAppFrameworkType(std::string appFrameworkType) override;
     GSError GetSurfaceAppFrameworkType(std::string &appFrameworkType) override;
 
+    GSError SetHdrWhitePointBrightness(float brightness) override;
+    GSError SetSdrWhitePointBrightness(float brightness) override;
+
 private:
     GSError CheckConnectLocked();
     GSError SetTunnelHandle(const sptr<SurfaceTunnelHandle> &handle);
     bool HandleDeathRecipient(sptr<IRemoteObject> token);
 
     int32_t RequestBufferRemote(MessageParcel &arguments, MessageParcel &reply, MessageOption &option);
+    int32_t RequestBuffersRemote(MessageParcel &arguments, MessageParcel &reply, MessageOption &option);
     int32_t CancelBufferRemote(MessageParcel &arguments, MessageParcel &reply, MessageOption &option);
     int32_t FlushBufferRemote(MessageParcel &arguments, MessageParcel &reply, MessageOption &option);
+    int32_t FlushBuffersRemote(MessageParcel &arguments, MessageParcel &reply, MessageOption &option);
     int32_t AttachBufferRemote(MessageParcel &arguments, MessageParcel &reply, MessageOption &option);
     int32_t DetachBufferRemote(MessageParcel &arguments, MessageParcel &reply, MessageOption &option);
     int32_t GetQueueSizeRemote(MessageParcel &arguments, MessageParcel &reply, MessageOption &option);
@@ -151,6 +162,8 @@ private:
 
     int32_t SetSurfaceAppFrameworkTypeRemote(MessageParcel &arguments, MessageParcel &reply, MessageOption &option);
     int32_t GetSurfaceAppFrameworkTypeRemote(MessageParcel &arguments, MessageParcel &reply, MessageOption &option);
+    int32_t SetHdrWhitePointBrightnessRemote(MessageParcel &arguments, MessageParcel &reply, MessageOption &option);
+    int32_t SetSdrWhitePointBrightnessRemote(MessageParcel &arguments, MessageParcel &reply, MessageOption &option);
 
     using BufferQueueProducerFunc = int32_t (BufferQueueProducer::*)(MessageParcel &arguments,
         MessageParcel &reply, MessageOption &option);

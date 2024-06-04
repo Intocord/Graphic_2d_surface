@@ -53,21 +53,21 @@ inline GSError GenerateError(GSError err, int32_t code)
 
 using IDisplayBufferSptr = std::shared_ptr<OHOS::HDI::Display::Buffer::V1_2::IDisplayBuffer>;
 static IDisplayBufferSptr g_displayBuffer;
-static std::mutex g_DisplayBufferMutex;
+static std::mutex g_displayBufferMutex;
 class DisplayBufferDiedRecipient : public OHOS::IRemoteObject::DeathRecipient {
 public:
     DisplayBufferDiedRecipient() = default;
     virtual ~DisplayBufferDiedRecipient() = default;
     void OnRemoteDied(const OHOS::wptr<OHOS::IRemoteObject>& remote) override
     {
-        std::lock_guard<std::mutex> lock(g_DisplayBufferMutex);
+        std::lock_guard<std::mutex> lock(g_displayBufferMutex);
         g_displayBuffer = nullptr;
         BLOGD("IDisplayBuffer died and g_displayBuffer is nullptr");
     };
 };
 IDisplayBufferSptr GetDisplayBuffer()
 {
-    std::lock_guard<std::mutex> lock(g_DisplayBufferMutex);
+    std::lock_guard<std::mutex> lock(g_displayBufferMutex);
     if (g_displayBuffer != nullptr) {
         return g_displayBuffer;
     }
@@ -92,7 +92,7 @@ sptr<SurfaceBuffer> SurfaceBuffer::Create()
 
 void SurfaceBufferImpl::DisplayBufferDeathCallback(void* data)
 {
-    std::lock_guard<std::mutex> lock(g_DisplayBufferMutex);
+    std::lock_guard<std::mutex> lock(g_displayBufferMutex);
     g_displayBuffer = nullptr;
     BLOGD("gralloc_host died and g_displayBuffer is nullptr.");
 }
@@ -245,7 +245,7 @@ GSError SurfaceBufferImpl::FlushCache()
 {
     if (GetDisplayBuffer() == nullptr) {
         BLOGE("GetDisplayBuffer failed!");
-        return GSERROR_INTERNAL;
+        return SURFACE_ERROR_UNKOWN;
     }
     BufferHandle *handle = nullptr;
     {
@@ -256,11 +256,6 @@ GSError SurfaceBufferImpl::FlushCache()
         }
         handle = handle_;
     }
-
-    if (handle->virAddr == nullptr) {
-        return GSERROR_API_FAILED;
-    }
-
     auto dret = g_displayBuffer->FlushCache(*handle);
     if (dret == GRAPHIC_DISPLAY_SUCCESS) {
         return GSERROR_OK;

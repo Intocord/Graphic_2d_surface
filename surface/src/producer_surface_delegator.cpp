@@ -78,9 +78,22 @@ int ProducerSurfaceDelegator::OnDequeueBuffer(MessageParcel &data, MessageParcel
     return ERR_NONE;
 }
 
+int ProducerSurfaceDelegator::OnSetDataspace(MessageParcel& data, MessageParcel& reply)
+{
+    mAncoDataspace = 0;
+    return ERR_NONE;
+}
+
 int ProducerSurfaceDelegator::OnRemoteRequest(uint32_t code, MessageParcel &data, MessageParcel &reply,
     MessageOption &option)
 {
     return ERR_NONE;
 }
+
+GSError ProducerSurfaceDelegator::RetryFlushBuffer(sptr<SurfaceBuffer>& buffer, int32_t fence,
+                                                   BufferFlushConfig& config)
+{
+    return GSERROR_OK;
+}
+
 } // namespace OHOS

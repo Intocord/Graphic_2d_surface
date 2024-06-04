@@ -114,7 +114,7 @@ public:
     GSError SetDefaultUsage(uint64_t usage);
     uint64_t GetDefaultUsage();
 
-    GSError CleanCache();
+    GSError CleanCache(bool cleanAll);
     GSError GoBackground();
     GSError OnConsumerDied();
 
@@ -150,6 +150,8 @@ public:
     bool GetStatus() const;
     void SetStatus(bool status);
 
+    void SetBatchHandle(bool batch);
+
     GSError SetProducerCacheCleanFlag(bool flag);
     inline void ConsumerRequestCpuAccess(bool on)
     {
@@ -168,6 +170,11 @@ public:
 
     GSError SetSurfaceAppFrameworkType(std::string appFrameworkType);
     std::string GetSurfaceAppFrameworkType() const;
+
+    GSError SetHdrWhitePointBrightness(float brightness);
+    GSError SetSdrWhitePointBrightness(float brightness);
+    float GetHdrWhitePointBrightness() const;
+    float GetSdrWhitePointBrightness() const;
 
 private:
     GSError AllocBuffer(sptr<SurfaceBuffer>& buffer, const BufferRequestConfig &config);
@@ -234,6 +241,9 @@ private:
     bool isBufferHold_ = false;
     OHSurfaceSource sourceType_ = OHSurfaceSource::OH_SURFACE_SOURCE_DEFAULT;
     std::string appFrameworkType_ = "";
+    float hdrWhitePointBrightness_ = 0.0;
+    float sdrWhitePointBrightness_ = 0.0;
+    bool isBatch_ = false;
 };
 }; // namespace OHOS
 

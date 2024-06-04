@@ -19,6 +19,7 @@
 #include <atomic>
 #include <map>
 #include <string>
+#include <vector>
 
 #include <surface.h>
 #include <ibuffer_producer.h>
@@ -43,10 +44,16 @@ public:
     GSError RequestBuffer(sptr<SurfaceBuffer>& buffer,
                           int32_t &fence, BufferRequestConfig &config) override;
 
+    GSError RequestBuffers(std::vector<sptr<SurfaceBuffer>> &buffers,
+        std::vector<sptr<SyncFence>> &fences, BufferRequestConfig &config) override;
+
     GSError CancelBuffer(sptr<SurfaceBuffer>& buffer) override;
 
     GSError FlushBuffer(sptr<SurfaceBuffer>& buffer,
                         int32_t fence, BufferFlushConfig &config) override;
+
+    GSError FlushBuffers(const std::vector<sptr<SurfaceBuffer>> &buffers,
+        const std::vector<sptr<SyncFence>> &fences, const std::vector<BufferFlushConfigWithDamages> &config) override;
 
     GSError AcquireBuffer(sptr<SurfaceBuffer>& buffer, int32_t &fence,
                           int64_t &timestamp, Rect &damage) override;
@@ -98,7 +105,7 @@ public:
     void Dump(std::string &result) const override {};
 
     // Call carefully. This interface will empty all caches of the current process
-    GSError CleanCache() override;
+    GSError CleanCache(bool cleanAll = false) override;
     GSError GoBackground() override;
 
     GSError SetTransform(GraphicTransformType transform) override;
@@ -145,9 +152,13 @@ public:
     std::string GetSurfaceAppFrameworkType() const override;
 
     BufferRequestConfig* GetWindowConfig() override;
+    GSError SetHdrWhitePointBrightness(float brightness) override;
+    GSError SetSdrWhitePointBrightness(float brightness) override;
 private:
     bool IsRemote();
     void CleanAllLocked();
+    GSError AddCache(sptr<BufferExtraData> &bedataimpl,
+        IBufferProducer::RequestBufferReturnValue &retval, BufferRequestConfig &config);
 
     mutable std::mutex mutex_;
     std::atomic_bool inited_ = false;
@@ -164,6 +175,7 @@ private:
     std::mutex lockMutex_;
     int32_t requestWidth_ = 0;
     int32_t requestHeight_ = 0;
+    GraphicTransformType lastSetTransformHint_ = GraphicTransformType::GRAPHIC_ROTATE_NONE;
     BufferRequestConfig windowConfig_ = {0};
 };
 } // namespace OHOS

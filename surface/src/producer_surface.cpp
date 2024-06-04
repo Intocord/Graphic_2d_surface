@@ -115,7 +115,15 @@ GSError ProducerSurface::RequestBuffer(sptr<SurfaceBuffer>& buffer,
         BLOGND("RequestBuffer Producer report %{public}s", GSErrorStr(ret).c_str());
         return ret;
     }
+    AddCache(bedataimpl, retval, config);
+    buffer = retval.buffer;
+    fence = retval.fence;
+    return GSERROR_OK;
+}
 
+GSError ProducerSurface::AddCache(sptr<BufferExtraData> &bedataimpl,
+    IBufferProducer::RequestBufferReturnValue &retval, BufferRequestConfig &config)
+{
     std::lock_guard<std::mutex> lockGuard(mutex_);
     if (isDisconnected) {
         isDisconnected = false;
@@ -131,20 +139,9 @@ GSError ProducerSurface::RequestBuffer(sptr<SurfaceBuffer>& buffer,
         retval.buffer->SetSurfaceBufferColorGamut(config.colorGamut);
         retval.buffer->SetSurfaceBufferTransform(config.transform);
     }
-    buffer = retval.buffer;
-    fence = retval.fence;
-
-    if (static_cast<uint64_t>(config.usage) & BUFFER_USAGE_CPU_WRITE) {
-        ret = buffer->InvalidateCache();
-        if (ret != GSERROR_OK) {
-            BLOGNW("Warning [%{public}d], InvalidateCache failed", retval.sequence);
-        }
+    if (retval.buffer != nullptr) {
+        retval.buffer->SetExtraData(bedataimpl);
     }
-
-    if (buffer != nullptr) {
-        buffer->SetExtraData(bedataimpl);
-    }
-
     for (auto it = retval.deletingBuffers.begin(); it != retval.deletingBuffers.end(); it++) {
         uint32_t seqNum = static_cast<uint32_t>(*it);
         bufferProducerCache_.erase(seqNum);
@@ -156,6 +153,32 @@ GSError ProducerSurface::RequestBuffer(sptr<SurfaceBuffer>& buffer,
                 bufferCache.erase(seqNum);
             }
         }
+    }
+    return SURFACE_ERROR_OK;
+}
+
+GSError ProducerSurface::RequestBuffers(std::vector<sptr<SurfaceBuffer>> &buffers,
+    std::vector<sptr<SyncFence>> &fences, BufferRequestConfig &config)
+{
+    std::vector<IBufferProducer::RequestBufferReturnValue> retvalues;
+    retvalues.resize(SURFACE_MAX_QUEUE_SIZE);
+    std::vector<sptr<BufferExtraData>> bedataimpls;
+    for (size_t i = 0; i < retvalues.size(); ++i) {
+        sptr<BufferExtraData> bedataimpl = new BufferExtraDataImpl;
+        bedataimpls.emplace_back(bedataimpl);
+    }
+    GSError ret = producer_->RequestBuffers(config, bedataimpls, retvalues);
+    if (ret != GSERROR_NO_BUFFER && ret != GSERROR_OK) {
+        if (ret == GSERROR_NO_CONSUMER) {
+            CleanCache();
+        }
+        BLOGND("RequestBuffers Producer report %{public}s", GSErrorStr(ret).c_str());
+        return ret;
+    }
+    for (size_t i = 0; i < retvalues.size(); ++i) {
+        AddCache(bedataimpls[i], retvalues[i], config);
+        buffers.emplace_back(retvalues[i].buffer);
+        fences.emplace_back(retvalues[i].fence);
     }
     return GSERROR_OK;
 }
@@ -172,12 +195,41 @@ GSError ProducerSurface::FlushBuffer(sptr<SurfaceBuffer>& buffer,
 GSError ProducerSurface::FlushBuffer(sptr<SurfaceBuffer>& buffer, const sptr<SyncFence>& fence,
                                      BufferFlushConfigWithDamages &config)
 {
-    if (buffer == nullptr) {
+    if (buffer == nullptr || fence == nullptr) {
+        BLOGNE("Input buffer or fence is nullptr");
         return GSERROR_INVALID_ARGUMENTS;
     }
 
     sptr<BufferExtraData> bedata = buffer->GetExtraData();
     auto ret = producer_->FlushBuffer(buffer->GetSeqNum(), bedata, fence, config);
+    if (ret == GSERROR_NO_CONSUMER) {
+        CleanCache();
+        BLOGND("FlushBuffer Producer report %{public}s", GSErrorStr(ret).c_str());
+    }
+    return ret;
+}
+
+GSError ProducerSurface::FlushBuffers(const std::vector<sptr<SurfaceBuffer>> &buffers,
+    const std::vector<sptr<SyncFence>> &fences, const std::vector<BufferFlushConfigWithDamages> &configs)
+{
+    if (buffers.empty()) {
+        return GSERROR_INVALID_ARGUMENTS;
+    }
+    for (size_t i = 0; i < buffers.size(); ++i) {
+        if (buffers[i] == nullptr || fences[i] == 0) {
+            BLOGNE("FlushBuffers Producer report: one buffer or fence is nullptr");
+            return GSERROR_INVALID_ARGUMENTS;
+        }
+    }
+    std::vector<sptr<BufferExtraData>> bedata;
+    bedata.reserve(buffers.size());
+    std::vector<uint32_t> sequences;
+    sequences.reserve(buffers.size());
+    for (uint32_t i = 0; i < buffers.size(); ++i) {
+        bedata.emplace_back(buffers[i]->GetExtraData());
+        sequences.emplace_back(buffers[i]->GetSeqNum());
+    }
+    auto ret = producer_->FlushBuffers(sequences, bedata, fences, configs);
     if (ret == GSERROR_NO_CONSUMER) {
         CleanCache();
         BLOGND("FlushBuffer Producer report %{public}s", GSErrorStr(ret).c_str());
@@ -381,17 +433,18 @@ int32_t ProducerSurface::GetDefaultHeight()
 
 GraphicTransformType ProducerSurface::GetTransformHint() const
 {
-    GraphicTransformType transformHint = GraphicTransformType::GRAPHIC_ROTATE_BUTT;
-    if (producer_->GetTransformHint(transformHint) != GSERROR_OK) {
-        BLOGNE("Warning ProducerSurface GetTransformHint failed.");
-        return GraphicTransformType::GRAPHIC_ROTATE_BUTT;
-    }
-    return transformHint;
+    std::lock_guard<std::mutex> lockGuard(mutex_);
+    return lastSetTransformHint_;
 }
 
 GSError ProducerSurface::SetTransformHint(GraphicTransformType transformHint)
 {
-    return producer_->SetTransformHint(transformHint);
+    GSError err = producer_->SetTransformHint(transformHint);
+    if (err == GSERROR_OK) {
+        std::lock_guard<std::mutex> lockGuard(mutex_);
+        lastSetTransformHint_ = transformHint;
+    }
+    return err;
 }
 
 GSError ProducerSurface::SetDefaultUsage(uint64_t usage)
@@ -568,14 +621,14 @@ void ProducerSurface::CleanAllLocked()
     }
 }
 
-GSError ProducerSurface::CleanCache()
+GSError ProducerSurface::CleanCache(bool cleanAll)
 {
     BLOGND("Queue Id:%{public}" PRIu64, queueId_);
     {
         std::lock_guard<std::mutex> lockGuard(mutex_);
         CleanAllLocked();
     }
-    return producer_->CleanCache();
+    return producer_->CleanCache(cleanAll);
 }
 
 GSError ProducerSurface::GoBackground()
@@ -625,7 +678,8 @@ GSError ProducerSurface::Disconnect()
     {
         std::lock_guard<std::mutex> lockGuard(mutex_);
         if (isDisconnected) {
-            return GSERROR_INVALID_OPERATING;
+            BLOGNE("Surface has been disconnect.");
+            return SURFACE_ERROR_CONSUMER_DISCONNECTED;
         }
     }
     BLOGND("Queue Id:%{public}" PRIu64 "", queueId_);
@@ -795,5 +849,23 @@ int32_t ProducerSurface::GetRequestHeight()
 BufferRequestConfig* ProducerSurface::GetWindowConfig()
 {
     return &windowConfig_;
+}
+
+GSError ProducerSurface::SetHdrWhitePointBrightness(float brightness)
+{
+    if (brightness < 0.0 || brightness > 1.0) {
+        BLOGNE("input brightness over range[0.0-1.0], brightness:%{public}f", brightness);
+        return GSERROR_INVALID_ARGUMENTS;
+    }
+    return producer_->SetHdrWhitePointBrightness(brightness);
+}
+
+GSError ProducerSurface::SetSdrWhitePointBrightness(float brightness)
+{
+    if (brightness < 0.0 || brightness > 1.0) {
+        BLOGNE("input brightness over range[0.0-1.0], brightness:%{public}f", brightness);
+        return GSERROR_INVALID_ARGUMENTS;
+    }
+    return producer_->SetSdrWhitePointBrightness(brightness);
 }
 } // namespace OHOS
