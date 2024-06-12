@@ -46,6 +46,7 @@ static const std::map<BufferState, std::string> BufferStateStrs = {
     {BUFFER_STATE_REQUESTED,                   "1 <requested>"},
     {BUFFER_STATE_FLUSHED,                     "2 <flushed>"},
     {BUFFER_STATE_ACQUIRED,                    "3 <acquired>"},
+    {BUFFER_STATE_ATTACHED,                    "4 <attached>"},
 };
 
 static uint64_t GetUniqueIdImpl()
@@ -101,6 +102,15 @@ uint32_t BufferQueue::GetUsedSize()
 {
     uint32_t used_size = bufferQueueCache_.size();
     return used_size;
+}
+
+GSError BufferQueue::GetProducerInitInfo(ProducerInitInfo &info)
+{
+    info.name = name_;
+    info.width = defaultWidth;
+    info.height = defaultHeight;
+    info.uniqueId = uniqueId_;
+    return GSERROR_OK;
 }
 
 GSError BufferQueue::PopFromFreeList(sptr<SurfaceBuffer> &buffer,
@@ -325,7 +335,7 @@ GSError BufferQueue::RequestBuffer(const BufferRequestConfig &config, sptr<Buffe
             return ReuseBuffer(config, bedata, retval);
         } else if (GetUsedSize() >= GetQueueSize()) {
             for (auto &[id, ele] : bufferQueueCache_) {
-                std::string eleInfo = "buffer id: " + std::to_string(id) + " state: " + BufferStateStrs.at(ele.state);
+                std::string eleInfo = "buffer id: " + std::to_string(id) + " state: " + std::to_string(ele.state);
                 ScopedBytrace eleTrace(eleInfo);
             }
             BLOGNE("all buffer are using, Queue id: %{public}" PRIu64, uniqueId_);
@@ -639,6 +649,17 @@ GSError BufferQueue::DoFlushBuffer(uint32_t sequence, sptr<BufferExtraData> beda
     lastFlusedSequence_ = sequence;
     lastFlusedFence_ = fence;
     lastFlushedTransform_ = transform_;
+
+    uint64_t usage = static_cast<uint32_t>(bufferQueueCache_[sequence].config.usage);
+    if (usage & BUFFER_USAGE_CPU_WRITE) {
+        // api flush
+        auto sret = bufferQueueCache_[sequence].buffer->FlushCache();
+        if (sret != GSERROR_OK) {
+            BLOGN_FAILURE_ID_API(sequence, FlushCache, sret);
+            return sret;
+        }
+    }
+
     bufferQueueCache_[sequence].timestamp = config.timestamp;
 
     if (IsTagEnabled(HITRACE_TAG_GRAPHIC_AGP) && isLocalRender_) {
@@ -675,7 +696,7 @@ GSError BufferQueue::AcquireBuffer(sptr<SurfaceBuffer> &buffer,
             sequence, uniqueId_, fence->Get());
     } else if (ret == GSERROR_NO_BUFFER) {
         for (auto &[id, ele] : bufferQueueCache_) {
-            std::string eleInfo = "buffer id: " + std::to_string(id) + " state: " + BufferStateStrs.at(ele.state);
+            std::string eleInfo = "buffer id: " + std::to_string(id) + " state: " + std::to_string(ele.state);
             ScopedBytrace eleTrace(eleInfo);
         }
         BLOGNE("there is no dirty buffer");
@@ -741,7 +762,7 @@ GSError BufferQueue::ReleaseBuffer(sptr<SurfaceBuffer> &buffer, const sptr<SyncF
         if (isShared_ == false) {
             const auto &state = bufferQueueCache_[sequence].state;
             if (state != BUFFER_STATE_ACQUIRED && state != BUFFER_STATE_ATTACHED) {
-                ScopedBytrace bufferNotFound("invalid state: " + BufferStateStrs.at(state));
+                ScopedBytrace bufferNotFound("invalid state: " + std::to_string(state));
                 BLOGNE("invalid state:%{public}d", state);
                 return SURFACE_ERROR_BUFFER_STATE_INVALID;
             }
@@ -903,9 +924,6 @@ GSError BufferQueue::AttachBufferToQueue(sptr<SurfaceBuffer> buffer, InvokerType
 {
     ScopedBytrace func("AttachBufferToQueue name: " + name_ + " queueId: " + std::to_string(uniqueId_) +
         " sequence: " + std::to_string(buffer->GetSeqNum()) + " invokerType" + std::to_string(invokerType));
-    if (buffer == nullptr) {
-        BLOGN_FAILURE_RET(SURFACE_ERROR_UNKOWN);
-    }
     {
         std::lock_guard<std::mutex> lockGuard(mutex_);
         uint32_t sequence = buffer->GetSeqNum();
@@ -941,9 +959,6 @@ GSError BufferQueue::DetachBufferFromQueue(sptr<SurfaceBuffer> buffer, InvokerTy
 {
     ScopedBytrace func("DetachBufferFromQueue name: " + name_ + " queueId: " + std::to_string(uniqueId_) +
         " sequence: " + std::to_string(buffer->GetSeqNum()) + " invokerType" + std::to_string(invokerType));
-    if (buffer == nullptr) {
-        BLOGN_FAILURE_RET(SURFACE_ERROR_UNKOWN);
-    }
     {
         std::lock_guard<std::mutex> lockGuard(mutex_);
         uint32_t sequence = buffer->GetSeqNum();
@@ -1586,7 +1601,7 @@ void BufferQueue::DumpCache(std::string &result)
         BufferElement element = it->second;
         if (BufferStateStrs.find(element.state) != BufferStateStrs.end()) {
             result += "        sequence = " + std::to_string(it->first) +
-                ", state = " + BufferStateStrs.at(element.state) +
+                ", state = " + std::to_string(element.state) +
                 ", timestamp = " + std::to_string(element.timestamp);
         }
         for (decltype(element.damages.size()) i = 0; i < element.damages.size(); i++) {
