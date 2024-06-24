@@ -19,6 +19,7 @@
 #include <cstdint>
 #include <string>
 #include <vector>
+#include <native_buffer.h>
 #include <graphic_common.h>
 
 namespace OHOS {
@@ -507,6 +508,7 @@ using GraphicExtDataHandle = struct {
     /**< the reserved data */
     int32_t reserve[0];
 };
+
 } // namespace OHOS
 
 #endif // INTERFACES_INNERKITS_SURFACE_SURFACE_TYPE_H
