@@ -18,10 +18,13 @@
 #include <iremote_stub.h>
 #include "buffer_log.h"
 #include "buffer_utils.h"
-#include "sync_fence.h"
+#include "hitrace_meter.h"
 #include "message_option.h"
-#include "securec.h"
 #include "rs_frame_report_ext.h"
+#include "securec.h"
+#include "sync_fence.h"
+#include "sync_fence_tracker.h"
+
 
 #define DEFINE_MESSAGE_VARIABLES(arg, ret, opt, LOGE) \
     MessageOption opt;                                \
@@ -104,6 +107,10 @@ GSError BufferClientProducer::RequestBuffer(const BufferRequestConfig &config, s
     retval.fence = SyncFence::ReadFromMessageParcel(reply);
     reply.ReadInt32Vector(&retval.deletingBuffers);
 
+    if (IsTagEnabled(HITRACE_TAG_GRAPHIC_AGP)) {
+        static SyncFenceTracker releaseFenceThread("Release Fence");
+        releaseFenceThread.TrackFence(retval.fence);
+    }
     return GSERROR_OK;
 }
 
@@ -227,6 +234,11 @@ GSError BufferClientProducer::FlushBuffer(uint32_t sequence, sptr<BufferExtraDat
 
     SEND_REQUEST_WITH_SEQ(BUFFER_PRODUCER_FLUSH_BUFFER, arguments, reply, option, sequence);
     CHECK_RETVAL_WITH_SEQ(reply, sequence);
+
+    if (IsTagEnabled(HITRACE_TAG_GRAPHIC_AGP)) {
+        static SyncFenceTracker acquireFenceThread("Acquire Fence");
+        acquireFenceThread.TrackFence(fence);
+    }
 
     if (OHOS::RsFrameReportExt::GetInstance().GetEnable()) {
         OHOS::RsFrameReportExt::GetInstance().HandleSwapBuffer();
