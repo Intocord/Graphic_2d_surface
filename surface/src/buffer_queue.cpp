@@ -625,6 +625,20 @@ GSError BufferQueue::GetLastFlushedBuffer(sptr<SurfaceBuffer>& buffer,
     return GSERROR_OK;
 }
 
+void BufferQueue::TrackAcquireFence(sptr<SyncFence> fence)
+{
+    static bool idleSchedEnabled =
+        (std::atoi((system::GetParameter("persist.sys.gpu_idle_scheduler.enabled", "0")).c_str()) != 0);
+    if ((IsTagEnabled(HITRACE_TAG_GRAPHIC_AGP) || idleSchedEnabled) && isLocalRender_) {
+        static SyncFenceTracker acquireFenceThread("Acquire Fence");
+        if (IsTagEnabled(HITRACE_TAG_GRAPHIC_AGP)) {
+            acquireFenceThread.TrackFence(fence);
+        } else {
+            acquireFenceThread.FastTrackAcquireFence(fence);
+        }
+    }
+}
+
 GSError BufferQueue::DoFlushBuffer(uint32_t sequence, sptr<BufferExtraData> bedata,
     sptr<SyncFence> fence, const BufferFlushConfigWithDamages &config)
 {
@@ -663,10 +677,7 @@ GSError BufferQueue::DoFlushBuffer(uint32_t sequence, sptr<BufferExtraData> beda
 
     bufferQueueCache_[sequence].timestamp = config.timestamp;
 
-    if (IsTagEnabled(HITRACE_TAG_GRAPHIC_AGP) && isLocalRender_) {
-        static SyncFenceTracker acquireFenceThread("Acquire Fence");
-        acquireFenceThread.TrackFence(fence);
-    }
+    TrackAcquireFence(fence);
     // if you need dump SurfaceBuffer to file, you should execute hdc shell param set persist.dumpbuffer.enabled 1
     // and reboot your device
     static bool dumpBufferEnabled = system::GetParameter("persist.dumpbuffer.enabled", "0") != "0";

@@ -30,6 +30,10 @@ public:
     int GetEnable();
     void HandleSwapBuffer();
 
+    void FenceSignal();
+    void FenceStart();
+    void FenceEnd();
+
 private:
     RsFrameReportExt();
     ~RsFrameReportExt();
@@ -42,6 +46,10 @@ private:
     FrameGetEnableFunc frameGetEnableFunc_ = nullptr;
     InitFunc initFunc_ = nullptr;
     HandleSwapBufferFunc handleSwapBufferFunc_ = nullptr;
+
+    void *fenceSignalFunc_ = nullptr;
+    void *fenceStartFunc_ = nullptr;
+    void *fenceEndFunc_ = nullptr;
 };
 } // namespace OHOS
 #endif // UTILS_RS_FRAME_REPORT_EXT_H

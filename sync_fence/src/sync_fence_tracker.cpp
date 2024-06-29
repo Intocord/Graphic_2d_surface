@@ -21,6 +21,7 @@
 #include "rs_trace.h"
 #include "hisysevent.h"
 #include "file_ex.h"
+#include "rs_frame_report_ext.h"
 
 #ifdef FENCE_SCHED_ENABLE
 #include <fcntl.h>
@@ -103,6 +104,7 @@ SyncFenceTracker::SyncFenceTracker(const std::string threadName)
 {
     runner_ = OHOS::AppExecFwk::EventRunner::Create(threadName_);
     handler_ = std::make_shared<OHOS::AppExecFwk::EventHandler>(runner_);
+    isAcquireFence_ = (threadName == "Acquire Fence");
 
 #ifdef FENCE_SCHED_ENABLE
     if (handler_) {
@@ -113,12 +115,33 @@ SyncFenceTracker::SyncFenceTracker(const std::string threadName)
 #endif
 }
 
+void SyncFenceTracker::FastTrackAcquireFence(const sptr<SyncFence>& fence)
+{
+    if (!isAcquireFence_) {
+        return;
+    }
+    if (fence->SyncFileReadTimestamp() != SyncFence::FENCE_PENDING_TIMESTAMP) {
+        OHOS::RsFrameReportExt::GetInstance().FenceSignal();
+        return;
+    }
+    if (handler_) {
+        handler_->PostTask([this, fence]() {
+            OHOS::RsFrameReportExt::GetInstance().FenceStart();
+            (void)fence->Wait(SYNC_TIME_OUT);
+            OHOS::RsFrameReportExt::GetInstance().FenceEnd();
+        });
+    }
+}
+
 void SyncFenceTracker::TrackFence(const sptr<SyncFence>& fence)
 {
     if (fence->SyncFileReadTimestamp() != SyncFence::FENCE_PENDING_TIMESTAMP) {
         RS_TRACE_NAME_FMT("%s %d has signaled", threadName_.c_str(), fencesQueued_.load());
         fencesQueued_++;
         fencesSignaled_++;
+        if (isAcquireFence_) {
+            OHOS::RsFrameReportExt::GetInstance().FenceSignal();
+        }
         return;
     }
 
@@ -196,7 +219,10 @@ void SyncFenceTracker::Loop(const sptr<SyncFence>& fence)
     {
         RS_TRACE_NAME_FMT("Waiting for %s %d", threadName_.c_str(), fenceIndex);
         int32_t result;
-        
+
+        if (isAcquireFence_) {
+            OHOS::RsFrameReportExt::GetInstance().FenceStart();
+        }
         if (threadName_.compare("Acquire Fence") == 0) {
             int32_t startTimestamp = static_cast<int32_t>(
                 std::chrono::duration_cast<std::chrono::milliseconds>(
@@ -213,6 +239,9 @@ void SyncFenceTracker::Loop(const sptr<SyncFence>& fence)
             }
         } else {
             result = fence->Wait(SYNC_TIME_OUT);
+        }
+        if (isAcquireFence_) {
+            OHOS::RsFrameReportExt::GetInstance().FenceEnd();
         }
 
         if (result < 0) {

@@ -30,6 +30,7 @@ public:
     ~SyncFenceTracker() = default;
 
     void TrackFence(const sptr<SyncFence>& fence);
+    void FastTrackAcquireFence(const sptr<SyncFence>& fence);
 
 private:
     const uint32_t SYNC_TIME_OUT = 3000;
@@ -42,6 +43,7 @@ private:
     std::shared_ptr<OHOS::AppExecFwk::EventHandler> handler_ = nullptr;
     std::atomic<uint32_t> fencesQueued_;
     std::atomic<uint32_t> fencesSignaled_;
+    bool isAcquireFence_ = false;
     int32_t gpuSubhealthEventNum = 0;
     int32_t gpuSubhealthEventDay = 0;
     std::queue<int32_t> *frameStartTimes = new std::queue<int32_t>;

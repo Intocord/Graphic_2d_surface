@@ -129,4 +129,37 @@ void RsFrameReportExt::HandleSwapBuffer()
         HILOG_ERROR(LOG_CORE, "RsFrameReportExt:[]load HandleSwapBuffer function failed!");
     }
 }
+
+void RsFrameReportExt::FenceSignal()
+{
+    if (fenceSignalFunc_ != nullptr) {
+        fenceSignalFunc_ = LoadSymbol("FenceSignal");
+    }
+    if (fenceSignalFunc_ != nullptr) {
+        auto fenceSignalFunc = reinterpret_cast<void (*)()>(fenceSignalFunc_);
+        fenceSignalFunc();
+    }
+}
+
+void RsFrameReportExt::FenceStart()
+{
+    if (fenceStartFunc_ != nullptr) {
+        fenceStartFunc_ = LoadSymbol("FenceStart");
+    }
+    if (fenceStartFunc_ != nullptr) {
+        auto fenceStartFunc = reinterpret_cast<void (*)()>(fenceStartFunc_);
+        fenceStartFunc();
+    }
+}
+
+void RsFrameReportExt::FenceEnd()
+{
+    if (fenceEndFunc_ != nullptr) {
+        fenceEndFunc_ = LoadSymbol("FenceEnd");
+    }
+    if (fenceEndFunc_ != nullptr) {
+        auto fenceEndFunc = reinterpret_cast<void (*)()>(fenceEndFunc_);
+        fenceEndFunc();
+    }
+}
 } // namespace OHOS
