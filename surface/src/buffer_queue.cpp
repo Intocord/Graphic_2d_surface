@@ -23,6 +23,7 @@
 #include <parameters.h>
 #include <scoped_bytrace.h>
 
+#include "acquire_fence_manager.h"
 #include "buffer_utils.h"
 #include "buffer_log.h"
 #include "hitrace_meter.h"
@@ -625,20 +626,6 @@ GSError BufferQueue::GetLastFlushedBuffer(sptr<SurfaceBuffer>& buffer,
     return GSERROR_OK;
 }
 
-void BufferQueue::TrackAcquireFence(sptr<SyncFence> fence)
-{
-    static bool idleSchedEnabled =
-        (std::atoi((system::GetParameter("persist.sys.gpu_idle_scheduler.enabled", "0")).c_str()) != 0);
-    if ((IsTagEnabled(HITRACE_TAG_GRAPHIC_AGP) || idleSchedEnabled) && isLocalRender_) {
-        static SyncFenceTracker acquireFenceThread("Acquire Fence");
-        if (IsTagEnabled(HITRACE_TAG_GRAPHIC_AGP)) {
-            acquireFenceThread.TrackFence(fence);
-        } else {
-            acquireFenceThread.FastTrackAcquireFence(fence);
-        }
-    }
-}
-
 GSError BufferQueue::DoFlushBuffer(uint32_t sequence, sptr<BufferExtraData> bedata,
     sptr<SyncFence> fence, const BufferFlushConfigWithDamages &config)
 {
@@ -676,8 +663,10 @@ GSError BufferQueue::DoFlushBuffer(uint32_t sequence, sptr<BufferExtraData> beda
     }
 
     bufferQueueCache_[sequence].timestamp = config.timestamp;
-
-    TrackAcquireFence(fence);
+    bool traceTag = IsTagEnabled(HITRACE_TAG_GRAPHIC_AGP);
+    if (isLocalRender_) {
+        AcquireFenceTracker::TrackFence(fence, traceTag);
+    }
     // if you need dump SurfaceBuffer to file, you should execute hdc shell param set persist.dumpbuffer.enabled 1
     // and reboot your device
     static bool dumpBufferEnabled = system::GetParameter("persist.dumpbuffer.enabled", "0") != "0";
@@ -1621,12 +1610,12 @@ void BufferQueue::DumpMetadata(std::string &result, BufferElement element)
     MetadataHelper::GetHDRStaticMetadata(element.buffer, dataStatic);
     MetadataHelper::GetHDRMetadataType(element.buffer, hdrMetadataType);
     result += std::to_string(colorSpaceType) + ", ";
-    result += " [dynamicMetadata: ";
+    result += " [staticMetadata: ";
     for (auto x : dataStatic) {
         result += std::to_string(x);
         result += " ";
     }
-    result += " ],[staticMetadata: ";
+    result += " ],[dynamicMetadata: ";
     for (auto x : dataDynamic) {
         result += std::to_string(x);
         result += " ";

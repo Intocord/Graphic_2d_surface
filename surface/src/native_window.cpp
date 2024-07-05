@@ -99,7 +99,7 @@ OHNativeWindow* CreateNativeWindowFromSurface(void* pSurface)
     }
     windowConfig->width = nativeWindow->surface->GetDefaultWidth();
     windowConfig->height = nativeWindow->surface->GetDefaultHeight();
-    windowConfig->usage = BUFFER_USAGE_MEM_DMA;
+    windowConfig->usage = BUFFER_USAGE_CPU_READ | BUFFER_USAGE_MEM_DMA;
     windowConfig->format = GRAPHIC_PIXEL_FMT_RGBA_8888;
     windowConfig->strideAlignment = 8;   // default stride is 8
     windowConfig->timeout = 3000;        // default timeout is 3000 ms
@@ -899,7 +899,14 @@ GSError OH_NativeWindow_GetMatedataValueType(sptr<SurfaceBuffer> sfbuffer, int32
     }
     for (auto type : NATIVE_METADATATYPE_TO_HDI_MAP) {
         if (type.second == hdrMetadataType) {
-            *metadata = new uint8_t(static_cast<uint8_t>(type.first));
+            *size = sizeof(OH_NativeBuffer_MetadataType);
+            *metadata = new uint8_t[*size];
+            errno_t err = memcpy_s(*metadata, *size, &(type.first), *size);
+            if (err != 0) {
+                delete[] *metadata;
+                BLOGE("memcpy_s failed! , retVal:%d", err);
+                return OHOS::SURFACE_ERROR_UNKOWN;
+            }
             return OHOS::SURFACE_ERROR_OK;
         }
     }
@@ -930,7 +937,7 @@ int32_t OH_NativeWindow_GetMetadataValue(OHNativeWindow *window, OH_NativeBuffer
         ret = MetadataHelper::GetHDRStaticMetadata(lastFlushedBuffer->sfbuffer, mD);
     } else if (metadataKey == OH_HDR_METADATA_TYPE) {
         ret = OH_NativeWindow_GetMatedataValueType(lastFlushedBuffer->sfbuffer, size, metadata);
-        return OHOS::SURFACE_ERROR_OK;
+        return ret;
     } else {
         BLOGE("the metadataKey does not support it.");
         return OHOS::SURFACE_ERROR_UNKOWN;

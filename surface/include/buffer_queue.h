@@ -203,7 +203,6 @@ private:
     void SetSurfaceBufferHebcMetaLocked(sptr<SurfaceBuffer> buffer);
     GSError RequestBufferCheckStatus();
     GSError DelegatorQueueBuffer(uint32_t sequence, sptr<SyncFence> fence);
-    void TrackAcquireFence(sptr<SyncFence> fence);
 
     int32_t defaultWidth = 0;
     int32_t defaultHeight = 0;
