@@ -35,8 +35,6 @@ public:
     SurfaceBufferImpl(uint32_t seqNum);
     virtual ~SurfaceBufferImpl();
 
-    static SurfaceBufferImpl *FromBase(const sptr<SurfaceBuffer>& buffer);
-
     GSError Alloc(const BufferRequestConfig &config) override;
     GSError Map() override;
     GSError Unmap() override;
@@ -112,6 +110,7 @@ private:
     int32_t surfaceBufferWidth_ = 0;
     int32_t surfaceBufferHeight_ = 0;
     mutable std::mutex mutex_;
+    std::mutex mutexSeqNum_;
     OH_NativeBuffer_Planes planesInfo_ = {0, {}};
     BufferRequestConfig bufferRequestConfig_ = {0, 0, 0, 0, 0, 0};
     bool isConsumerAttachBufferFlag_ = false;

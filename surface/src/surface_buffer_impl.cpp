@@ -100,13 +100,11 @@ void SurfaceBufferImpl::DisplayBufferDeathCallback(void* data)
 SurfaceBufferImpl::SurfaceBufferImpl()
 {
     {
-        static std::mutex mutex;
-        mutex.lock();
-
+        mutexSeqNum_.lock();
         static uint32_t sequence_number_ = 0;
         sequenceNumber_ = sequence_number_++;
 
-        mutex.unlock();
+        mutexSeqNum_.unlock();
     }
     metaDataCache_.clear();
     bedata_ = new BufferExtraDataImpl;
@@ -116,7 +114,9 @@ SurfaceBufferImpl::SurfaceBufferImpl()
 SurfaceBufferImpl::SurfaceBufferImpl(uint32_t seqNum)
 {
     metaDataCache_.clear();
+    mutexSeqNum_.lock();
     sequenceNumber_ = seqNum;
+    mutexSeqNum_.unlock();
     bedata_ = new BufferExtraDataImpl;
     BLOGD("ctor =[%{public}u]", sequenceNumber_);
 }
@@ -124,12 +124,8 @@ SurfaceBufferImpl::SurfaceBufferImpl(uint32_t seqNum)
 SurfaceBufferImpl::~SurfaceBufferImpl()
 {
     BLOGD("dtor ~[%{public}u]", sequenceNumber_);
+    std::lock_guard<std::mutex> lock(mutex_);
     FreeBufferHandleLocked();
-}
-
-SurfaceBufferImpl *SurfaceBufferImpl::FromBase(const sptr<SurfaceBuffer>& buffer)
-{
-    return static_cast<SurfaceBufferImpl*>(buffer.GetRefPtr());
 }
 
 bool SurfaceBufferImpl::MetaDataCached(const uint32_t key, const std::vector<uint8_t>& value)
@@ -522,6 +518,7 @@ void SurfaceBufferImpl::SetBufferHandle(BufferHandle *handle)
 
 GSError SurfaceBufferImpl::WriteBufferRequestConfig(MessageParcel &parcel)
 {
+    std::lock_guard<std::mutex> lock(mutex_);
     if (!parcel.WriteInt32(bufferRequestConfig_.width) || !parcel.WriteInt32(bufferRequestConfig_.height) ||
         !parcel.WriteInt32(bufferRequestConfig_.strideAlignment) || !parcel.WriteInt32(bufferRequestConfig_.format) ||
         !parcel.WriteUint64(bufferRequestConfig_.usage) || !parcel.WriteInt32(bufferRequestConfig_.timeout) ||
@@ -556,6 +553,7 @@ GSError SurfaceBufferImpl::WriteToMessageParcel(MessageParcel &parcel)
 
 GSError SurfaceBufferImpl::ReadBufferRequestConfig(MessageParcel &parcel)
 {
+    std::lock_guard<std::mutex> lock(mutex_);
     uint32_t colorGamut = 0;
     uint32_t transform = 0;
     if (!parcel.ReadInt32(bufferRequestConfig_.width) || !parcel.ReadInt32(bufferRequestConfig_.height) ||
