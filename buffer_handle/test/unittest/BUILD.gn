@@ -37,6 +37,7 @@ ohos_unittest("BufferHandleTest") {
 
 ## Build buffer_handle_test_common.a {{{
 config("buffer_handle_test_config") {
+  include_dirs = [ "../../../surface/include" ]
   cflags = [
     "-Wall",
     "-Werror",

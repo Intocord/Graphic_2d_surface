@@ -34,6 +34,7 @@ config("buffer_handle_public_config") {
     "../../../../base/hiviewdfx/hilog/interfaces/native/innerkits",
     "../../../../base/notification/eventhandler/interfaces/inner_api",
     "../../../../foundation/graphic/graphic_2d/utils/log",
+    "../../../../foundation/graphic/graphic_surface/surface/include",
   ]
 }
 
