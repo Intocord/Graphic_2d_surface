@@ -46,6 +46,7 @@ const std::map<GSError, std::string> GSErrorStrs = {
     {GSERROR_NO_CONSUMER,           "<412 no consumer>"},
     {GSERROR_NOT_INIT,              "<412 not init>"},
     {GSERROR_TYPE_ERROR,            "<412 type error>"},
+    {GSERROR_BUFFER_STATE_INVALID,  "<412 buffer state invalid>"},
     {GSERROR_API_FAILED,            "<500 api call failed>"},
     {GSERROR_INTERNAL,              "<500 internal error>"},
     {GSERROR_NO_MEM,                "<500 no memory>"},
