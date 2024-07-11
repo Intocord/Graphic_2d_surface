@@ -20,10 +20,16 @@
 #include "frame_sched.h"
 #include "hilog/log.h"
 #include "parameters.h"
-#include "rs_trace.h"
 #include "hisysevent.h"
 #include "file_ex.h"
 #include "rs_frame_report_ext.h"
+
+#ifndef ROSEN_TRACE_DISABLE
+#include "hitrace_meter.h"
+#define RS_TRACE_NAME_FMT(fmt, ...) HITRACE_METER_FMT(HITRACE_TAG_GRAPHIC_AGP, fmt, ##__VA_ARGS__)
+#else
+#define RS_TRACE_NAME_FMT(fmt, ...)
+#endif //ROSEN_TRACE_DISABLE
 
 #ifdef FENCE_SCHED_ENABLE
 #include <fcntl.h>
@@ -144,6 +150,10 @@ void SyncFenceTracker::FastTrackAcquireFence(const sptr<SyncFence>& fence)
 
 void SyncFenceTracker::TrackFence(const sptr<SyncFence>& fence, bool traceTag)
 {
+    if (!fence) {
+        HILOG_DEBUG(LOG_CORE, "Trace fence failed, fence is null");
+        return;
+    }
     if (isGpuFence_) {
         if (!traceTag && !isGpuEnable_) {
             if (isGpuIdleScheduler_) {
