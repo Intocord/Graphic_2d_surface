@@ -46,6 +46,7 @@ ConsumerSurface::ConsumerSurface(const std::string &name, bool isShared)
     : name_(name), isShared_(isShared)
 {
     BLOGND("ctor");
+    BLOGI_IF(DEBUG_BUFFER, "ConsumerSurface, name: %{public}s, shared: %{public}d.", name_.c_str(), isShared_);
     consumer_ = nullptr;
     producer_ = nullptr;
 }
@@ -53,6 +54,7 @@ ConsumerSurface::ConsumerSurface(const std::string &name, bool isShared)
 ConsumerSurface::~ConsumerSurface()
 {
     BLOGND("dtor");
+    BLOGI_IF(DEBUG_BUFFER, "~ConsumerSurface, name: %{public}s, shared: %{public}d.", name_.c_str(), isShared_);
     if (consumer_ != nullptr) {
         consumer_->OnConsumerDied();
         consumer_->SetStatus(false);
@@ -63,6 +65,7 @@ ConsumerSurface::~ConsumerSurface()
 
 GSError ConsumerSurface::Init()
 {
+    BLOGI_IF(DEBUG_BUFFER, "ConsumerSurface[%{public}s] init.", name_.c_str());
     sptr<BufferQueue> queue_ = new(std::nothrow) BufferQueue(name_, isShared_);
     if (queue_ == nullptr) {
         BLOGN_FAILURE("Init failed for nullptr queue");

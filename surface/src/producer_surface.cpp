@@ -53,6 +53,7 @@ sptr<Surface> Surface::CreateSurfaceAsProducer(sptr<IBufferProducer>& producer)
 
 ProducerSurface::ProducerSurface(sptr<IBufferProducer>& producer)
 {
+    BLOGI_IF(DEBUG_BUFFER, "ProducerSurface, name: %{public}s.", name_.c_str());
     producer_ = producer;
     if (producer_) {
         producer_->SendAddDeathRecipientObject();
@@ -71,6 +72,7 @@ ProducerSurface::ProducerSurface(sptr<IBufferProducer>& producer)
 
 ProducerSurface::~ProducerSurface()
 {
+    BLOGI_IF(DEBUG_BUFFER, "~ProducerSurface, name: %{public}s.", name_.c_str());
     if (producer_ != nullptr && producer_->GetSptrRefCount() > PRODUCER_REF_COUNT_IN_PRODUCER_SURFACE) {
         BLOGND("Warning SptrRefCount! producer_:%{public}d", producer_->GetSptrRefCount());
     }
@@ -100,6 +102,8 @@ GSError ProducerSurface::Init()
     name_ = initInfo_.name;
     queueId_ = initInfo_.uniqueId;
     inited_.store(true);
+    BLOGI_IF(DEBUG_BUFFER, "ProducerSurface init, name: %{public}s, Queue Id: %{public}" PRIu64,
+        name_.c_str(), queueId_);
     BLOGND("ctor, name:%{public}s, Queue Id:%{public}" PRIu64, name_.c_str(), queueId_);
     return GSERROR_OK;
 }
