@@ -480,6 +480,13 @@ using BufferRequestConfig = struct BufferRequestConfig {
     {
         return !(*this == config);
     }
+    inline std::string ToString() const
+    {
+        return "[w:" + std::to_string(width) + ", h:" + std::to_string(height) +
+            ", align:" + std::to_string(strideAlignment) + ", format:" + std::to_string(format) +
+            ", usage:" + std::to_string(usage) + ", timeout:" + std::to_string(timeout) +
+            ", colorGamut:" + std::to_string(colorGamut) + ", transform:" + std::to_string(transform) + "]";
+    }
 };
 
 using BufferFlushConfig = struct {

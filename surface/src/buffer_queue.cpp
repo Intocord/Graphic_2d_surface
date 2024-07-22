@@ -77,6 +77,8 @@ BufferQueue::BufferQueue(const std::string &name, bool isShared)
     : name_(name), uniqueId_(GetUniqueIdImpl()), isShared_(isShared), isLocalRender_(IsLocalRender())
 {
     BLOGND("ctor, Queue id: %{public}" PRIu64 " isShared: %{public}d", uniqueId_, isShared);
+    BLOGI_IF(DEBUG_BUFFER, "Make new bufferQueue, Queue id: %{public}" PRIu64 " isShared: %{public}d",
+        uniqueId_, isShared);
     if (isShared_ == true) {
         queueSize_ = 1;
     }
@@ -85,6 +87,7 @@ BufferQueue::BufferQueue(const std::string &name, bool isShared)
 BufferQueue::~BufferQueue()
 {
     BLOGND("dtor, Queue id: %{public}" PRIu64, uniqueId_);
+    BLOGI_IF(DEBUG_BUFFER, "~BufferQueue, queue id: %{public}" PRIu64, uniqueId_);
     for (auto &[id, _] : bufferQueueCache_) {
         if (onBufferDeleteForRSMainThread_ != nullptr) {
             onBufferDeleteForRSMainThread_(id);
@@ -301,6 +304,8 @@ GSError BufferQueue::RequestBuffer(const BufferRequestConfig &config, sptr<Buffe
         return ret;
     }
 
+    BLOGI_IF(DEBUG_BUFFER, "Request buffer, name: %{public}s, queueId: %{public}" PRIu64 ", queue size: %{public}d",
+        name_.c_str(), uniqueId_, GetQueueSize());
     ScopedBytrace func("RequestBuffer name: " + name_ + " queueId: " + std::to_string(uniqueId_) +
         " queueSize: " + std::to_string(GetQueueSize()));
     // check param
@@ -323,6 +328,7 @@ GSError BufferQueue::RequestBuffer(const BufferRequestConfig &config, sptr<Buffe
         waitReqCon_.wait_for(lock, std::chrono::milliseconds(config.timeout),
             [this]() { return !freeList_.empty() || (GetUsedSize() < GetQueueSize()) || !GetStatus(); });
         if (!GetStatus() && !isBatch_) {
+            BLOGE_IF(DEBUG_BUFFER, "Status wrong, status: %{public}s.", std::to_string(GetStatus()).c_str());
             ScopedBytrace status("Status wrong, status: " + std::to_string(GetStatus()));
             BLOGN_FAILURE_RET(GSERROR_NO_CONSUMER);
         }
@@ -335,7 +341,7 @@ GSError BufferQueue::RequestBuffer(const BufferRequestConfig &config, sptr<Buffe
                 std::string eleInfo = "buffer id: " + std::to_string(id) + " state: " + std::to_string(ele.state);
                 ScopedBytrace eleTrace(eleInfo);
             }
-            BLOGND("all buffer are using, Queue id: %{public}" PRIu64, uniqueId_);
+            BLOGNW("all buffer are using, Queue id: %{public}" PRIu64, uniqueId_);
             return GSERROR_NO_BUFFER;
         }
     }
@@ -380,6 +386,8 @@ bool BufferQueue::CheckProducerCacheList()
 GSError BufferQueue::ReallocBuffer(const BufferRequestConfig &config,
     struct IBufferProducer::RequestBufferReturnValue &retval)
 {
+    BLOGI_IF(DEBUG_BUFFER, "Realloc buffer, name: %{public}s, queueId: %{public}" PRIU64 ", queue size: %{public}d"
+        ", config: %{public}s.", name_.c_str(), uniqueId_, GetQueueSize(), config.ToString().c_str());
     if (isShared_) {
         BLOGNE("is shared mode");
         return SURFACE_ERROR_UNKOWN;
@@ -406,6 +414,8 @@ GSError BufferQueue::ReuseBuffer(const BufferRequestConfig &config, sptr<BufferE
         BLOGNE("input buffer is null");
         return SURFACE_ERROR_UNKOWN;
     }
+    BLOGI_IF(DEBUG_BUFFER, "Reuse buffer, name: %{public}s, queueId: %{public}" PRIU64 ", queue size: %{public}d"
+        ", config: %{public}s.", name_.c_str(), uniqueId_, GetQueueSize(), config.ToString().c_str());
     ScopedBytrace func("ReuseBuffer config width: " + std::to_string(config.width) + " height: " +
         std::to_string(config.height) + " strideAlignment: " + std::to_string(config.strideAlignment) +
         " format: " + std::to_string(config.format) + " id: " + std::to_string(retval.buffer->GetSeqNum()));
@@ -461,6 +471,8 @@ GSError BufferQueue::ReuseBuffer(const BufferRequestConfig &config, sptr<BufferE
 
 GSError BufferQueue::CancelBuffer(uint32_t sequence, sptr<BufferExtraData> bedata)
 {
+    BLOGI_IF(DEBUG_BUFFER, "Cancel buffer, name: %{public}s, queueId: %{public}" PRIU64 ", sequence: %{public}d",
+        name_.c_str(), uniqueId_, sequence);
     ScopedBytrace func("CancelBuffer name: " + name_ + " queueId: " + std::to_string(uniqueId_) +
         " sequence: " + std::to_string(sequence));
     if (isShared_) {
@@ -539,6 +551,8 @@ GSError BufferQueue::DelegatorQueueBuffer(uint32_t sequence, sptr<SyncFence> fen
 GSError BufferQueue::FlushBuffer(uint32_t sequence, sptr<BufferExtraData> bedata,
     sptr<SyncFence> fence, const BufferFlushConfigWithDamages &config)
 {
+    BLOGI_IF(DEBUG_BUFFER, "Flush buffer, name: %{public}s, queueId: %{public}" PRIU64 ", sequence: %{public}d",
+        name_.c_str(), uniqueId_, sequence);
     ScopedBytrace func("FlushBuffer name: " + name_ + " queueId: " + std::to_string(uniqueId_) +
         " sequence: " + std::to_string(sequence));
     if (!GetStatus()) {
@@ -681,6 +695,8 @@ GSError BufferQueue::DoFlushBuffer(uint32_t sequence, sptr<BufferExtraData> beda
 GSError BufferQueue::AcquireBuffer(sptr<SurfaceBuffer> &buffer,
     sptr<SyncFence> &fence, int64_t &timestamp, std::vector<Rect> &damages)
 {
+    BLOGI_IF(DEBUG_BUFFER, "Acquire buffer, name: %{public}s, queueId: %{public}" PRIU64 ", sequence: %{public}d",
+        name_.c_str(), uniqueId_, buffer->GetSeqNum());
     ScopedBytrace func("AcquireBuffer name: " + name_ + " queueId: " + std::to_string(uniqueId_));
     // dequeue from dirty list
     std::lock_guard<std::mutex> lockGuard(mutex_);
@@ -750,6 +766,8 @@ GSError BufferQueue::ReleaseBuffer(sptr<SurfaceBuffer> &buffer, const sptr<SyncF
     }
 
     uint32_t sequence = buffer->GetSeqNum();
+    BLOGI_IF(DEBUG_BUFFER, "Release buffer, name: %{public}s, queueId: %{public}" PRIU64 ", sequence: %{public}d",
+        name_.c_str(), uniqueId_, sequence);
     ScopedBytrace bufferName("ReleaseBuffer name: " + name_ + " queueId: " + std::to_string(uniqueId_) +
         " seq: " + std::to_string(sequence));
     {
@@ -793,6 +811,8 @@ GSError BufferQueue::AllocBuffer(sptr<SurfaceBuffer> &buffer,
 {
     sptr<SurfaceBuffer> bufferImpl = new SurfaceBufferImpl();
     uint32_t sequence = bufferImpl->GetSeqNum();
+    BLOGI_IF(DEBUG_BUFFER, "Alloc buffer, name: %{public}s, sequence: %{public}d, config: %{public}s.",
+        name_.c_str(), sequence, config.ToString().c_str());
     ScopedBytrace func("AllocBuffer config width: " + std::to_string(config.width) + " height: " +
         std::to_string(config.height) + " strideAlignment: " + std::to_string(config.strideAlignment) +
         " format: " + std::to_string(config.format) + " id: " + std::to_string(sequence));

@@ -76,6 +76,7 @@ BufferClientProducer::~BufferClientProducer()
 GSError BufferClientProducer::RequestBuffer(const BufferRequestConfig &config, sptr<BufferExtraData> &bedata,
                                             RequestBufferReturnValue &retval)
 {
+    BLOGI_IF(DEBUG_BUFFER, "Request buffer, config: %{public}s.", config.ToString().c_str());
     DEFINE_MESSAGE_VARIABLES(arguments, reply, option, BLOGE);
 
     WriteRequestConfig(arguments, config);
@@ -110,6 +111,7 @@ GSError BufferClientProducer::RequestBuffer(const BufferRequestConfig &config, s
 GSError BufferClientProducer::RequestBuffers(const BufferRequestConfig &config,
     std::vector<sptr<BufferExtraData>> &bedata, std::vector<RequestBufferReturnValue> &retvalues)
 {
+    BLOGI_IF(DEBUG_BUFFER, "Request buffers, config: %{public}s.", config.ToString().c_str());
     DEFINE_MESSAGE_VARIABLES(arguments, reply, option, BLOGE);
 
     uint32_t num = static_cast<uint32_t>(bedata.size());
@@ -197,6 +199,7 @@ GSError BufferClientProducer::GetProducerInitInfo(ProducerInitInfo &info)
 
 GSError BufferClientProducer::CancelBuffer(uint32_t sequence, sptr<BufferExtraData> bedata)
 {
+    BLOGI_IF(DEBUG_BUFFER, "Cancel buffer, sequence: %{public}d.", sequence);
     DEFINE_MESSAGE_VARIABLES(arguments, reply, option, BLOGE);
 
     arguments.WriteUint32(sequence);
@@ -218,6 +221,7 @@ GSError BufferClientProducer::CancelBuffer(uint32_t sequence, sptr<BufferExtraDa
 GSError BufferClientProducer::FlushBuffer(uint32_t sequence, sptr<BufferExtraData> bedata,
                                           sptr<SyncFence> fence, BufferFlushConfigWithDamages &config)
 {
+    BLOGI_IF(DEBUG_BUFFER, "Flush buffer, sequence: %{public}d.", sequence);
     DEFINE_MESSAGE_VARIABLES(arguments, reply, option, BLOGE);
 
     arguments.WriteUint32(sequence);
@@ -246,6 +250,7 @@ GSError BufferClientProducer::FlushBuffers(const std::vector<uint32_t> &sequence
     }
     arguments.WriteUInt32Vector(sequences);
     for (uint32_t i = 0; i < sequences.size(); ++i) {
+        BLOGI_IF(DEBUG_BUFFER, "Flush buffers, sequence: %{public}d.", i);
         bedata[i]->WriteToParcel(arguments);
         fences[i]->WriteToMessageParcel(arguments);
         WriteFlushConfig(arguments, configs[i]);
@@ -260,6 +265,7 @@ GSError BufferClientProducer::FlushBuffers(const std::vector<uint32_t> &sequence
 }
 GSError BufferClientProducer::AttachBufferToQueue(sptr<SurfaceBuffer> buffer)
 {
+    BLOGI_IF(DEBUG_BUFFER, "Attach buffer to queue, sequence: %{public}d.", buffer->GetSeqNum());
     DEFINE_MESSAGE_VARIABLES(arguments, reply, option, BLOGE);
     uint32_t sequence = buffer->GetSeqNum();
     WriteSurfaceBufferImpl(arguments, sequence, buffer);
@@ -275,6 +281,7 @@ GSError BufferClientProducer::AttachBufferToQueue(sptr<SurfaceBuffer> buffer)
 
 GSError BufferClientProducer::DetachBufferFromQueue(sptr<SurfaceBuffer> buffer)
 {
+    BLOGI_IF(DEBUG_BUFFER, "Detach buffer from queue, sequence: %{public}d.", buffer->GetSeqNum());
     DEFINE_MESSAGE_VARIABLES(arguments, reply, option, BLOGE);
     uint32_t sequence = buffer->GetSeqNum();
     WriteSurfaceBufferImpl(arguments, sequence, buffer);
@@ -306,6 +313,7 @@ GSError BufferClientProducer::DetachBuffer(sptr<SurfaceBuffer>& buffer)
 
 GSError BufferClientProducer::RegisterReleaseListener(sptr<IProducerListener> listener)
 {
+    BLOGI_IF(DEBUG_BUFFER, "Register release listener.");
     DEFINE_MESSAGE_VARIABLES(arguments, reply, option, BLOGE);
 
     arguments.WriteRemoteObject(listener->AsObject());
@@ -321,6 +329,7 @@ GSError BufferClientProducer::RegisterReleaseListener(sptr<IProducerListener> li
 
 GSError BufferClientProducer::UnRegisterReleaseListener()
 {
+    BLOGI_IF(DEBUG_BUFFER, "UnRegister release listener.");
     DEFINE_MESSAGE_VARIABLES(arguments, reply, option, BLOGE);
     SEND_REQUEST(BUFFER_PRODUCER_UNREGISTER_RELEASE_LISTENER, arguments, reply, option);
     int32_t ret = reply.ReadInt32();

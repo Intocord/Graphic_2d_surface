@@ -129,6 +129,65 @@ namespace {
             continue;                                    \
         }                                                \
     } else void (0)
+
+#define CONDITION(cond) (__builtin_expect((cond) != 0, 0))
+
+#ifndef BLOGD_IF
+#define BLOGD_IF(cond, fmt, ...) \
+    ( (CONDITION(cond)) \
+    ? ((void) HILOG_DEBUG(LOG_CORE, fmt, ##__VA_ARGS__)) \
+    : (void)0)
+#endif
+
+#ifndef BLOGI_IF
+#define BLOGI_IF(cond, fmt, ...) \
+    ( (CONDITION(cond)) \
+    ? ((void) HILOG_INFO(LOG_CORE, fmt, ##__VA_ARGS__)) \
+    : (void)0)
+#endif
+
+#ifndef BLOGW_IF
+#define BLOGW_IF(cond, fmt, ...) \
+    ( (CONDITION(cond)) \
+    ? ((void) HILOG_WARN(LOG_CORE, fmt, ##__VA_ARGS__)) \
+    : (void)0)
+#endif
+
+#ifndef BLOGE_IF
+#define BLOGE_IF(cond, fmt, ...) \
+    ( (CONDITION(cond)) \
+    ? ((void) HILOG_ERROR(LOG_CORE, fmt, ##__VA_ARGS__)) \
+    : (void)0)
+#endif
+
+class SurfaceLogManager final {
+public:
+    SurfaceLogManager() = default;
+    ~SurfaceLogManager() = default;
+
+    static SurfaceLogManager& GetInstance()
+    {
+        static SurfaceLogManager instance;
+        return instance;
+    }
+
+    void SetSurfaceLogEnabled(bool enable)
+    {
+        debugSurface_ = enable;
+        BLOGI("SurfaceLogManager set log enabled: %{public}s.", debugSurface_ ? "true" : "false");
+    }
+
+    inline bool IsDebugSurfaceEnabled()
+    {
+        return debugSurface_;
+    }
+
+private:
+    bool debugSurface_ = false;
+};
+
+#define  DEBUG_BUFFER SurfaceLogManager::GetInstance().IsDebugSurfaceEnabled()
+
 } // namespace OHOS
 
 #endif // FRAMEWORKS_SURFACE_INCLUDE_BUFFER_LOG_H
