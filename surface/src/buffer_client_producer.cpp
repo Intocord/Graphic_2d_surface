@@ -120,7 +120,7 @@ GSError BufferClientProducer::RequestBuffers(const BufferRequestConfig &config,
     WriteRequestConfig(arguments, config);
     SEND_REQUEST(BUFFER_PRODUCER_REQUEST_BUFFERS, arguments, reply, option);
     GSError ret = CheckRetval(reply);
-    if (ret != GSERROR_OK) {
+    if (ret != GSERROR_OK && ret != GSERROR_NO_BUFFER) {
         return ret;
     }
 
