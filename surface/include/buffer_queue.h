@@ -210,6 +210,7 @@ private:
     GSError DelegatorQueueBuffer(uint32_t sequence, sptr<SyncFence> fence);
     bool WaitForCondition();
     void RequestBufferDebugInfo();
+    bool GetStatusLocked() const;
 
     int32_t defaultWidth_ = 0;
     int32_t defaultHeight_ = 0;
