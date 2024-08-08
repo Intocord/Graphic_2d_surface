@@ -15,6 +15,7 @@ group("fuzztest") {
   testonly = true
 
   deps = [
+    "buffer_client_producer_fuzzer:fuzztest",
     "bufferqueue_fuzzer:fuzztest",
     "bufferutils_fuzzer:fuzztest",
     "nativebuffer_fuzzer:fuzztest",

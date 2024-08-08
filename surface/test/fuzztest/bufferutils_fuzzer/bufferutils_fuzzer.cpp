@@ -18,38 +18,13 @@
 #include <securec.h>
 #include <vector>
 
+#include "data_generate.h"
 #include "surface_buffer.h"
 #include "surface_buffer_impl.h"
 #include "buffer_utils.h"
 #include <message_parcel.h>
 
 namespace OHOS {
-    namespace {
-        const uint8_t* g_data = nullptr;
-        size_t g_size = 0;
-        size_t g_pos;
-    }
-
-    /*
-    * describe: get data from outside untrusted data(g_data) which size is according to sizeof(T)
-    * tips: only support basic type
-    */
-    template<class T>
-    T GetData()
-    {
-        T object {};
-        size_t objectSize = sizeof(object);
-        if (g_data == nullptr || objectSize > g_size - g_pos) {
-            return object;
-        }
-        errno_t ret = memcpy_s(&object, objectSize, g_data + g_pos, objectSize);
-        if (ret != EOK) {
-            return {};
-        }
-        g_pos += objectSize;
-        return object;
-    }
-
     bool DoSomethingInterestingWithMyAPI(const uint8_t* data, size_t size)
     {
         if (data == nullptr) {

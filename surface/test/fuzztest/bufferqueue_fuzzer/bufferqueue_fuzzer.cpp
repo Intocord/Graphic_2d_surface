@@ -18,6 +18,7 @@
 #include <securec.h>
 
 #include "buffer_queue.h"
+#include "data_generate.h"
 #include "surface.h"
 #include "surface_buffer.h"
 #include "surface_buffer_impl.h"
@@ -26,51 +27,6 @@
 #include "sync_fence.h"
 
 namespace OHOS {
-    namespace {
-        constexpr size_t STR_LEN = 10;
-        const uint8_t* g_data = nullptr;
-        size_t g_size = 0;
-        size_t g_pos;
-    }
-
-    /*
-    * describe: get data from outside untrusted data(g_data) which size is according to sizeof(T)
-    * tips: only support basic type
-    */
-    template<class T>
-    T GetData()
-    {
-        T object {};
-        size_t objectSize = sizeof(object);
-        if (g_data == nullptr || objectSize > g_size - g_pos) {
-            return object;
-        }
-        errno_t ret = memcpy_s(&object, objectSize, g_data + g_pos, objectSize);
-        if (ret != EOK) {
-            return {};
-        }
-        g_pos += objectSize;
-        return object;
-    }
-
-    /*
-    * get a string from g_data
-    */
-    std::string GetStringFromData(int strlen)
-    {
-        char cstr[strlen];
-        cstr[strlen - 1] = '\0';
-        for (int i = 0; i < strlen - 1; i++) {
-            char tmp = GetData<char>();
-            if (tmp == '\0') {
-                tmp = '1';
-            }
-            cstr[i] = tmp;
-        }
-        std::string str(cstr);
-        return str;
-    }
-
     sptr<BufferExtraData> GetBufferExtraDataFromData()
     {
         // get data
@@ -142,6 +98,13 @@ namespace OHOS {
         bufferqueue->SetPresentTimestamp(sequence, timestamp);
         bufferqueue->SetSurfaceSourceType(sourceType);
         bufferqueue->SetSurfaceAppFrameworkType(appFrameworkType);
+        ScalingMode mode = GetData<ScalingMode>();
+        bufferqueue->SetScalingMode(mode);
+        bool bufferHold = GetData<bool>();
+        bufferqueue->SetBufferHold(bufferHold);
+        int64_t time = 0;
+        GraphicPresentTimestampType timestampType = GetData<GraphicPresentTimestampType>();
+        bufferqueue->GetPresentTimestamp(sequence, timestampType, time);
     }
 
     bool DoSomethingInterestingWithMyAPI(const uint8_t* data, size_t size)
@@ -172,17 +135,44 @@ namespace OHOS {
         sptr<BufferExtraData> bedata = GetBufferExtraDataFromData();
         IBufferProducer::RequestBufferReturnValue retval;
         retval.buffer = buffer;
+        bufferqueue->RegisterConsumerListener(nullptr);
+        OnReleaseFunc func;
+        bufferqueue->RegisterReleaseListener(func);
+        OnDeleteBufferFunc deleteBufferFunc;
+        bool isForUniRedraw = GetData<bool>();
+        bufferqueue->RegisterDeleteBufferListener(deleteBufferFunc, isForUniRedraw);
         bufferqueue->RequestBuffer(requestConfig, bedata, retval);
         bufferqueue->ReuseBuffer(requestConfig, bedata, retval);
+        bufferqueue->GoBackground();
         bufferqueue->CancelBuffer(sequence, bedata);
         sptr<SyncFence> syncFence = SyncFence::INVALID_FENCE;
         bufferqueue->FlushBuffer(sequence, bedata, syncFence, flushConfig);
         bufferqueue->DoFlushBuffer(sequence, bedata, syncFence, flushConfig);
         bufferqueue->AcquireBuffer(buffer, syncFence, timestamp, damages);
+        bool cleanAll = GetData<bool>();
+        bufferqueue->CleanCache(cleanAll);
         bufferqueue->ReleaseBuffer(buffer, syncFence);
         bufferqueue->AttachBuffer(buffer, timeOut);
         bufferqueue->DetachBuffer(buffer);
-
+        bufferqueue->GetUniqueId();
+        float matrix[16] = {0};
+        uint32_t matrixSize = GetData<uint32_t>();
+        bool isUseNewMatrix = GetData<bool>();
+        bool needRecordSequence = GetData<bool>();
+        bufferqueue->GetLastFlushedBuffer(buffer, syncFence, matrix, matrixSize, isUseNewMatrix, needRecordSequence);
+        InvokerType type = GetData<InvokerType>();
+        bufferqueue->AttachBufferToQueue(buffer, type);
+        bufferqueue->DetachBufferFromQueue(buffer, type);
+        bufferqueue->UnregisterConsumerListener();
+        bufferqueue->UnRegisterProducerReleaseListener();
+        GraphicTransformType transformType = GetData<GraphicTransformType>();
+        bufferqueue->SetTransform(transformType);
+        bufferqueue->GetTransform();
+        bufferqueue->SetTransformHint(transformType);
+        bufferqueue->GetSurfaceSourceType();
+        float brightness = GetData<float>();
+        bufferqueue->SetHdrWhitePointBrightness(brightness);
+        bufferqueue->GetHdrWhitePointBrightness();
         BufferQueueFuzzTest2();
 
         return true;

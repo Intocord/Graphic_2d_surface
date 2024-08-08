@@ -125,6 +125,8 @@ namespace OHOS {
         NativeWindowFlushBuffer(nativeWindow, nwBuffer, fenceFd, region);
         NativeWindowCancelBuffer(nativeWindow, nwBuffer);
         GetBufferHandleFromNative(nwBuffer);
+        float matrix[16] = {0};
+        GetLastFlushedBuffer(nativeWindow, &nwBuffer, &fenceFd, matrix);
         NativeWindowSetScalingMode(nativeWindow, sequence, scalingMode);
         std::vector<OHHDRMetaData> metaDatas = {metaData};
         NativeWindowSetMetaData(nativeWindow, sequence, metaDatas.size(), metaDatas.data());
