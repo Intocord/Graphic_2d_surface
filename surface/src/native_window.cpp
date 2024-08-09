@@ -320,8 +320,8 @@ static void HandleNativeWindowSetUsage(OHNativeWindow *window, va_list args)
 
 static void HandleNativeWindowSetBufferGeometry(OHNativeWindow *window, va_list args)
 {
-    int32_t width = va_arg(args, int32_t);
     int32_t height = va_arg(args, int32_t);
+    int32_t width = va_arg(args, int32_t);
     OHOS::BufferRequestConfig *windowConfig = window->surface->GetWindowConfig();
     windowConfig->height = height;
     windowConfig->width = width;
