@@ -24,8 +24,8 @@ ohos_fuzztest("NativeBufferFuzzTest") {
 
   include_dirs = [
     "$graphic_surface_root/surface/include",
-    "$graphic_surface_root/surface/test/fuzztest/common",
     "$graphic_surface_root/interfaces/inner_api/surface",
+    "$graphic_surface_root/surface/test/fuzztest/common",
   ]
   cflags = [
     "-g",

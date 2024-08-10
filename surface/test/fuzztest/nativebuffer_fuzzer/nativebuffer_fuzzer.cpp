@@ -20,6 +20,7 @@
 
 #include "data_generate.h"
 #include "native_buffer.h"
+#include "native_window.h"
 
 namespace OHOS {
     bool DoSomethingInterestingWithMyAPI(const uint8_t* data, size_t size)
@@ -42,6 +43,7 @@ namespace OHOS {
 
         // test
         OH_NativeBuffer* buffer = OH_NativeBuffer_Alloc(&config);
+        CreateNativeWindowBufferFromNativeBuffer(buffer);
         OH_NativeBuffer_GetSeqNum(buffer);
         OH_NativeBuffer_GetConfig(buffer, &checkConfig);
         OH_NativeBuffer_Reference(buffer);

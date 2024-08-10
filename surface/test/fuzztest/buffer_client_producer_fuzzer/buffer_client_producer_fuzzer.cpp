@@ -26,7 +26,6 @@
 #include <buffer_extra_data_impl.h>
 #include <buffer_client_producer.h>
 #include <buffer_queue_producer.h>
-#include "buffer_consumer_listener.h"
 #include "data_generate.h"
 #include "sync_fence.h"
 #include "accesstoken_kit.h"
@@ -154,6 +153,7 @@ void BufferClientProducerFuzzTest()
     bufferClientProducer_->SetSurfaceAppFrameworkType(appFrameworkType);
     ScalingMode mode = GetData<ScalingMode>();
     bufferClientProducer_->SetScalingMode(mode);
+    bufferClientProducer_->SetScalingMode(sequence, mode);
     bool bufferHold = GetData<bool>();
     bufferClientProducer_->SetBufferHold(bufferHold);
     int64_t time = 0;
@@ -170,7 +170,84 @@ bool DoSomethingInterestingWithMyAPI(const uint8_t* data, size_t size)
     g_data = data;
     g_size = size;
     g_pos = 0;
+
+    BufferRequestConfig requestConfig = GetData<BufferRequestConfig>();
+    OnDeleteBufferFunc deleteBufferFunc;
+    sptr<OHOS::SurfaceBuffer> buffer = new SurfaceBufferImpl(GetData<uint32_t>());
+    OnReleaseFunc onBufferRelease = nullptr;
+    sptr<IProducerListener> listener = new BufferReleaseProducerListener(onBufferRelease);
+    bufferClientProducer_->RegisterReleaseListener(listener);
+    sptr<BufferExtraData> bedata = new BufferExtraDataImpl;
+    BufferClientProducer::RequestBufferReturnValue retval;
+    bufferClientProducer_->RequestBuffer(requestConfig, bedata, retval);
+    std::vector<sptr<BufferExtraData>> bedatas;
+    std::vector<BufferClientProducer::RequestBufferReturnValue> retvalues;
+    size = GetData<uint8_t>();
+    retvalues.resize(size);
+    for (size_t i = 0; i < size; i++) {
+        bedatas.emplace_back(new BufferExtraDataImpl);
+    }
+    bufferClientProducer_->RequestBuffers(requestConfig, bedatas, retvalues);
+    ProducerInitInfo info;
+    bufferClientProducer_->GetProducerInitInfo(info);
+    uint32_t sequence = GetData<uint32_t>();
+    bufferClientProducer_->CancelBuffer(sequence, bedata);
+    sptr<SyncFence> syncFence = SyncFence::INVALID_FENCE;
+    bufferClientProducer_->FlushBuffer(sequence, bedata, syncFence, flushConfig);
+    std::vector<uint32_t> sequences;
+    for (size_t i = 0; i < retvalues.size(); i++) {
+        sequences.emplace_back(GetData<uint32_t>());
+    }
+    std::vector<sptr<SyncFence>> syncFences;
+    for (size_t i = 0; i < retvalues.size(); i++) {
+        syncFences.emplace_back(new SyncFence(GetData<uint32_t>()));
+    }
+    std::vector<BufferFlushConfigWithDamages> flushConfigs;
+    flushConfigs.resize(sequences.size());
+    bufferClientProducer_->FlushBuffers(sequences, bedatas, syncFences, flushConfigs);
+    bool cleanAll = GetData<bool>();
+    bufferClientProducer_->CleanCache(cleanAll);
+    bufferClientProducer_->AttachBufferToQueue(buffer);
+    bufferClientProducer_->DetachBufferFromQueue(buffer);
+    int32_t timeout = GetData<int32_t>();
+    bufferClientProducer_->AttachBuffer(buffer, timeout);
+    bufferClientProducer_->DetachBuffer(buffer);
+    bufferClientProducer_->GetUniqueId();
+    float matrix[16] = {0};
+    bool isUseNewMatrix = GetData<bool>();
+    bufferClientProducer_->GetLastFlushedBuffer(buffer, syncFence, matrix, isUseNewMatrix);
+    bufferClientProducer_->AttachBufferToQueue(buffer);
+    bufferClientProducer_->DetachBufferFromQueue(buffer);
+    bufferClientProducer_->GetQueueSize();
+    uint32_t queueSize = GetData<uint32_t>();
+    bufferClientProducer_->SetQueueSize(queueSize);
+    bufferClientProducer_->GetNativeSurface();
+    std::string name = "";
+    bufferClientProducer_->GetName(name);
+    uint64_t uniqueId = 0;
+    bufferClientProducer_->GetNameAndUniqueId(name, uniqueId);
+    bufferClientProducer_->GetDefaultWidth();
+    bufferClientProducer_->GetDefaultHeight();
+    uint64_t usage = GetData<uint64_t>();
+    bufferClientProducer_->SetDefaultUsage(usage);
+    bufferClientProducer_->GetDefaultUsage();
+    bufferClientProducer_->Connect();
+    bufferClientProducer_->Disconnect();
+    GraphicTransformType transformType = GetData<GraphicTransformType>();
+    bufferClientProducer_->SetTransform(transformType);
+    bufferClientProducer_->GetTransform(transformType);
+    GraphicTransformType hint;
+    std::vector<BufferVerifyAllocInfo> allocInfos;
+    std::vector<bool> supporteds;
+    bufferClientProducer_->IsSupportedAlloc(allocInfos, supporteds);
+    bufferClientProducer_->SetTransformHint(transformType);
+    bufferClientProducer_->GetTransformHint(hint);
+    OHSurfaceSource sourceType;
+    bufferClientProducer_->GetSurfaceSourceType(sourceType);
+    float brightness = GetData<float>();
+    bufferClientProducer_->SetHdrWhitePointBrightness(brightness);
     BufferClientProducerFuzzTest();
+    bufferClientProducer_->UnRegisterReleaseListener();
     return true;
 }
 }

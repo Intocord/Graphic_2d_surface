@@ -1,5 +1,6 @@
 #include <string>
 #include <securec.h>
+#include "ibuffer_consumer_listener.h"
 namespace {
 constexpr size_t STR_LEN = 10;
 const uint8_t* g_data = nullptr;
@@ -40,4 +41,12 @@ T GetData()
     std::string str(cstr);
     return str;
 }
+}
+namespace OHOS {
+class BufferConsumerListener : public IBufferConsumerListener {
+public:
+    void OnBufferAvailable() override
+    {
+    }
+};
 }
