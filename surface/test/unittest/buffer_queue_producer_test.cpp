@@ -61,7 +61,6 @@ protected:
 void BufferQueueProducerTest::SetUp()
 {
     bq_ = new BufferQueue("test");
-    bq_->Init();
     sptr<IBufferConsumerListener> listener = new BufferConsumerListener();
     bq_->RegisterConsumerListener(listener);
     if (bqp_ == nullptr) {
@@ -110,6 +109,22 @@ HWTEST_F(BufferQueueProducerTest, QueueSize001, Function | MediumTest | Level2)
 
     EXPECT_EQ(bqp_->GetQueueSize(), 2u);
     EXPECT_EQ(bq_->GetQueueSize(), 2u);
+}
+
+/*
+* Function: SetStatus and GetStatus
+* Type: Function
+* Rank: Important(2)
+* EnvConditions: N/A
+* CaseDescription: 1. call SetStatus with false and check get status value
+*                  2. call SetStatus with true and check get status value
+ */
+HWTEST_F(BufferQueueProducerTest, Status001, Function | MediumTest | Level2)
+{
+    bqp_->SetStatus(false);
+    EXPECT_EQ(bqp_->GetStatus(), false);
+    bqp_->SetStatus(true);
+    EXPECT_EQ(bqp_->GetStatus(), true);
 }
 
 /*
@@ -472,6 +487,90 @@ HWTEST_F(BufferQueueProducerTest, GetSurfaceAppFrameworkTypeRemote001, Function 
 }
 
 /*
+* Function: SetWhitePointBrightness
+* Type: Function
+* Rank: Important(2)
+* EnvConditions: N/A
+* CaseDescription: 1. call SetHdrWhitePointBrightness, SetSdrWhitePointBrightness
+*                  2. check ret
+*/
+HWTEST_F(BufferQueueProducerTest, SetWhitePointBrightness001, Function | MediumTest | Level2)
+{
+    MessageParcel arguments;
+    arguments.WriteFloat(1);
+    MessageParcel reply;
+    MessageOption option;
+    int32_t ret = bqp_->SetHdrWhitePointBrightnessRemote(arguments, reply, option);
+    EXPECT_EQ(ret, 0);
+    ret = bqp_->SetSdrWhitePointBrightnessRemote(arguments, reply, option);
+    EXPECT_EQ(ret, 0);
+}
+
+/*
+* Function: SetDefaultUsage
+* Type: Function
+* Rank: Important(2)
+* EnvConditions: N/A
+* CaseDescription: 1. call SetDefaultUsage
+*                  2. check ret
+*/
+HWTEST_F(BufferQueueProducerTest, SetDefaultUsage001, Function | MediumTest | Level2)
+{
+    MessageParcel arguments;
+    arguments.WriteUint64(0);
+    MessageParcel reply;
+    MessageOption option;
+    int32_t ret = bqp_->SetDefaultUsageRemote(arguments, reply, option);
+    EXPECT_EQ(ret, 0);
+}
+
+/*
+* Function: SetBufferHold
+* Type: Function
+* Rank: Important(2)
+* EnvConditions: N/A
+* CaseDescription: 1. call SetBufferHold
+*                  2. check ret
+*/
+HWTEST_F(BufferQueueProducerTest, SetBufferHold001, Function | MediumTest | Level2)
+{
+    MessageParcel arguments;
+    arguments.WriteBool(false);
+    MessageParcel reply;
+    MessageOption option;
+    int32_t ret = bqp_->SetBufferHoldRemote(arguments, reply, option);
+    EXPECT_EQ(ret, 0);
+}
+
+/*
+* Function: TransformHint
+* Type: Function
+* Rank: Important(2)
+* EnvConditions: N/A
+* CaseDescription: 1. call TransformHint
+*                  2. check ret
+*/
+HWTEST_F(BufferQueueProducerTest, TransformHint001, Function | MediumTest | Level2)
+{
+    GraphicTransformType transform = GraphicTransformType::GRAPHIC_FLIP_H;
+
+    MessageParcel arguments;
+    arguments.WriteUint32(transform);
+    MessageParcel reply;
+    MessageOption option;
+    int32_t ret = bqp_->SetBufferHoldRemote(arguments, reply, option);
+    EXPECT_EQ(ret, 0);
+    int32_t err = reply.ReadInt32();
+    EXPECT_EQ(err, OHOS::GSERROR_OK);
+
+    ret = bqp_->GetTransformHintRemote(arguments, reply, option);
+    EXPECT_EQ(ret, 0);
+    err = reply.ReadInt32();
+    EXPECT_EQ(err, OHOS::GSERROR_OK);
+}
+
+
+/*
 * Function: BufferQueueProducer member function nullptr test
 * Type: Function
 * Rank: Important(2)
@@ -513,6 +612,7 @@ HWTEST_F(BufferQueueProducerTest, NullTest, Function | MediumTest | Level2)
     EXPECT_EQ(bqpTmp->GetNameAndUniqueId(name, uniqueId), OHOS::GSERROR_INVALID_ARGUMENTS);
     EXPECT_EQ(bqpTmp->Disconnect(), OHOS::SURFACE_ERROR_UNKOWN);
     EXPECT_EQ(bqpTmp->SetScalingMode(0, ScalingMode::SCALING_MODE_FREEZE), OHOS::GSERROR_INVALID_ARGUMENTS);
+    EXPECT_EQ(bqpTmp->SetScalingMode(ScalingMode::SCALING_MODE_FREEZE), OHOS::GSERROR_INVALID_ARGUMENTS);
     std::vector<GraphicHDRMetaData> meta;
     EXPECT_EQ(bqpTmp->SetMetaData(0, meta), OHOS::GSERROR_INVALID_ARGUMENTS);
     std::vector<uint8_t> metaData;
@@ -525,6 +625,36 @@ HWTEST_F(BufferQueueProducerTest, NullTest, Function | MediumTest | Level2)
         time), OHOS::GSERROR_INVALID_ARGUMENTS);
     EXPECT_EQ(bqpTmp->GetStatus(), false);
     bqpTmp->SetStatus(false);
+    EXPECT_EQ(bqpTmp->AcquireLastFlushedBuffer(retval.buffer, acquireFence, nullptr, 0, false),
+        OHOS::SURFACE_ERROR_UNKOWN);
+    EXPECT_EQ(bqpTmp->ReleaseLastFlushedBuffer(0), OHOS::SURFACE_ERROR_UNKOWN);
+    bqpTmp->OnBufferProducerRemoteDied();
+    EXPECT_EQ(bqpTmp->SetBufferHold(false), OHOS::GSERROR_INVALID_ARGUMENTS);
+    EXPECT_EQ(bqpTmp->SetSdrWhitePointBrightness(1), OHOS::SURFACE_ERROR_UNKOWN);
+    EXPECT_EQ(bqpTmp->SetHdrWhitePointBrightness(1), OHOS::SURFACE_ERROR_UNKOWN);
+    EXPECT_EQ(bqpTmp->SetSurfaceAppFrameworkType(name), OHOS::GSERROR_INVALID_ARGUMENTS);
+    EXPECT_EQ(bqpTmp->GetSurfaceAppFrameworkType(name), OHOS::GSERROR_INVALID_ARGUMENTS);
+    OHSurfaceSource sourceType = OH_SURFACE_SOURCE_DEFAULT;
+    EXPECT_EQ(bqpTmp->SetSurfaceSourceType(sourceType), OHOS::GSERROR_INVALID_ARGUMENTS);
+    EXPECT_EQ(bqpTmp->GetSurfaceSourceType(sourceType), OHOS::GSERROR_INVALID_ARGUMENTS);
+    GraphicTransformType transform = GraphicTransformType::GRAPHIC_FLIP_H;
+    EXPECT_EQ(bqpTmp->SetTransformHint(transform), OHOS::GSERROR_INVALID_ARGUMENTS);
+    EXPECT_EQ(bqpTmp->GetTransformHint(transform), OHOS::GSERROR_INVALID_ARGUMENTS);
+    EXPECT_EQ(bqpTmp->GoBackground(), OHOS::GSERROR_INVALID_ARGUMENTS);
+    EXPECT_EQ(bqpTmp->CleanCache(true), OHOS::GSERROR_INVALID_ARGUMENTS);
+    EXPECT_EQ(bqpTmp->SetDefaultUsage(0), OHOS::GSERROR_INVALID_ARGUMENTS);
+    EXPECT_EQ(bqpTmp->AttachBufferToQueue(nullptr), OHOS::SURFACE_ERROR_UNKOWN);
+    EXPECT_EQ(bqpTmp->DetachBufferFromQueue(nullptr), OHOS::SURFACE_ERROR_UNKOWN);
+    ProducerInitInfo info;
+    EXPECT_EQ(bqpTmp->GetProducerInitInfo(info), OHOS::SURFACE_ERROR_UNKOWN);
+    vector<uint32_t> sequences;
+    vector<sptr<SyncFence>> fences;
+    vector<sptr<BufferExtraData>> bedata;
+    vector<BufferFlushConfigWithDamages> damages;
+    vector<BufferQueueProducer::RequestBufferReturnValue> retvalues;
+    BufferRequestConfig config;
+    EXPECT_EQ(bqpTmp->RequestBuffers(config, bedata, retvalues), OHOS::SURFACE_ERROR_UNKOWN);
+    EXPECT_EQ(bqpTmp->FlushBuffers(sequences, bedata, fences, damages), OHOS::SURFACE_ERROR_UNKOWN);
     bqTmp = nullptr;
     bqpTmp = nullptr;
 }

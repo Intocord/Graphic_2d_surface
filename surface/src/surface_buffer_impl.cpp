@@ -60,14 +60,13 @@ public:
     virtual ~DisplayBufferDiedRecipient() = default;
     void OnRemoteDied(const OHOS::wptr<OHOS::IRemoteObject>& remote) override
     {
-        std::lock_guard<std::mutex> lock(g_displayBufferMutex);
+        std::lock_guard<std::mutex> bufferLock(g_displayBufferMutex);
         g_displayBuffer = nullptr;
         BLOGD("IDisplayBuffer died and g_displayBuffer is nullptr");
     };
 };
-IDisplayBufferSptr GetDisplayBuffer()
+IDisplayBufferSptr GetDisplayBufferLocked()
 {
-    std::lock_guard<std::mutex> lock(g_displayBufferMutex);
     if (g_displayBuffer != nullptr) {
         return g_displayBuffer;
     }
@@ -90,13 +89,6 @@ sptr<SurfaceBuffer> SurfaceBuffer::Create()
     return surfaceBufferImpl;
 }
 
-void SurfaceBufferImpl::DisplayBufferDeathCallback(void* data)
-{
-    std::lock_guard<std::mutex> lock(g_displayBufferMutex);
-    g_displayBuffer = nullptr;
-    BLOGD("gralloc_host died and g_displayBuffer is nullptr.");
-}
-
 SurfaceBufferImpl::SurfaceBufferImpl()
 {
     {
@@ -104,13 +96,16 @@ SurfaceBufferImpl::SurfaceBufferImpl()
         mutex.lock();
 
         static uint32_t sequence_number_ = 0;
-        sequenceNumber_ = sequence_number_++;
+        // 0xFFFF is pid mask. 16 is pid offset.
+        sequenceNumber_ = (static_cast<uint32_t>(getpid()) & 0xFFFF) << 16;
+        // 0xFFFF is seqnum mask.
+        sequenceNumber_ |= (sequence_number_++ & 0xFFFF);
 
         mutex.unlock();
     }
     metaDataCache_.clear();
     bedata_ = new BufferExtraDataImpl;
-    BLOGD("ctor +[%{public}u]", sequenceNumber_);
+    BLOGD("SurfaceBufferImpl ctor, seq: %{public}u", sequenceNumber_);
 }
 
 SurfaceBufferImpl::SurfaceBufferImpl(uint32_t seqNum)
@@ -118,24 +113,22 @@ SurfaceBufferImpl::SurfaceBufferImpl(uint32_t seqNum)
     metaDataCache_.clear();
     sequenceNumber_ = seqNum;
     bedata_ = new BufferExtraDataImpl;
-    BLOGD("ctor =[%{public}u]", sequenceNumber_);
+    BLOGD("SurfaceBufferImpl ctor, seq: %{public}u", sequenceNumber_);
 }
 
 SurfaceBufferImpl::~SurfaceBufferImpl()
 {
-    BLOGD("dtor ~[%{public}u]", sequenceNumber_);
-    FreeBufferHandleLocked();
+    BLOGD("~SurfaceBufferImpl dtor, seq: %{public}u", sequenceNumber_);
+    {
+        std::lock_guard<std::mutex> bufferLock(g_displayBufferMutex);
+        FreeBufferHandleLocked();
+    }
 }
 
-SurfaceBufferImpl *SurfaceBufferImpl::FromBase(const sptr<SurfaceBuffer>& buffer)
+bool SurfaceBufferImpl::MetaDataCachedLocked(const uint32_t key, const std::vector<uint8_t>& value)
 {
-    return static_cast<SurfaceBufferImpl*>(buffer.GetRefPtr());
-}
-
-bool SurfaceBufferImpl::MetaDataCached(const uint32_t key, const std::vector<uint8_t>& value)
-{
-    if (metaDataCache_.find(key) != metaDataCache_.end() &&
-        metaDataCache_[key] == value) {
+    auto iter = metaDataCache_.find(key);
+    if (iter != metaDataCache_.end() && (*iter).second == value) {
         return true;
     }
     return false;
@@ -143,16 +136,14 @@ bool SurfaceBufferImpl::MetaDataCached(const uint32_t key, const std::vector<uin
 
 GSError SurfaceBufferImpl::Alloc(const BufferRequestConfig &config)
 {
-    if (GetDisplayBuffer() == nullptr) {
-        BLOGE("GetDisplayBuffer failed!");
+    std::lock_guard<std::mutex> bufferLock(g_displayBufferMutex);
+    if (GetDisplayBufferLocked() == nullptr) {
         return GSERROR_INTERNAL;
     }
 
-    {
-        std::lock_guard<std::mutex> lock(mutex_);
-        if (handle_ != nullptr) {
-            FreeBufferHandleLocked();
-        }
+    std::lock_guard<std::mutex> lock(mutex_);
+    if (handle_ != nullptr) {
+        FreeBufferHandleLocked();
     }
 
     GSError ret = CheckBufferConfig(config.width, config.height, config.format, config.usage);
@@ -160,55 +151,53 @@ GSError SurfaceBufferImpl::Alloc(const BufferRequestConfig &config)
         return GSERROR_INVALID_ARGUMENTS;
     }
 
-    BufferHandle *handle = nullptr;
     OHOS::HDI::Display::Buffer::V1_0::AllocInfo info = {config.width, config.height, config.usage, config.format};
     static bool debugHebcDisabled =
         std::atoi((system::GetParameter("persist.graphic.debug_hebc.disabled", "0")).c_str()) != 0;
     if (debugHebcDisabled) {
         info.usage |= (BUFFER_USAGE_CPU_READ | BUFFER_USAGE_CPU_WRITE | BUFFER_USAGE_MEM_DMA);
     }
-    auto dret = g_displayBuffer->AllocMem(info, handle);
+    auto dret = g_displayBuffer->AllocMem(info, handle_);
     if (dret == GRAPHIC_DISPLAY_SUCCESS) {
-        std::lock_guard<std::mutex> lock(mutex_);
+        if (handle_ != nullptr) {
+            dret = g_displayBuffer->RegisterBuffer(*handle_);
+            if (dret != GRAPHIC_DISPLAY_SUCCESS && dret != GRAPHIC_DISPLAY_NOT_SUPPORT) {
+                BLOGE("AllocMem RegisterBuffer Failed with %{public}d", dret);
+                return GenerateError(GSERROR_API_FAILED, dret);
+            }
+        }
         surfaceBufferColorGamut_ = static_cast<GraphicColorGamut>(config.colorGamut);
         transform_ = static_cast<GraphicTransformType>(config.transform);
         surfaceBufferWidth_ = config.width;
         surfaceBufferHeight_ = config.height;
         bufferRequestConfig_ = config;
-        handle_ = handle;
-        BLOGD("buffer handle w: %{public}d h: %{public}d t: %{public}d",
-            handle_->width, handle_->height, config.transform);
+        BLOGD("handle w: %{public}d h: %{public}d t: %{public}d, seq: %{public}u",
+            handle_->width, handle_->height, config.transform, sequenceNumber_);
         return GSERROR_OK;
     }
-    BLOGW("Failed with %{public}d", dret);
+    BLOGW("Alloc Failed with %{public}d, seq: %{public}u", dret, sequenceNumber_);
     return GenerateError(GSERROR_API_FAILED, dret);
 }
 GSError SurfaceBufferImpl::Map()
 {
-    if (GetDisplayBuffer() == nullptr) {
-        BLOGE("GetDisplayBuffer failed!");
+    std::lock_guard<std::mutex> bufferLock(g_displayBufferMutex);
+    if (GetDisplayBufferLocked() == nullptr) {
         return GSERROR_INTERNAL;
     }
 
-    BufferHandle *handle = nullptr;
-    {
-        std::lock_guard<std::mutex> lock(mutex_);
-        if (handle_ == nullptr) {
-            BLOGE("handle is nullptr");
-            return GSERROR_INVALID_OPERATING;
-        } else if (handle_->virAddr != nullptr) {
-            BLOGD("handle_->virAddr has been maped");
-            return GSERROR_OK;
-        }
-        handle = handle_;
+    std::lock_guard<std::mutex> lock(mutex_);
+    if (handle_ == nullptr) {
+        return GSERROR_INVALID_OPERATING;
+    } else if (handle_->virAddr != nullptr) {
+        BLOGD("handle_->virAddr has been maped, seq: %{public}u", sequenceNumber_);
+        return GSERROR_OK;
     }
-
-    if (handle->usage & BUFFER_USAGE_PROTECTED) {
-        BLOGD("handle usage is BUFFER_USAGE_PROTECTED, do not Map");
+    if (handle_->usage & BUFFER_USAGE_PROTECTED) {
+        BLOGD("usage is BUFFER_USAGE_PROTECTED, do not Map, seq: %{public}u", sequenceNumber_);
         return GSERROR_OK;
     }
 
-    void *virAddr = g_displayBuffer->Mmap(*handle);
+    void *virAddr = g_displayBuffer->Mmap(*handle_);
     if (virAddr == nullptr || virAddr == MAP_FAILED) {
         return GSERROR_API_FAILED;
     }
@@ -216,101 +205,80 @@ GSError SurfaceBufferImpl::Map()
 }
 GSError SurfaceBufferImpl::Unmap()
 {
-    if (GetDisplayBuffer() == nullptr) {
-        BLOGE("GetDisplayBuffer failed!");
+    std::lock_guard<std::mutex> bufferLock(g_displayBufferMutex);
+    if (GetDisplayBufferLocked() == nullptr) {
         return GSERROR_INTERNAL;
     }
-    BufferHandle *handle = nullptr;
-    {
-        std::lock_guard<std::mutex> lock(mutex_);
-        if (handle_ == nullptr) {
-            BLOGE("handle is nullptr");
-            return GSERROR_INVALID_OPERATING;
-        } else if (handle_->virAddr == nullptr) {
-            BLOGW("handle has been unmaped");
-            return GSERROR_OK;
-        }
-        handle = handle_;
+    std::lock_guard<std::mutex> lock(mutex_);
+    if (handle_ == nullptr) {
+        return GSERROR_INVALID_OPERATING;
+    } else if (handle_->virAddr == nullptr) {
+        BLOGW("handle has been unmaped, seq: %{public}u", sequenceNumber_);
+        return GSERROR_OK;
     }
-
-    auto dret = g_displayBuffer->Unmap(*handle);
+    auto dret = g_displayBuffer->Unmap(*handle_);
     if (dret == GRAPHIC_DISPLAY_SUCCESS) {
         handle_->virAddr = nullptr;
         return GSERROR_OK;
     }
-    BLOGW("Failed with %{public}d", dret);
+    BLOGW("Unmap Failed with %{public}d, seq: %{public}u", dret, sequenceNumber_);
     return GenerateError(GSERROR_API_FAILED, dret);
 }
 GSError SurfaceBufferImpl::FlushCache()
 {
-    if (GetDisplayBuffer() == nullptr) {
-        BLOGE("GetDisplayBuffer failed!");
+    std::lock_guard<std::mutex> bufferLock(g_displayBufferMutex);
+    if (GetDisplayBufferLocked() == nullptr) {
         return SURFACE_ERROR_UNKOWN;
     }
-    BufferHandle *handle = nullptr;
-    {
-        std::lock_guard<std::mutex> lock(mutex_);
-        if (handle_ == nullptr) {
-            BLOGE("handle is nullptr");
-            return GSERROR_INVALID_OPERATING;
-        }
-        handle = handle_;
+    std::lock_guard<std::mutex> lock(mutex_);
+    if (handle_ == nullptr) {
+        return GSERROR_INVALID_OPERATING;
     }
-    auto dret = g_displayBuffer->FlushCache(*handle);
+    auto dret = g_displayBuffer->FlushCache(*handle_);
     if (dret == GRAPHIC_DISPLAY_SUCCESS) {
         return GSERROR_OK;
     }
-    BLOGW("Failed with %{public}d", dret);
+    BLOGW("FlushCache Failed with %{public}d, seq: %{public}u", dret, sequenceNumber_);
     return GenerateError(GSERROR_API_FAILED, dret);
 }
 
 GSError SurfaceBufferImpl::GetImageLayout(void *layout)
 {
-    if (GetDisplayBuffer() == nullptr) {
-        BLOGE("GetDisplayBuffer failed!");
+    std::lock_guard<std::mutex> bufferLock(g_displayBufferMutex);
+    if (GetDisplayBufferLocked() == nullptr) {
         return GSERROR_INTERNAL;
     }
-    BufferHandle *handle = nullptr;
-    {
-        std::lock_guard<std::mutex> lock(mutex_);
-        if (handle_ == nullptr) {
-            BLOGE("handle is nullptr");
-            return GSERROR_INVALID_OPERATING;
-        } else if (planesInfo_.planeCount != 0) {
-            return GSERROR_OK;
-        }
-        handle = handle_;
+    std::lock_guard<std::mutex> lock(mutex_);
+    if (handle_ == nullptr) {
+        return GSERROR_INVALID_OPERATING;
+    } else if (planesInfo_.planeCount != 0) {
+        return GSERROR_OK;
     }
-    auto dret = g_displayBuffer->GetImageLayout(*handle,
+    auto dret = g_displayBuffer->GetImageLayout(*handle_,
         *(static_cast<OHOS::HDI::Display::Buffer::V1_2::ImageLayout*>(layout)));
     if (dret == GRAPHIC_DISPLAY_SUCCESS) {
         return GSERROR_OK;
     }
-    BLOGE("Failed with %{public}d", dret);
+    BLOGW("GetImageLayout Failed with %{public}d, seq: %{public}u", dret, sequenceNumber_);
     return GenerateError(GSERROR_API_FAILED, dret);
 }
 
 GSError SurfaceBufferImpl::InvalidateCache()
 {
-    if (GetDisplayBuffer() == nullptr) {
-        BLOGE("GetDisplayBuffer failed!");
+    std::lock_guard<std::mutex> bufferLock(g_displayBufferMutex);
+    if (GetDisplayBufferLocked() == nullptr) {
         return GSERROR_INTERNAL;
     }
-    BufferHandle *handle = nullptr;
-    {
-        std::lock_guard<std::mutex> lock(mutex_);
-        if (handle_ == nullptr) {
-            BLOGE("handle is nullptr");
-            return GSERROR_INVALID_OPERATING;
-        }
-        handle = handle_;
+    std::lock_guard<std::mutex> lock(mutex_);
+    if (handle_ == nullptr) {
+        return GSERROR_INVALID_OPERATING;
     }
 
-    auto dret = g_displayBuffer->InvalidateCache(*handle);
+    auto dret = g_displayBuffer->InvalidateCache(*handle_);
     if (dret == GRAPHIC_DISPLAY_SUCCESS) {
         return GSERROR_OK;
     }
-    BLOGW("Failed with %{public}d", dret);
+    BLOGW("InvalidateCache Failed with %{public}d, seq: %{public}u", dret, sequenceNumber_);
     return GenerateError(GSERROR_API_FAILED, dret);
 }
 
@@ -321,11 +289,14 @@ void SurfaceBufferImpl::FreeBufferHandleLocked()
             g_displayBuffer->Unmap(*handle_);
             handle_->virAddr = nullptr;
         }
-        FreeBufferHandle(handle_);
+        if (g_displayBuffer != nullptr) {
+            g_displayBuffer->FreeMem(*handle_);
+        }
+        handle_ = nullptr;
     }
-    handle_ = nullptr;
 }
 
+// return BufferHandle* is dangerous, need to refactor
 BufferHandle *SurfaceBufferImpl::GetBufferHandle() const
 {
     std::lock_guard<std::mutex> lock(mutex_);
@@ -340,7 +311,7 @@ void SurfaceBufferImpl::SetSurfaceBufferColorGamut(const GraphicColorGamut& colo
     }
 }
 
-const GraphicColorGamut& SurfaceBufferImpl::GetSurfaceBufferColorGamut() const
+GraphicColorGamut SurfaceBufferImpl::GetSurfaceBufferColorGamut() const
 {
     std::lock_guard<std::mutex> lock(mutex_);
     return surfaceBufferColorGamut_;
@@ -354,7 +325,7 @@ void SurfaceBufferImpl::SetSurfaceBufferTransform(const GraphicTransformType& tr
     }
 }
 
-const GraphicTransformType& SurfaceBufferImpl::GetSurfaceBufferTransform() const
+GraphicTransformType SurfaceBufferImpl::GetSurfaceBufferTransform() const
 {
     std::lock_guard<std::mutex> lock(mutex_);
     return transform_;
@@ -388,7 +359,6 @@ int32_t SurfaceBufferImpl::GetWidth() const
 {
     std::lock_guard<std::mutex> lock(mutex_);
     if (handle_ == nullptr) {
-        BLOGE("handle is nullptr");
         return -1;
     }
     return handle_->width;
@@ -398,7 +368,6 @@ int32_t SurfaceBufferImpl::GetHeight() const
 {
     std::lock_guard<std::mutex> lock(mutex_);
     if (handle_ == nullptr) {
-        BLOGE("handle is nullptr");
         return -1;
     }
     return handle_->height;
@@ -408,7 +377,6 @@ int32_t SurfaceBufferImpl::GetStride() const
 {
     std::lock_guard<std::mutex> lock(mutex_);
     if (handle_ == nullptr) {
-        BLOGE("handle is nullptr");
         return -1;
     }
     return handle_->stride;
@@ -418,7 +386,6 @@ int32_t SurfaceBufferImpl::GetFormat() const
 {
     std::lock_guard<std::mutex> lock(mutex_);
     if (handle_ == nullptr) {
-        BLOGE("handle is nullptr");
         return -1;
     }
     return handle_->format;
@@ -428,7 +395,6 @@ uint64_t SurfaceBufferImpl::GetUsage() const
 {
     std::lock_guard<std::mutex> lock(mutex_);
     if (handle_ == nullptr) {
-        BLOGE("handle is nullptr");
         return -1;
     }
     return handle_->usage;
@@ -438,7 +404,6 @@ uint64_t SurfaceBufferImpl::GetPhyAddr() const
 {
     std::lock_guard<std::mutex> lock(mutex_);
     if (handle_ == nullptr) {
-        BLOGE("handle is nullptr");
         return 0;
     }
     return handle_->phyAddr;
@@ -448,7 +413,10 @@ void* SurfaceBufferImpl::GetVirAddr()
 {
     GSError ret = this->Map();
     if (ret != GSERROR_OK) {
-        BLOGW("Map failed");
+        return nullptr;
+    }
+    std::lock_guard<std::mutex> lock(mutex_);
+    if (handle_ == nullptr) {
         return nullptr;
     }
     return handle_->virAddr;
@@ -458,7 +426,6 @@ int32_t SurfaceBufferImpl::GetFileDescriptor() const
 {
     std::lock_guard<std::mutex> lock(mutex_);
     if (handle_ == nullptr) {
-        BLOGE("handle is nullptr");
         return -1;
     }
     return handle_->fd;
@@ -468,7 +435,6 @@ uint32_t SurfaceBufferImpl::GetSize() const
 {
     std::lock_guard<std::mutex> lock(mutex_);
     if (handle_ == nullptr) {
-        BLOGW("handle is nullptr");
         return 0;
     }
     return handle_->size;
@@ -479,7 +445,7 @@ GSError SurfaceBufferImpl::GetPlanesInfo(void **planesInfo)
     OHOS::HDI::Display::Buffer::V1_2::ImageLayout layout;
     GSError ret = GetImageLayout(&layout);
     if (ret != GSERROR_OK) {
-        BLOGW("GetImageLayout failed, ret:%d", ret);
+        BLOGW("GetImageLayout failed, ret:%d, seq: %{public}u", ret, sequenceNumber_);
         return ret;
     }
 
@@ -513,21 +479,32 @@ sptr<BufferExtraData> SurfaceBufferImpl::GetExtraData() const
 
 void SurfaceBufferImpl::SetBufferHandle(BufferHandle *handle)
 {
+    std::lock_guard<std::mutex> bufferLock(g_displayBufferMutex);
     std::lock_guard<std::mutex> lock(mutex_);
     if (handle_ != nullptr) {
         FreeBufferHandleLocked();
     }
     handle_ = handle;
+    if (GetDisplayBufferLocked() == nullptr) {
+        BLOGE("GetDisplayBufferLocked failed");
+        return;
+    }
+    auto dret = g_displayBuffer->RegisterBuffer(*handle_);
+    if (dret != GRAPHIC_DISPLAY_SUCCESS && dret != GRAPHIC_DISPLAY_NOT_SUPPORT) {
+        BLOGE("SetBufferHandle RegisterBuffer Failed with %{public}d", dret);
+        return;
+    }
 }
 
 GSError SurfaceBufferImpl::WriteBufferRequestConfig(MessageParcel &parcel)
 {
+    std::lock_guard<std::mutex> lock(mutex_);
     if (!parcel.WriteInt32(bufferRequestConfig_.width) || !parcel.WriteInt32(bufferRequestConfig_.height) ||
         !parcel.WriteInt32(bufferRequestConfig_.strideAlignment) || !parcel.WriteInt32(bufferRequestConfig_.format) ||
         !parcel.WriteUint64(bufferRequestConfig_.usage) || !parcel.WriteInt32(bufferRequestConfig_.timeout) ||
         !parcel.WriteUint32(static_cast<uint32_t>(bufferRequestConfig_.colorGamut)) ||
         !parcel.WriteUint32(static_cast<uint32_t>(bufferRequestConfig_.transform))) {
-        BLOGE("%{public}s a lot failed", __func__);
+        BLOGE("parcel write fail, seq: %{public}u.", sequenceNumber_);
         return SURFACE_ERROR_UNKOWN;
     }
     return GSERROR_OK;
@@ -535,19 +512,12 @@ GSError SurfaceBufferImpl::WriteBufferRequestConfig(MessageParcel &parcel)
 
 GSError SurfaceBufferImpl::WriteToMessageParcel(MessageParcel &parcel)
 {
-    BufferHandle *handle = nullptr;
-    {
-        std::lock_guard<std::mutex> lock(mutex_);
-        if (handle_ == nullptr) {
-            BLOGE("Failure, Reason: handle_ is nullptr");
-            return GSERROR_NOT_INIT;
-        }
-        handle = handle_;
+    std::lock_guard<std::mutex> lock(mutex_);
+    if (handle_ == nullptr) {
+        return GSERROR_NOT_INIT;
     }
-
-    bool ret = WriteBufferHandle(parcel, *handle);
+    bool ret = WriteBufferHandle(parcel, *handle_);
     if (ret == false) {
-        BLOGE("Failure, Reason: WriteBufferHandle return false");
         return GSERROR_API_FAILED;
     }
 
@@ -556,13 +526,14 @@ GSError SurfaceBufferImpl::WriteToMessageParcel(MessageParcel &parcel)
 
 GSError SurfaceBufferImpl::ReadBufferRequestConfig(MessageParcel &parcel)
 {
+    std::lock_guard<std::mutex> lock(mutex_);
     uint32_t colorGamut = 0;
     uint32_t transform = 0;
     if (!parcel.ReadInt32(bufferRequestConfig_.width) || !parcel.ReadInt32(bufferRequestConfig_.height) ||
         !parcel.ReadInt32(bufferRequestConfig_.strideAlignment) || !parcel.ReadInt32(bufferRequestConfig_.format) ||
         !parcel.ReadUint64(bufferRequestConfig_.usage) || !parcel.ReadInt32(bufferRequestConfig_.timeout) ||
         !parcel.ReadUint32(colorGamut) || !parcel.ReadUint32(transform)) {
-        BLOGE("%{public}s a lot failed", __func__);
+        BLOGE("parcel read fail, seq: %{public}u.", sequenceNumber_);
         return GSERROR_API_FAILED;
     }
     bufferRequestConfig_.colorGamut = static_cast<GraphicColorGamut>(colorGamut);
@@ -572,8 +543,10 @@ GSError SurfaceBufferImpl::ReadBufferRequestConfig(MessageParcel &parcel)
 
 GSError SurfaceBufferImpl::ReadFromMessageParcel(MessageParcel &parcel)
 {
+    std::lock_guard<std::mutex> bufferLock(g_displayBufferMutex);
     std::lock_guard<std::mutex> lock(mutex_);
     FreeBufferHandleLocked();
+    g_displayBufferMutex.unlock();
     handle_ = ReadBufferHandle(parcel);
     if (handle_ == nullptr) {
         return GSERROR_API_FAILED;
@@ -581,6 +554,7 @@ GSError SurfaceBufferImpl::ReadFromMessageParcel(MessageParcel &parcel)
     return GSERROR_OK;
 }
 
+// return OH_NativeBuffer* is dangerous, need to refactor
 OH_NativeBuffer* SurfaceBufferImpl::SurfaceBufferToNativeBuffer()
 {
     return reinterpret_cast<OH_NativeBuffer *>(this);
@@ -605,12 +579,12 @@ GSError SurfaceBufferImpl::CheckBufferConfig(int32_t width, int32_t height,
                                              int32_t format, uint64_t usage)
 {
     if (width <= 0 || height <= 0) {
-        BLOGE("width or height is greater than 0, now is w %{public}d h %{public}d", width, height);
+        BLOGE("width %{public}d height %{public}d", width, height);
         return GSERROR_INVALID_ARGUMENTS;
     }
 
     if (format < 0 || format > GRAPHIC_PIXEL_FMT_BUTT) {
-        BLOGE("format [0, %{public}d], now is %{public}d", GRAPHIC_PIXEL_FMT_BUTT, format);
+        BLOGE("format is %{public}d", format);
         return GSERROR_INVALID_ARGUMENTS;
     }
 
@@ -619,8 +593,7 @@ GSError SurfaceBufferImpl::CheckBufferConfig(int32_t width, int32_t height,
 
 BufferWrapper SurfaceBufferImpl::GetBufferWrapper()
 {
-    BufferWrapper wrapper;
-    return wrapper;
+    return {};
 }
 
 void SurfaceBufferImpl::SetBufferWrapper(BufferWrapper wrapper) {}
@@ -630,18 +603,17 @@ GSError SurfaceBufferImpl::SetMetadata(uint32_t key, const std::vector<uint8_t>&
     if (key == 0 || key >= HDI::Display::Graphic::Common::V1_1::ATTRKEY_END) {
         return GSERROR_INVALID_ARGUMENTS;
     }
-    if (GetDisplayBuffer() == nullptr) {
-        BLOGE("GetDisplayBuffer failed!");
+    std::lock_guard<std::mutex> bufferLock(g_displayBufferMutex);
+    if (GetDisplayBufferLocked() == nullptr) {
         return GSERROR_INTERNAL;
     }
 
     std::lock_guard<std::mutex> lock(mutex_);
     if (handle_ == nullptr) {
-        BLOGE("Failure, Reason: handle_ is nullptr");
         return GSERROR_NOT_INIT;
     }
 
-    if (MetaDataCached(key, value)) {
+    if (MetaDataCachedLocked(key, value)) {
         return GSERROR_OK;
     }
 
@@ -659,14 +631,13 @@ GSError SurfaceBufferImpl::GetMetadata(uint32_t key, std::vector<uint8_t>& value
     if (key == 0 || key >= HDI::Display::Graphic::Common::V1_1::ATTRKEY_END) {
         return GSERROR_INVALID_ARGUMENTS;
     }
-    if (GetDisplayBuffer() == nullptr) {
-        BLOGE("GetDisplayBuffer failed!");
+    std::lock_guard<std::mutex> bufferLock(g_displayBufferMutex);
+    if (GetDisplayBufferLocked() == nullptr) {
         return GSERROR_INTERNAL;
     }
 
     std::lock_guard<std::mutex> lock(mutex_);
     if (handle_ == nullptr) {
-        BLOGE("Failure, Reason: handle_ is nullptr");
         return GSERROR_NOT_INIT;
     }
     auto dret = g_displayBuffer->GetMetadata(*handle_, key, value);
@@ -678,15 +649,14 @@ GSError SurfaceBufferImpl::GetMetadata(uint32_t key, std::vector<uint8_t>& value
 
 GSError SurfaceBufferImpl::ListMetadataKeys(std::vector<uint32_t>& keys)
 {
-    if (GetDisplayBuffer() == nullptr) {
-        BLOGE("GetDisplayBuffer failed!");
+    std::lock_guard<std::mutex> bufferLock(g_displayBufferMutex);
+    if (GetDisplayBufferLocked() == nullptr) {
         return GSERROR_INTERNAL;
     }
 
     keys.clear();
     std::lock_guard<std::mutex> lock(mutex_);
     if (handle_ == nullptr) {
-        BLOGE("Failure, Reason: handle_ is nullptr");
         return GSERROR_NOT_INIT;
     }
     auto dret = g_displayBuffer->ListMetadataKeys(*handle_, keys);
@@ -701,14 +671,13 @@ GSError SurfaceBufferImpl::EraseMetadataKey(uint32_t key)
     if (key == 0 || key >= HDI::Display::Graphic::Common::V1_1::ATTRKEY_END) {
         return GSERROR_INVALID_ARGUMENTS;
     }
-    if (GetDisplayBuffer() == nullptr) {
-        BLOGE("GetDisplayBuffer failed!");
+    std::lock_guard<std::mutex> bufferLock(g_displayBufferMutex);
+    if (GetDisplayBufferLocked() == nullptr) {
         return GSERROR_INTERNAL;
     }
 
     std::lock_guard<std::mutex> lock(mutex_);
     if (handle_ == nullptr) {
-        BLOGE("Failure, Reason: handle_ is nullptr");
         return GSERROR_NOT_INIT;
     }
     auto dret = g_displayBuffer->EraseMetadataKey(*handle_, key);
@@ -719,10 +688,10 @@ GSError SurfaceBufferImpl::EraseMetadataKey(uint32_t key)
     return GenerateError(GSERROR_API_FAILED, dret);
 }
 
-const BufferRequestConfig* SurfaceBufferImpl::GetBufferRequestConfig() const
+BufferRequestConfig SurfaceBufferImpl::GetBufferRequestConfig() const
 {
     std::lock_guard<std::mutex> lock(mutex_);
-    return &bufferRequestConfig_;
+    return bufferRequestConfig_;
 }
 
 void SurfaceBufferImpl::SetBufferRequestConfig(const BufferRequestConfig &config)

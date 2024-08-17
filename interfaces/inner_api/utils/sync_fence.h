@@ -42,25 +42,6 @@ struct SyncPointInfo {
     FenceStatus status;
 };
 
-class SyncTimeline : public RefBase {
-public:
-    SyncTimeline() noexcept;
-    ~SyncTimeline() noexcept;
-
-    SyncTimeline(const SyncTimeline& rhs) = delete;
-    SyncTimeline& operator=(const SyncTimeline& rhs) = delete;
-    SyncTimeline(SyncTimeline&& rhs) = delete;
-    SyncTimeline& operator=(SyncTimeline&& rhs) = delete;
-
-    bool IsValid();
-    int32_t IncreaseSyncPoint(uint32_t step = 1);
-    int32_t GenerateFence(std::string name, uint32_t point);
-
-private:
-    int32_t timeLineFd_ = -1;
-    bool isValid_ = false;
-};
-
 class SyncFence : public RefBase {
 public:
     explicit SyncFence(int32_t fenceFd);
@@ -93,7 +74,7 @@ private:
     std::vector<SyncPointInfo> GetFenceInfo();
 
     UniqueFd fenceFd_;
-    static int SyncMerge(const char *name, int fd1, int fd2);
+    static int32_t SyncMerge(const char *name, int32_t fd1, int32_t fd2, int32_t &newFenceFd);
 };
 
 }

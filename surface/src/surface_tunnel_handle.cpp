@@ -21,19 +21,19 @@ namespace OHOS {
 GraphicExtDataHandle *AllocExtDataHandle(uint32_t reserveInts)
 {
     if ((size_t)reserveInts > (SIZE_MAX - sizeof(GraphicExtDataHandle)) / sizeof(int32_t)) {
-        BLOGE("AllocExtDataHandle failed, reserveInts: %u is too large", reserveInts);
+        BLOGE("reserveInts: %u is too large", reserveInts);
         return nullptr;
     }
     size_t handleSize = sizeof(GraphicExtDataHandle) + (sizeof(int32_t) * reserveInts);
     GraphicExtDataHandle *handle = static_cast<GraphicExtDataHandle *>(malloc(handleSize));
     if (handle == nullptr) {
-        BLOGE("AllocExtDataHandle malloc %zu failed", handleSize);
+        BLOGE("malloc %zu failed", handleSize);
         return nullptr;
     }
     auto ret = memset_s(handle, handleSize, 0, handleSize);
     if (ret != EOK) {
         free(handle);
-        BLOGE("AllocExtDataHandle memset_s failed");
+        BLOGE("memset_s failed, ret: %{public}d", ret);
         return nullptr;
     }
     handle->fd = -1;
@@ -48,7 +48,7 @@ void FreeExtDataHandle(GraphicExtDataHandle *handle)
 {
     if (handle == nullptr) {
         BLOGW("FreeExtDataHandle with nullptr handle");
-        return ;
+        return;
     }
     if (handle->fd >= 0) {
         close(handle->fd);
@@ -59,30 +59,27 @@ void FreeExtDataHandle(GraphicExtDataHandle *handle)
 
 SurfaceTunnelHandle::SurfaceTunnelHandle()
 {
-    BLOGD("ctor");
+    BLOGD("SurfaceTunnelHandle ctor");
 }
 
 SurfaceTunnelHandle::~SurfaceTunnelHandle()
 {
     std::lock_guard<std::mutex> lock(mutex_);
-    BLOGD("dtor tunnelHandle_");
+    BLOGD("~SurfaceTunnelHandle dtor tunnelHandle_");
     FreeExtDataHandle(tunnelHandle_);
 }
 
 GSError SurfaceTunnelHandle::SetHandle(const GraphicExtDataHandle *handle)
 {
-    std::lock_guard<std::mutex> lock(mutex_);
-    if (tunnelHandle_ != nullptr) {
-        FreeExtDataHandle(tunnelHandle_);
-        tunnelHandle_ = nullptr;
-    }
     if (handle == nullptr) {  // handle is nullptr, which is valid and tunnelHandle_ is nullptr now
         BLOGW("SetHandle with nullptr");
         return GSERROR_OK;
     }
+    std::lock_guard<std::mutex> lock(mutex_);
+    FreeExtDataHandle(tunnelHandle_);
     tunnelHandle_ = AllocExtDataHandle(handle->reserveInts);
     if (tunnelHandle_ == nullptr) {
-        BLOGE("SetHandle failed because of AllocExtDataHandle failed");
+        BLOGE("AllocExtDataHandle failed");
         return GSERROR_INVALID_OPERATING;
     }
     tunnelHandle_->fd = handle->fd;
@@ -110,6 +107,9 @@ bool SurfaceTunnelHandle::Different(const sptr<SurfaceTunnelHandle> &handle)
 
     bool diffHandle = tunnelHandle_->fd != handle->GetHandle()->fd ||
                       tunnelHandle_->reserveInts != handle->GetHandle()->reserveInts;
+    if (diffHandle) {
+        return diffHandle;
+    }
     for (uint32_t index = 0; index < handle->GetHandle()->reserveInts; index++) {
         diffHandle = diffHandle || tunnelHandle_->reserve[index] != handle->GetHandle()->reserve[index];
     }

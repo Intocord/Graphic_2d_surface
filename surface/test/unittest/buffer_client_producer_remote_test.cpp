@@ -57,12 +57,13 @@ public:
     };
     static inline sptr<IRemoteObject> robj = nullptr;
     static inline sptr<IBufferProducer> bp = nullptr;
-    static inline std::vector<int32_t> deletingBuffers;
+    static inline std::vector<uint32_t> deletingBuffers;
     static inline pid_t pid = 0;
     static inline int pipeFd[2] = {};
     static inline int pipe1Fd[2] = {};
     static inline int32_t systemAbilityID = 345135;
     static inline sptr<BufferExtraData> bedata = new BufferExtraDataImpl;
+    static inline uint32_t firstSeqnum = 0;
 };
 
 static void InitNativeTokenInfo()
@@ -106,7 +107,6 @@ void BufferClientProducerRemoteTest::SetUpTestCase()
         ASSERT_NE(bq, nullptr);
         sptr<BufferQueueProducer> bqp = new BufferQueueProducer(bq);
         ASSERT_NE(bqp, nullptr);
-        bq->Init();
         sptr<IBufferConsumerListener> listener = new BufferConsumerListener();
         bq->RegisterConsumerListener(listener);
         auto sam = SystemAbilityManagerClient::GetInstance().GetSystemAbilityManager();
@@ -195,6 +195,7 @@ HWTEST_F(BufferClientProducerRemoteTest, ReqCan001, Function | MediumTest | Leve
     GSError ret = bp->RequestBuffer(requestConfig, bedata, retval);
     ASSERT_EQ(ret, OHOS::GSERROR_OK);
     ASSERT_NE(retval.buffer, nullptr);
+    firstSeqnum = retval.buffer->GetSeqNum();
 
     ret = bp->CancelBuffer(retval.sequence, bedata);
     ASSERT_EQ(ret, OHOS::GSERROR_OK);
@@ -396,6 +397,11 @@ HWTEST_F(BufferClientProducerRemoteTest, GetUniqueId001, Function | MediumTest |
 {
     uint64_t bpid = bp->GetUniqueId();
     ASSERT_NE(bpid, 0);
+    string name;
+    GSError ret = bp->GetNameAndUniqueId(name, bpid);
+    ASSERT_EQ(ret, OHOS::GSERROR_OK);
+    ASSERT_NE(bpid, 0);
+    ASSERT_NE(bpid, 0);
 }
 
 /*
@@ -423,6 +429,9 @@ HWTEST_F(BufferClientProducerRemoteTest, SetTransform001, Function | MediumTest 
     GraphicTransformType transform = GraphicTransformType::GRAPHIC_ROTATE_90;
     GSError ret = bp->SetTransform(transform);
     ASSERT_EQ(ret, OHOS::GSERROR_OK);
+    GraphicTransformType transform2 = GraphicTransformType::GRAPHIC_ROTATE_NONE;
+    ASSERT_EQ(bp->GetTransform(transform2), OHOS::GSERROR_OK);
+    ASSERT_EQ(transform, transform2);
 }
 
 /*
@@ -507,9 +516,8 @@ HWTEST_F(BufferClientProducerRemoteTest, SetScalingMode002, Function | MediumTes
 */
 HWTEST_F(BufferClientProducerRemoteTest, SetMetaData001, Function | MediumTest | Level2)
 {
-    uint32_t sequence = 0;
     std::vector<GraphicHDRMetaData> metaData;
-    GSError ret = bp->SetMetaData(sequence, metaData);
+    GSError ret = bp->SetMetaData(firstSeqnum, metaData);
     ASSERT_EQ(ret, OHOS::GSERROR_INVALID_ARGUMENTS);
 }
 
@@ -525,8 +533,7 @@ HWTEST_F(BufferClientProducerRemoteTest, SetMetaDataSet001, Function | MediumTes
     GraphicHDRMetadataKey key = GraphicHDRMetadataKey::GRAPHIC_MATAKEY_HDR10_PLUS;
     std::vector<uint8_t> metaData;
 
-    uint32_t sequence = 0;
-    GSError ret = bp->SetMetaDataSet(sequence, key, metaData);
+    GSError ret = bp->SetMetaDataSet(firstSeqnum, key, metaData);
     ASSERT_EQ(ret, OHOS::GSERROR_INVALID_ARGUMENTS);
 }
 
@@ -601,5 +608,120 @@ HWTEST_F(BufferClientProducerRemoteTest, SurfaceAppFrameworkType001, Function | 
     ASSERT_EQ(ret, OHOS::GSERROR_OK);
     bp->GetSurfaceAppFrameworkType(appFrameworkType);
     ASSERT_EQ(appFrameworkType, "test");
+}
+/*
+* Function: RequestBuffersAndFlushBuffers
+* Type: Function
+* Rank: Important(1)
+* EnvConditions: N/A
+* CaseDescription: 1. call RequestBuffers and FlushBuffers
+* @tc.require: issueI5GMZN issueI5IWHW
+ */
+HWTEST_F(BufferClientProducerRemoteTest, RequestBuffersAndFlushBuffers, Function | MediumTest | Level2)
+{
+    constexpr uint32_t size = 12;
+    bp->SetQueueSize(size);
+    std::vector<IBufferProducer::RequestBufferReturnValue> retvalues;
+    std::vector<sptr<BufferExtraData>> bedatas;
+    std::vector<BufferFlushConfigWithDamages> flushConfigs;
+    retvalues.resize(size);
+    GSError ret = bp->RequestBuffers(requestConfig, bedatas, retvalues);
+    EXPECT_EQ(ret, OHOS::SURFACE_ERROR_UNKOWN);
+    for (uint32_t i = 0; i < size * 10; ++i) {
+        sptr<BufferExtraData> data = new BufferExtraDataImpl;
+        bedatas.emplace_back(data);
+        flushConfigs.emplace_back(flushConfig);
+    }
+    ret = bp->RequestBuffers(requestConfig, bedatas, retvalues);
+    EXPECT_EQ(ret, OHOS::SURFACE_ERROR_UNKOWN);
+    bedatas.resize(size);
+    ret = bp->RequestBuffers(requestConfig, bedatas, retvalues);
+    EXPECT_EQ(ret, OHOS::GSERROR_OK);
+    for (const auto &retval : retvalues) {
+        EXPECT_NE(retval.buffer, nullptr);
+    }
+    std::cout << "request buffers ok\n";
+    std::vector<sptr<SyncFence>> acquireFences;
+    std::vector<uint32_t> sequences;
+    ret = bp->FlushBuffers(sequences, bedatas, acquireFences, flushConfigs);
+    EXPECT_EQ(ret, OHOS::SURFACE_ERROR_UNKOWN);
+    for (const auto &i : retvalues) {
+        sequences.emplace_back(i.sequence);
+    }
+    for (uint32_t i = 0; i < size * 10; ++i) {
+        acquireFences.emplace_back(new SyncFence(-1));
+        sequences.emplace_back(i);
+    }
+    ret = bp->FlushBuffers(sequences, bedatas, acquireFences, flushConfigs);
+    EXPECT_EQ(ret, OHOS::SURFACE_ERROR_UNKOWN);
+    sequences.resize(retvalues.size());
+    acquireFences.resize(retvalues.size());
+    ret = bp->FlushBuffers(sequences, bedatas, acquireFences, flushConfigs);
+    EXPECT_EQ(ret, OHOS::GSERROR_OK);
+}
+
+/*
+* Function: SetBufferhold
+* Type: Function
+* Rank: Important(1)
+* EnvConditions: N/A
+* CaseDescription: 1. call SetBufferhold and check ret
+* @tc.require: issueI5GMZN issueI5IWHW
+ */
+HWTEST_F(BufferClientProducerRemoteTest, SetBufferhold001, Function | MediumTest | Level2)
+{
+    EXPECT_EQ(bp->SetBufferHold(true), GSERROR_OK);
+    EXPECT_EQ(bp->SetBufferHold(false), GSERROR_OK);
+}
+
+/*
+* Function: SetWhitePointBrightness
+* Type: Function
+* Rank: Important(1)
+* EnvConditions: N/A
+* CaseDescription: 1. call SetWhitePointBrightness and check ret
+* @tc.require: issueI5GMZN issueI5IWHW
+ */
+HWTEST_F(BufferClientProducerRemoteTest, SetWhitePointBrightness001, Function | MediumTest | Level2)
+{
+    EXPECT_EQ(bp->SetHdrWhitePointBrightness(1), GSERROR_OK);
+    EXPECT_EQ(bp->SetSdrWhitePointBrightness(1), GSERROR_OK);
+}
+
+/*
+* Function: AcquireAndReleaseLastFlushedBuffer
+* Type: Function
+* Rank: Important(1)
+* EnvConditions: N/A
+* CaseDescription: 1. call AcquireLastFlushedBuffer and check the ret
+*                  2. call ReleaseLastFlushedBuffer and check the ret
+ */
+HWTEST_F(BufferClientProducerRemoteTest, AcquireAndReleaseLastFlushedBuffer001, Function | MediumTest | Level2)
+{
+    sptr<SurfaceBuffer> buffer;
+    sptr<SyncFence> fence;
+    float matrix[16];
+    GSError ret = bp->AcquireLastFlushedBuffer(buffer, fence, matrix, 16, false);
+    EXPECT_EQ(ret, OHOS::GSERROR_OK);
+    EXPECT_NE(buffer, nullptr);
+    ret = bp->ReleaseLastFlushedBuffer(buffer->GetSeqNum());
+    EXPECT_EQ(ret, OHOS::GSERROR_OK);
+}
+
+/*
+* Function: AttachAndDetachBuffer
+* Type: Function
+* Rank: Important(1)
+* EnvConditions: N/A
+* CaseDescription: 1. call AttachBufferFromQueue and check the ret
+*                  2. call DetachBufferFromQueue and check the ret
+ */
+HWTEST_F(BufferClientProducerRemoteTest, AcquireLastFlushedBuffer001, Function | MediumTest | Level2)
+{
+    sptr<SurfaceBuffer> buffer = SurfaceBuffer::Create();
+    GSError ret = bp->AttachBufferToQueue(buffer);
+    ASSERT_EQ(ret, OHOS::SURFACE_ERROR_UNKOWN);
+    ret = bp->DetachBufferFromQueue(buffer);
+    ASSERT_EQ(ret, OHOS::SURFACE_ERROR_UNKOWN);
 }
 }

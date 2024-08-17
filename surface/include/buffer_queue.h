@@ -64,7 +64,6 @@ class BufferQueue : public RefBase {
 public:
     BufferQueue(const std::string &name, bool isShared = false);
     virtual ~BufferQueue();
-    GSError Init();
 
     GSError GetProducerInitInfo(ProducerInitInfo &info);
 
@@ -83,7 +82,7 @@ public:
                           sptr<SyncFence> fence, const BufferFlushConfigWithDamages &config);
 
     GSError GetLastFlushedBuffer(sptr<SurfaceBuffer>& buffer, sptr<SyncFence>& fence,
-        float matrix[16], bool isUseNewMatrix);
+        float matrix[16], uint32_t matrixSize, bool isUseNewMatrix, bool needRecordSequence = false);
 
     GSError AcquireBuffer(sptr<SurfaceBuffer>& buffer, sptr<SyncFence>& fence,
                           int64_t &timestamp, std::vector<Rect> &damages);
@@ -178,6 +177,12 @@ public:
     float GetHdrWhitePointBrightness() const;
     float GetSdrWhitePointBrightness() const;
 
+    GSError IsSurfaceBufferInCache(uint32_t seqNum, bool &isInCache);
+
+    GSError AcquireLastFlushedBuffer(sptr<SurfaceBuffer> &buffer, sptr<SyncFence> &fence,
+        float matrix[16], uint32_t matrixSize, bool isUseNewMatrix);
+    GSError ReleaseLastFlushedBuffer(uint32_t sequence);
+
 private:
     GSError AllocBuffer(sptr<SurfaceBuffer>& buffer, const BufferRequestConfig &config);
     void DeleteBufferInCache(uint32_t sequence);
@@ -203,10 +208,14 @@ private:
     void SetSurfaceBufferHebcMetaLocked(sptr<SurfaceBuffer> buffer);
     GSError RequestBufferCheckStatus();
     GSError DelegatorQueueBuffer(uint32_t sequence, sptr<SyncFence> fence);
+    bool WaitForCondition();
+    void RequestBufferDebugInfo();
+    bool GetStatusLocked() const;
+    void CallConsumerListener();
 
-    int32_t defaultWidth = 0;
-    int32_t defaultHeight = 0;
-    uint64_t defaultUsage = 0;
+    int32_t defaultWidth_ = 0;
+    int32_t defaultHeight_ = 0;
+    uint64_t defaultUsage_ = 0;
     uint32_t queueSize_ = SURFACE_DEFAULT_QUEUE_SIZE;
     ScalingMode scalingMode_ = ScalingMode::SCALING_MODE_SCALE_TO_WINDOW;
     GraphicTransformType transform_ = GraphicTransformType::GRAPHIC_ROTATE_NONE;
@@ -241,11 +250,12 @@ private:
     bool isCpuAccessable_ = false;
     GraphicTransformType transformHint_ = GraphicTransformType::GRAPHIC_ROTATE_NONE;
     bool isBufferHold_ = false;
+    bool isBatch_ = false;
     OHSurfaceSource sourceType_ = OHSurfaceSource::OH_SURFACE_SOURCE_DEFAULT;
     std::string appFrameworkType_ = "";
     float hdrWhitePointBrightness_ = 0.0;
     float sdrWhitePointBrightness_ = 0.0;
-    bool isBatch_ = false;
+    uint32_t acquireLastFlushedBufSequence_;
 };
 }; // namespace OHOS
 

@@ -67,6 +67,9 @@ static std::unordered_map<OH_NativeBuffer_MetadataType, CM_HDR_Metadata_Type> NA
 
 static OH_NativeBuffer* OH_NativeBufferFromSurfaceBuffer(SurfaceBuffer* buffer)
 {
+    if (buffer == nullptr) {
+        return nullptr;
+    }
     return buffer->SurfaceBufferToNativeBuffer();
 }
 
@@ -83,7 +86,6 @@ static const SurfaceBuffer* OH_NativeBufferToSurfaceBuffer(const OH_NativeBuffer
 OH_NativeBuffer* OH_NativeBuffer_Alloc(const OH_NativeBuffer_Config* config)
 {
     if (config == nullptr) {
-        BLOGE("parameter error, please check input parameter");
         return nullptr;
     }
     BufferRequestConfig bfConfig = {};
@@ -98,14 +100,16 @@ OH_NativeBuffer* OH_NativeBuffer_Alloc(const OH_NativeBuffer_Config* config)
     sptr<SurfaceBuffer> bufferImpl = new SurfaceBufferImpl();
     GSError ret = bufferImpl->Alloc(bfConfig);
     if (ret != OHOS::SURFACE_ERROR_OK) {
-        BLOGE("Surface Buffer Alloc failed, %{public}s", GSErrorStr(ret).c_str());
+        BLOGE("Alloc failed ret: %{public}d, config info: width[%{public}d, height[%{public}d,"
+            "format[%{public}d], usage[%{public}d]", ret, config->width, config->height,
+            config->format, config->usage);
         return nullptr;
     }
 
     OH_NativeBuffer* buffer = OH_NativeBufferFromSurfaceBuffer(bufferImpl);
     int32_t err = OH_NativeBuffer_Reference(buffer);
     if (err != OHOS::SURFACE_ERROR_OK) {
-        BLOGE("NativeBufferReference failed");
+        BLOGE("NativeBufferReference failed, err: %{public}d.", err);
         return nullptr;
     }
     return buffer;
@@ -114,7 +118,6 @@ OH_NativeBuffer* OH_NativeBuffer_Alloc(const OH_NativeBuffer_Config* config)
 int32_t OH_NativeBuffer_Reference(OH_NativeBuffer *buffer)
 {
     if (buffer == nullptr) {
-        BLOGE("parameter error, please check input parameter");
         return OHOS::GSERROR_INVALID_ARGUMENTS;
     }
     OHOS::RefBase *ref = reinterpret_cast<OHOS::RefBase *>(buffer);
@@ -125,7 +128,6 @@ int32_t OH_NativeBuffer_Reference(OH_NativeBuffer *buffer)
 int32_t OH_NativeBuffer_Unreference(OH_NativeBuffer *buffer)
 {
     if (buffer == nullptr) {
-        BLOGE("parameter error, please check input parameter");
         return OHOS::GSERROR_INVALID_ARGUMENTS;
     }
     OHOS::RefBase *ref = reinterpret_cast<OHOS::RefBase *>(buffer);
@@ -136,7 +138,6 @@ int32_t OH_NativeBuffer_Unreference(OH_NativeBuffer *buffer)
 void OH_NativeBuffer_GetConfig(OH_NativeBuffer *buffer, OH_NativeBuffer_Config* config)
 {
     if (buffer == nullptr || config == nullptr) {
-        BLOGE("parameter error, please check input parameter");
         return;
     }
     const SurfaceBuffer* sbuffer = OH_NativeBufferToSurfaceBuffer(buffer);
@@ -149,8 +150,7 @@ void OH_NativeBuffer_GetConfig(OH_NativeBuffer *buffer, OH_NativeBuffer_Config* 
 
 int32_t OH_NativeBuffer_Map(OH_NativeBuffer *buffer, void **virAddr)
 {
-    if (buffer == nullptr) {
-        BLOGE("parameter error, please check input parameter");
+    if (buffer == nullptr || virAddr == nullptr) {
         return OHOS::SURFACE_ERROR_INVALID_PARAM;
     }
     SurfaceBuffer* sbuffer = OH_NativeBufferToSurfaceBuffer(buffer);
@@ -158,7 +158,7 @@ int32_t OH_NativeBuffer_Map(OH_NativeBuffer *buffer, void **virAddr)
     if (ret == OHOS::SURFACE_ERROR_OK) {
         *virAddr = sbuffer->GetVirAddr();
     } else {
-        BLOGE("buffer map failed, ret:%{public}d", ret);
+        BLOGE("Map failed, ret:%{public}d", ret);
         ret = OHOS::SURFACE_ERROR_UNKOWN;
     }
     return ret;
@@ -167,13 +167,12 @@ int32_t OH_NativeBuffer_Map(OH_NativeBuffer *buffer, void **virAddr)
 int32_t OH_NativeBuffer_Unmap(OH_NativeBuffer *buffer)
 {
     if (buffer == nullptr) {
-        BLOGE("parameter error, please check input parameter");
         return OHOS::SURFACE_ERROR_INVALID_PARAM;
     }
     SurfaceBuffer* sbuffer = OH_NativeBufferToSurfaceBuffer(buffer);
     int32_t ret = sbuffer->Unmap();
     if (ret != OHOS::SURFACE_ERROR_OK) {
-        BLOGE("buffer unmap failed, ret:%{public}d", ret);
+        BLOGE("Unmap failed, ret:%{public}d", ret);
         ret = OHOS::SURFACE_ERROR_UNKOWN;
     }
     return ret;
@@ -182,7 +181,6 @@ int32_t OH_NativeBuffer_Unmap(OH_NativeBuffer *buffer)
 uint32_t OH_NativeBuffer_GetSeqNum(OH_NativeBuffer *buffer)
 {
     if (buffer == nullptr) {
-        BLOGE("parameter error, please check input parameter");
         return UINT_MAX;
     }
     const SurfaceBuffer* sbuffer = OH_NativeBufferToSurfaceBuffer(buffer);
@@ -192,7 +190,6 @@ uint32_t OH_NativeBuffer_GetSeqNum(OH_NativeBuffer *buffer)
 const BufferHandle* OH_NativeBuffer_GetBufferHandle(const OH_NativeBuffer *buffer)
 {
     if (buffer == nullptr) {
-        BLOGE("parameter error, please check input parameter");
         return nullptr;
     }
     const SurfaceBuffer* sbuffer = OH_NativeBufferToSurfaceBuffer(buffer);
@@ -202,7 +199,6 @@ const BufferHandle* OH_NativeBuffer_GetBufferHandle(const OH_NativeBuffer *buffe
 void OH_NativeBuffer_GetNativeBufferConfig(const OH_NativeBuffer *buffer, OH_NativeBuffer_Config* config)
 {
     if (buffer == nullptr || config == nullptr) {
-        BLOGE("parameter error, please check input parameter");
         return;
     }
     const SurfaceBuffer* sbuffer = OH_NativeBufferToSurfaceBuffer(buffer);
@@ -216,7 +212,6 @@ void OH_NativeBuffer_GetNativeBufferConfig(const OH_NativeBuffer *buffer, OH_Nat
 OH_NativeBuffer* OH_NativeBufferFromNativeWindowBuffer(OHNativeWindowBuffer* nativeWindowBuffer)
 {
     if (nativeWindowBuffer == nullptr) {
-        BLOGE("parameter error, please check input parameter");
         return nullptr;
     }
     OH_NativeBuffer* buffer = OH_NativeBufferFromSurfaceBuffer(nativeWindowBuffer->sfbuffer);
@@ -226,12 +221,11 @@ OH_NativeBuffer* OH_NativeBufferFromNativeWindowBuffer(OHNativeWindowBuffer* nat
 int32_t OH_NativeBuffer_SetColorSpace(OH_NativeBuffer *buffer, OH_NativeBuffer_ColorSpace colorSpace)
 {
     if (buffer == nullptr || NATIVE_COLORSPACE_TO_HDI_MAP.find(colorSpace) == NATIVE_COLORSPACE_TO_HDI_MAP.end()) {
-        BLOGE("parameter error, please check input parameter");
         return OHOS::SURFACE_ERROR_INVALID_PARAM;
     }
     sptr<SurfaceBuffer> sbuffer = OH_NativeBufferToSurfaceBuffer(buffer);
     GSError ret = MetadataHelper::SetColorSpaceType(sbuffer, NATIVE_COLORSPACE_TO_HDI_MAP[colorSpace]);
-    if (GSErrorStr(ret) == "<500 api call failed>with low error <Not supported>") {
+    if (ret == OHOS::GSERROR_API_FAILED) {
         return OHOS::SURFACE_ERROR_NOT_SUPPORT;
     } else if (ret != OHOS::SURFACE_ERROR_OK) {
         return OHOS::SURFACE_ERROR_UNKOWN;
@@ -242,7 +236,6 @@ int32_t OH_NativeBuffer_SetColorSpace(OH_NativeBuffer *buffer, OH_NativeBuffer_C
 int32_t OH_NativeBuffer_MapPlanes(OH_NativeBuffer *buffer, void **virAddr, OH_NativeBuffer_Planes *outPlanes)
 {
     if (buffer == nullptr || virAddr == nullptr || outPlanes == nullptr) {
-        BLOGE("parameter error, please check input parameter");
         return OHOS::SURFACE_ERROR_INVALID_PARAM;
     }
     sptr<SurfaceBuffer> sbuffer = OH_NativeBufferToSurfaceBuffer(buffer);
@@ -250,13 +243,13 @@ int32_t OH_NativeBuffer_MapPlanes(OH_NativeBuffer *buffer, void **virAddr, OH_Na
     if (ret == OHOS::SURFACE_ERROR_OK) {
         *virAddr = sbuffer->GetVirAddr();
     } else {
-        BLOGE("Surface Buffer Map failed, %{public}d", ret);
+        BLOGE("Map failed, %{public}d", ret);
         return ret;
     }
     OH_NativeBuffer_Planes *planes = nullptr;
     GSError retVal = sbuffer->GetPlanesInfo(reinterpret_cast<void**>(&planes));
     if (retVal != OHOS::SURFACE_ERROR_OK) {
-        BLOGE("Get planesInfo failed, retVal:%d", retVal);
+        BLOGE("GetPlanesInfo failed, retVal:%d", retVal);
         return retVal;
     }
     outPlanes->planeCount = planes->planeCount;
@@ -271,7 +264,6 @@ int32_t OH_NativeBuffer_MapPlanes(OH_NativeBuffer *buffer, void **virAddr, OH_Na
 int32_t OH_NativeBuffer_FromNativeWindowBuffer(OHNativeWindowBuffer *nativeWindowBuffer, OH_NativeBuffer **buffer)
 {
     if (nativeWindowBuffer == nullptr || buffer == nullptr) {
-        BLOGE("parameter error, please check input parameter");
         return OHOS::SURFACE_ERROR_INVALID_PARAM;
     }
     *buffer = OH_NativeBufferFromSurfaceBuffer(nativeWindowBuffer->sfbuffer);
@@ -285,13 +277,12 @@ int32_t OH_NativeBuffer_FromNativeWindowBuffer(OHNativeWindowBuffer *nativeWindo
 int32_t OH_NativeBuffer_GetColorSpace(OH_NativeBuffer *buffer, OH_NativeBuffer_ColorSpace *colorSpace)
 {
     if (buffer == nullptr || colorSpace == nullptr) {
-        BLOGE("parameter error, please check input parameter");
         return OHOS::SURFACE_ERROR_INVALID_PARAM;
     }
     sptr<SurfaceBuffer> sbuffer = OH_NativeBufferToSurfaceBuffer(buffer);
     OHOS::HDI::Display::Graphic::Common::V1_0::CM_ColorSpaceType colorSpaceType;
     GSError ret = MetadataHelper::GetColorSpaceType(sbuffer, colorSpaceType);
-    if (GSErrorStr(ret) == "<500 api call failed>with low error <Not supported>") {
+    if (ret == OHOS::GSERROR_API_FAILED) {
         return OHOS::SURFACE_ERROR_NOT_SUPPORT;
     } else if (ret != OHOS::SURFACE_ERROR_OK) {
         BLOGE("GetColorSpaceType failed!, retVal:%d", ret);
@@ -311,7 +302,6 @@ int32_t OH_NativeBuffer_SetMetadataValue(OH_NativeBuffer *buffer, OH_NativeBuffe
     int32_t size, uint8_t *metadata)
 {
     if (buffer == nullptr || metadata == nullptr || size <= 0) {
-        BLOGE("parameter error, please check input parameter");
         return OHOS::SURFACE_ERROR_INVALID_PARAM;
     }
     sptr<SurfaceBuffer> sbuffer = OH_NativeBufferToSurfaceBuffer(buffer);
@@ -328,7 +318,7 @@ int32_t OH_NativeBuffer_SetMetadataValue(OH_NativeBuffer *buffer, OH_NativeBuffe
         BLOGE("the metadataKey does not support it.");
         return OHOS::SURFACE_ERROR_UNKOWN;
     }
-    if (GSErrorStr(ret) == "<500 api call failed>with low error <Not supported>") {
+    if (ret == OHOS::GSERROR_API_FAILED) {
         return OHOS::SURFACE_ERROR_NOT_SUPPORT;
     } else if (ret != OHOS::SURFACE_ERROR_OK) {
         BLOGE("SetHDRMetadata failed!, retVal:%d", ret);
@@ -341,10 +331,10 @@ GSError OH_NativeBuffer_GetMatedataValueType(sptr<SurfaceBuffer> sbuffer, int32_
 {
     CM_HDR_Metadata_Type hdrMetadataType = CM_METADATA_NONE;
     GSError ret = MetadataHelper::GetHDRMetadataType(sbuffer, hdrMetadataType);
-    if (GSErrorStr(ret) == "<500 api call failed>with low error <Not supported>") {
+    if (ret == OHOS::GSERROR_API_FAILED) {
         return OHOS::SURFACE_ERROR_NOT_SUPPORT;
     } else if (ret != OHOS::SURFACE_ERROR_OK) {
-        BLOGE("GetHDRMetadataType failed!, retVal:%d", ret);
+        BLOGE("GetHDRMetadataType failed!, ret: %d", ret);
         return OHOS::SURFACE_ERROR_UNKOWN;
     }
     for (auto type : NATIVE_METADATATYPE_TO_HDI_MAP) {
@@ -354,7 +344,8 @@ GSError OH_NativeBuffer_GetMatedataValueType(sptr<SurfaceBuffer> sbuffer, int32_
             errno_t err = memcpy_s(*metadata, *size, &(type.first), *size);
             if (err != 0) {
                 delete[] *metadata;
-                BLOGE("memcpy_s failed! , retVal:%d", err);
+                *metadata = nullptr;
+                BLOGE("memcpy_s failed!, ret: %d", err);
                 return OHOS::SURFACE_ERROR_UNKOWN;
             }
             return OHOS::SURFACE_ERROR_OK;
@@ -368,7 +359,6 @@ int32_t OH_NativeBuffer_GetMetadataValue(OH_NativeBuffer *buffer, OH_NativeBuffe
     int32_t *size, uint8_t **metadata)
 {
     if (buffer == nullptr || metadata == nullptr || size == nullptr) {
-        BLOGE("parameter error, please check input parameter");
         return OHOS::SURFACE_ERROR_INVALID_PARAM;
     }
     sptr<SurfaceBuffer> sbuffer = OH_NativeBufferToSurfaceBuffer(buffer);
@@ -385,22 +375,25 @@ int32_t OH_NativeBuffer_GetMetadataValue(OH_NativeBuffer *buffer, OH_NativeBuffe
         BLOGE("the metadataKey does not support it.");
         return OHOS::SURFACE_ERROR_UNKOWN;
     }
-    if (GSErrorStr(ret) == "<500 api call failed>with low error <Not supported>") {
+    if (ret == OHOS::GSERROR_API_FAILED) {
         return OHOS::SURFACE_ERROR_NOT_SUPPORT;
     } else if (ret != OHOS::SURFACE_ERROR_OK) {
-        BLOGE("SetHDRSMetadata failed! , retVal:%d", ret);
+        BLOGE("SetHDRSMetadata failed!, ret: %d", ret);
         return OHOS::SURFACE_ERROR_UNKOWN;
     }
     *size = mD.size();
     *metadata = new uint8_t[mD.size()];
     if (mD.empty()) {
-        BLOGE("new metadata failed! ");
+        delete[] *metadata;
+        *metadata = nullptr;
+        BLOGE("new metadata failed!");
         return OHOS::SURFACE_ERROR_UNKOWN;
     }
     errno_t err = memcpy_s(*metadata, mD.size(), &mD[0], mD.size());
     if (err != 0) {
         delete[] *metadata;
-        BLOGE("memcpy_s failed! , retVal:%d", err);
+        *metadata = nullptr;
+        BLOGE("memcpy_s failed!, ret: %d", err);
         return OHOS::SURFACE_ERROR_UNKOWN;
     }
     return OHOS::SURFACE_ERROR_OK;

@@ -15,6 +15,7 @@
 
 #include "buffer_queue_producer.h"
 
+#include <cinttypes>
 #include <mutex>
 #include <set>
 
@@ -24,6 +25,10 @@
 #include "buffer_utils.h"
 #include "frame_report.h"
 #include "sync_fence.h"
+
+#define BUFFER_PRODUCER_API_FUNC_PAIR(apiSequenceNum, func) \
+    {apiSequenceNum, [](BufferQueueProducer *that, MessageParcel &arguments, MessageParcel &reply, \
+        MessageOption &option){return that->func(arguments, reply, option);}} \
 
 namespace OHOS {
 namespace {
@@ -36,56 +41,58 @@ BufferQueueProducer::BufferQueueProducer(sptr<BufferQueue> bufferQueue)
     bufferQueue_ = std::move(bufferQueue);
     if (bufferQueue_ != nullptr) {
         bufferQueue_->GetName(name_);
+        uniqueId_ = bufferQueue_->GetUniqueId();
     }
-
-    memberFuncMap_[BUFFER_PRODUCER_GET_INIT_INFO] = &BufferQueueProducer::GetProducerInitInfoRemote;
-    memberFuncMap_[BUFFER_PRODUCER_REQUEST_BUFFER] = &BufferQueueProducer::RequestBufferRemote;
-    memberFuncMap_[BUFFER_PRODUCER_REQUEST_BUFFERS] = &BufferQueueProducer::RequestBuffersRemote;
-    memberFuncMap_[BUFFER_PRODUCER_CANCEL_BUFFER] = &BufferQueueProducer::CancelBufferRemote;
-    memberFuncMap_[BUFFER_PRODUCER_FLUSH_BUFFER] = &BufferQueueProducer::FlushBufferRemote;
-    memberFuncMap_[BUFFER_PRODUCER_FLUSH_BUFFERS] = &BufferQueueProducer::FlushBuffersRemote;
-    memberFuncMap_[BUFFER_PRODUCER_ATTACH_BUFFER] = &BufferQueueProducer::AttachBufferRemote;
-    memberFuncMap_[BUFFER_PRODUCER_DETACH_BUFFER] = &BufferQueueProducer::DetachBufferRemote;
-    memberFuncMap_[BUFFER_PRODUCER_GET_QUEUE_SIZE] = &BufferQueueProducer::GetQueueSizeRemote;
-    memberFuncMap_[BUFFER_PRODUCER_SET_QUEUE_SIZE] = &BufferQueueProducer::SetQueueSizeRemote;
-    memberFuncMap_[BUFFER_PRODUCER_GET_NAME] = &BufferQueueProducer::GetNameRemote;
-    memberFuncMap_[BUFFER_PRODUCER_GET_DEFAULT_WIDTH] = &BufferQueueProducer::GetDefaultWidthRemote;
-    memberFuncMap_[BUFFER_PRODUCER_GET_DEFAULT_HEIGHT] = &BufferQueueProducer::GetDefaultHeightRemote;
-    memberFuncMap_[BUFFER_PRODUCER_GET_DEFAULT_USAGE] = &BufferQueueProducer::GetDefaultUsageRemote;
-    memberFuncMap_[BUFFER_PRODUCER_GET_UNIQUE_ID] = &BufferQueueProducer::GetUniqueIdRemote;
-    memberFuncMap_[BUFFER_PRODUCER_CLEAN_CACHE] = &BufferQueueProducer::CleanCacheRemote;
-    memberFuncMap_[BUFFER_PRODUCER_REGISTER_RELEASE_LISTENER] = &BufferQueueProducer::RegisterReleaseListenerRemote;
-    memberFuncMap_[BUFFER_PRODUCER_SET_TRANSFORM] = &BufferQueueProducer::SetTransformRemote;
-    memberFuncMap_[BUFFER_PRODUCER_IS_SUPPORTED_ALLOC] = &BufferQueueProducer::IsSupportedAllocRemote;
-    memberFuncMap_[BUFFER_PRODUCER_GET_NAMEANDUNIQUEDID] = &BufferQueueProducer::GetNameAndUniqueIdRemote;
-    memberFuncMap_[BUFFER_PRODUCER_DISCONNECT] = &BufferQueueProducer::DisconnectRemote;
-    memberFuncMap_[BUFFER_PRODUCER_CONNECT] = &BufferQueueProducer::ConnectRemote;
-    memberFuncMap_[BUFFER_PRODUCER_SET_SCALING_MODE] = &BufferQueueProducer::SetScalingModeRemote;
-    memberFuncMap_[BUFFER_PRODUCER_SET_METADATA] = &BufferQueueProducer::SetMetaDataRemote;
-    memberFuncMap_[BUFFER_PRODUCER_SET_METADATASET] = &BufferQueueProducer::SetMetaDataSetRemote;
-    memberFuncMap_[BUFFER_PRODUCER_SET_TUNNEL_HANDLE] = &BufferQueueProducer::SetTunnelHandleRemote;
-    memberFuncMap_[BUFFER_PRODUCER_GO_BACKGROUND] = &BufferQueueProducer::GoBackgroundRemote;
-    memberFuncMap_[BUFFER_PRODUCER_GET_PRESENT_TIMESTAMP] = &BufferQueueProducer::GetPresentTimestampRemote;
-    memberFuncMap_[BUFFER_PRODUCER_UNREGISTER_RELEASE_LISTENER] =
-        &BufferQueueProducer::UnRegisterReleaseListenerRemote;
-    memberFuncMap_[BUFFER_PRODUCER_GET_LAST_FLUSHED_BUFFER] = &BufferQueueProducer::GetLastFlushedBufferRemote;
-    memberFuncMap_[BUFFER_PRODUCER_REGISTER_DEATH_RECIPIENT] = &BufferQueueProducer::RegisterDeathRecipient;
-    memberFuncMap_[BUFFER_PRODUCER_GET_TRANSFORM] = &BufferQueueProducer::GetTransformRemote;
-    memberFuncMap_[BUFFER_PRODUCER_ATTACH_BUFFER_TO_QUEUE] = &BufferQueueProducer::AttachBufferToQueueRemote;
-    memberFuncMap_[BUFFER_PRODUCER_DETACH_BUFFER_FROM_QUEUE] = &BufferQueueProducer::DetachBufferFromQueueRemote;
-    memberFuncMap_[BUFFER_PRODUCER_SET_DEFAULT_USAGE] = &BufferQueueProducer::SetDefaultUsageRemote;
-    memberFuncMap_[BUFFER_PRODUCER_GET_TRANSFORMHINT] = &BufferQueueProducer::GetTransformHintRemote;
-    memberFuncMap_[BUFFER_PRODUCER_SET_TRANSFORMHINT] = &BufferQueueProducer::SetTransformHintRemote;
-    memberFuncMap_[BUFFER_PRODUCER_SET_BUFFER_HOLD] = &BufferQueueProducer::SetBufferHoldRemote;
-    memberFuncMap_[BUFFER_PRODUCER_SET_SCALING_MODEV2] = &BufferQueueProducer::SetScalingModeV2Remote;
-    memberFuncMap_[BUFFER_PRODUCER_SET_SOURCE_TYPE] = &BufferQueueProducer::SetSurfaceSourceTypeRemote;
-    memberFuncMap_[BUFFER_PRODUCER_GET_SOURCE_TYPE] = &BufferQueueProducer::GetSurfaceSourceTypeRemote;
-    memberFuncMap_[BUFFER_PRODUCER_SET_APP_FRAMEWORK_TYPE] = &BufferQueueProducer::SetSurfaceAppFrameworkTypeRemote;
-    memberFuncMap_[BUFFER_PRODUCER_GET_APP_FRAMEWORK_TYPE] = &BufferQueueProducer::GetSurfaceAppFrameworkTypeRemote;
-    memberFuncMap_[BUFFER_PRODUCER_SET_HDRWHITEPOINTBRIGHTNESS] =
-        &BufferQueueProducer::SetHdrWhitePointBrightnessRemote;
-    memberFuncMap_[BUFFER_PRODUCER_SET_SDRWHITEPOINTBRIGHTNESS] =
-        &BufferQueueProducer::SetSdrWhitePointBrightnessRemote;
+    memberFuncMap_ = {
+        BUFFER_PRODUCER_API_FUNC_PAIR(BUFFER_PRODUCER_GET_INIT_INFO, GetProducerInitInfoRemote),
+        BUFFER_PRODUCER_API_FUNC_PAIR(BUFFER_PRODUCER_REQUEST_BUFFER, RequestBufferRemote),
+        BUFFER_PRODUCER_API_FUNC_PAIR(BUFFER_PRODUCER_REQUEST_BUFFERS, RequestBuffersRemote),
+        BUFFER_PRODUCER_API_FUNC_PAIR(BUFFER_PRODUCER_CANCEL_BUFFER, CancelBufferRemote),
+        BUFFER_PRODUCER_API_FUNC_PAIR(BUFFER_PRODUCER_FLUSH_BUFFER, FlushBufferRemote),
+        BUFFER_PRODUCER_API_FUNC_PAIR(BUFFER_PRODUCER_FLUSH_BUFFERS, FlushBuffersRemote),
+        BUFFER_PRODUCER_API_FUNC_PAIR(BUFFER_PRODUCER_ATTACH_BUFFER, AttachBufferRemote),
+        BUFFER_PRODUCER_API_FUNC_PAIR(BUFFER_PRODUCER_DETACH_BUFFER, DetachBufferRemote),
+        BUFFER_PRODUCER_API_FUNC_PAIR(BUFFER_PRODUCER_GET_QUEUE_SIZE, GetQueueSizeRemote),
+        BUFFER_PRODUCER_API_FUNC_PAIR(BUFFER_PRODUCER_SET_QUEUE_SIZE, SetQueueSizeRemote),
+        BUFFER_PRODUCER_API_FUNC_PAIR(BUFFER_PRODUCER_GET_NAME, GetNameRemote),
+        BUFFER_PRODUCER_API_FUNC_PAIR(BUFFER_PRODUCER_GET_DEFAULT_WIDTH, GetDefaultWidthRemote),
+        BUFFER_PRODUCER_API_FUNC_PAIR(BUFFER_PRODUCER_GET_DEFAULT_HEIGHT, GetDefaultHeightRemote),
+        BUFFER_PRODUCER_API_FUNC_PAIR(BUFFER_PRODUCER_GET_DEFAULT_USAGE, GetDefaultUsageRemote),
+        BUFFER_PRODUCER_API_FUNC_PAIR(BUFFER_PRODUCER_GET_UNIQUE_ID, GetUniqueIdRemote),
+        BUFFER_PRODUCER_API_FUNC_PAIR(BUFFER_PRODUCER_CLEAN_CACHE, CleanCacheRemote),
+        BUFFER_PRODUCER_API_FUNC_PAIR(BUFFER_PRODUCER_REGISTER_RELEASE_LISTENER, RegisterReleaseListenerRemote),
+        BUFFER_PRODUCER_API_FUNC_PAIR(BUFFER_PRODUCER_SET_TRANSFORM, SetTransformRemote),
+        BUFFER_PRODUCER_API_FUNC_PAIR(BUFFER_PRODUCER_IS_SUPPORTED_ALLOC, IsSupportedAllocRemote),
+        BUFFER_PRODUCER_API_FUNC_PAIR(BUFFER_PRODUCER_GET_NAMEANDUNIQUEDID, GetNameAndUniqueIdRemote),
+        BUFFER_PRODUCER_API_FUNC_PAIR(BUFFER_PRODUCER_DISCONNECT, DisconnectRemote),
+        BUFFER_PRODUCER_API_FUNC_PAIR(BUFFER_PRODUCER_CONNECT, ConnectRemote),
+        BUFFER_PRODUCER_API_FUNC_PAIR(BUFFER_PRODUCER_SET_SCALING_MODE, SetScalingModeRemote),
+        BUFFER_PRODUCER_API_FUNC_PAIR(BUFFER_PRODUCER_SET_METADATA, SetMetaDataRemote),
+        BUFFER_PRODUCER_API_FUNC_PAIR(BUFFER_PRODUCER_SET_METADATASET, SetMetaDataSetRemote),
+        BUFFER_PRODUCER_API_FUNC_PAIR(BUFFER_PRODUCER_SET_TUNNEL_HANDLE, SetTunnelHandleRemote),
+        BUFFER_PRODUCER_API_FUNC_PAIR(BUFFER_PRODUCER_GO_BACKGROUND, GoBackgroundRemote),
+        BUFFER_PRODUCER_API_FUNC_PAIR(BUFFER_PRODUCER_GET_PRESENT_TIMESTAMP, GetPresentTimestampRemote),
+        BUFFER_PRODUCER_API_FUNC_PAIR(BUFFER_PRODUCER_UNREGISTER_RELEASE_LISTENER, UnRegisterReleaseListenerRemote),
+        BUFFER_PRODUCER_API_FUNC_PAIR(BUFFER_PRODUCER_GET_LAST_FLUSHED_BUFFER, GetLastFlushedBufferRemote),
+        BUFFER_PRODUCER_API_FUNC_PAIR(BUFFER_PRODUCER_GET_TRANSFORM, GetTransformRemote),
+        BUFFER_PRODUCER_API_FUNC_PAIR(BUFFER_PRODUCER_ATTACH_BUFFER_TO_QUEUE, AttachBufferToQueueRemote),
+        BUFFER_PRODUCER_API_FUNC_PAIR(BUFFER_PRODUCER_DETACH_BUFFER_FROM_QUEUE, DetachBufferFromQueueRemote),
+        BUFFER_PRODUCER_API_FUNC_PAIR(BUFFER_PRODUCER_SET_DEFAULT_USAGE, SetDefaultUsageRemote),
+        BUFFER_PRODUCER_API_FUNC_PAIR(BUFFER_PRODUCER_GET_TRANSFORMHINT, GetTransformHintRemote),
+        BUFFER_PRODUCER_API_FUNC_PAIR(BUFFER_PRODUCER_SET_TRANSFORMHINT, SetTransformHintRemote),
+        BUFFER_PRODUCER_API_FUNC_PAIR(BUFFER_PRODUCER_SET_BUFFER_HOLD, SetBufferHoldRemote),
+        BUFFER_PRODUCER_API_FUNC_PAIR(BUFFER_PRODUCER_SET_SCALING_MODEV2, SetScalingModeV2Remote),
+        BUFFER_PRODUCER_API_FUNC_PAIR(BUFFER_PRODUCER_SET_SOURCE_TYPE, SetSurfaceSourceTypeRemote),
+        BUFFER_PRODUCER_API_FUNC_PAIR(BUFFER_PRODUCER_GET_SOURCE_TYPE, GetSurfaceSourceTypeRemote),
+        BUFFER_PRODUCER_API_FUNC_PAIR(BUFFER_PRODUCER_SET_APP_FRAMEWORK_TYPE, SetSurfaceAppFrameworkTypeRemote),
+        BUFFER_PRODUCER_API_FUNC_PAIR(BUFFER_PRODUCER_GET_APP_FRAMEWORK_TYPE, GetSurfaceAppFrameworkTypeRemote),
+        BUFFER_PRODUCER_API_FUNC_PAIR(
+            BUFFER_PRODUCER_SET_HDRWHITEPOINTBRIGHTNESS, SetHdrWhitePointBrightnessRemote),
+        BUFFER_PRODUCER_API_FUNC_PAIR(
+            BUFFER_PRODUCER_SET_SDRWHITEPOINTBRIGHTNESS, SetSdrWhitePointBrightnessRemote),
+        BUFFER_PRODUCER_API_FUNC_PAIR(BUFFER_PRODUCER_ACQUIRE_LAST_FLUSHED_BUFFER, AcquireLastFlushedBufferRemote),
+        BUFFER_PRODUCER_API_FUNC_PAIR(BUFFER_PRODUCER_RELEASE_LAST_FLUSHED_BUFFER, ReleaseLastFlushedBufferRemote),
+    };
 }
 
 BufferQueueProducer::~BufferQueueProducer()
@@ -99,12 +106,12 @@ BufferQueueProducer::~BufferQueueProducer()
 GSError BufferQueueProducer::CheckConnectLocked()
 {
     if (connectedPid_ == 0) {
-        BLOGNW("this BufferQueue has no connections");
+        BLOGW("no connections, uniqueId: %{public}" PRIu64 ".", uniqueId_);
         return SURFACE_ERROR_CONSUMER_DISCONNECTED;
     }
 
     if (connectedPid_ != GetCallingPid()) {
-        BLOGNW("this BufferQueue has been connected by :%{public}d, you can not disconnect", connectedPid_);
+        BLOGW("connected by: %{public}d, uniqueId: %{public}" PRIu64 ".", connectedPid_, uniqueId_);
         return SURFACE_ERROR_CONSUMER_IS_CONNECTED;
     }
 
@@ -116,12 +123,12 @@ int32_t BufferQueueProducer::OnRemoteRequest(uint32_t code, MessageParcel &argum
 {
     auto it = memberFuncMap_.find(code);
     if (it == memberFuncMap_.end()) {
-        BLOGN_FAILURE("cannot process %{public}u", code);
+        BLOGE("cannot process %{public}u", code);
         return 0;
     }
 
     if (it->second == nullptr) {
-        BLOGN_FAILURE("memberFuncMap_[%{public}u] is nullptr", code);
+        BLOGE("memberFuncMap_[%{public}u] is nullptr", code);
         return 0;
     }
 
@@ -130,7 +137,7 @@ int32_t BufferQueueProducer::OnRemoteRequest(uint32_t code, MessageParcel &argum
         return ERR_INVALID_STATE;
     }
 
-    auto ret = (this->*(it->second))(arguments, reply, option);
+    auto ret = it->second(this, arguments, reply, option);
     return ret;
 }
 
@@ -156,7 +163,7 @@ int32_t BufferQueueProducer::RequestBufferRemote(MessageParcel &arguments, Messa
         WriteSurfaceBufferImpl(reply, retval.sequence, retval.buffer);
         bedataimpl->WriteToParcel(reply);
         retval.fence->WriteToMessageParcel(reply);
-        reply.WriteInt32Vector(retval.deletingBuffers);
+        reply.WriteUInt32Vector(retval.deletingBuffers);
     }
 
     if (isActiveGame) {
@@ -177,7 +184,7 @@ int32_t BufferQueueProducer::RequestBuffersRemote(MessageParcel &arguments, Mess
 
     arguments.ReadUint32(num);
     ReadRequestConfig(arguments, config);
-    if (num <= 0 || num > SURFACE_MAX_QUEUE_SIZE) {
+    if (num == 0 || num > SURFACE_MAX_QUEUE_SIZE) {
         return 0;
     }
     retvalues.resize(num);
@@ -190,13 +197,13 @@ int32_t BufferQueueProducer::RequestBuffersRemote(MessageParcel &arguments, Mess
     GSError sret = RequestBuffers(config, bedataimpls, retvalues);
     num = static_cast<uint32_t>(retvalues.size());
     reply.WriteInt32(sret);
-    reply.WriteUint32(num);
-    if (sret == GSERROR_OK) {
+    if (sret == GSERROR_OK || sret == GSERROR_NO_BUFFER) {
+        reply.WriteUint32(num);
         for (uint32_t i = 0; i < num; ++i) {
             WriteSurfaceBufferImpl(reply, retvalues[i].sequence, retvalues[i].buffer);
             bedataimpls[i]->WriteToParcel(reply);
             retvalues[i].fence->WriteToMessageParcel(reply);
-            reply.WriteInt32Vector(retvalues[i].deletingBuffers);
+            reply.WriteUInt32Vector(retvalues[i].deletingBuffers);
         }
     }
     return 0;
@@ -211,6 +218,13 @@ int32_t BufferQueueProducer::GetProducerInitInfoRemote(MessageParcel &arguments,
     reply.WriteInt32(info.height);
     reply.WriteUint64(info.uniqueId);
     reply.WriteString(info.name);
+    sptr<IRemoteObject> token = arguments.ReadRemoteObject();
+    if (token == nullptr) {
+        reply.WriteInt32(GSERROR_INVALID_ARGUMENTS);
+        return GSERROR_INVALID_ARGUMENTS;
+    }
+    bool result = HandleDeathRecipient(token);
+    reply.WriteInt32(result ? GSERROR_OK : SURFACE_ERROR_UNKOWN);
     return 0;
 }
 
@@ -268,7 +282,7 @@ int32_t BufferQueueProducer::FlushBuffersRemote(MessageParcel &arguments, Messag
     std::vector<sptr<BufferExtraData>> bedataimpls;
     std::vector<sptr<SyncFence>> fences;
     arguments.ReadUInt32Vector(&sequences);
-    if (sequences.size() <= 0 || sequences.size() > SURFACE_MAX_QUEUE_SIZE) {
+    if (sequences.size() == 0 || sequences.size() > SURFACE_MAX_QUEUE_SIZE) {
         return 0;
     }
     for (size_t i = 0; i < sequences.size(); ++i) {
@@ -314,19 +328,12 @@ int32_t BufferQueueProducer::AttachBufferToQueueRemote(MessageParcel &arguments,
     sptr<SurfaceBuffer> buffer = nullptr;
     uint32_t sequence;
     GSError ret = ReadSurfaceBufferImpl(arguments, sequence, buffer);
-    if (ret != GSERROR_OK) {
-        BLOGN_FAILURE("Read surface buffer impl failed, return %{public}d", ret);
+    if (ret != GSERROR_OK || buffer == nullptr) {
         reply.WriteInt32(SURFACE_ERROR_UNKOWN);
-        return 0;
-    }
-    if (buffer == nullptr) {
-        BLOGN_FAILURE("Read buffer is nullptr");
-        reply.WriteInt32(GSERROR_INTERNAL);
         return 0;
     }
     ret = buffer->ReadBufferRequestConfig(arguments);
     if (ret != GSERROR_OK) {
-        BLOGN_FAILURE("ReadBufferRequestConfig failed, return %{public}d", ret);
         reply.WriteInt32(SURFACE_ERROR_UNKOWN);
         return 0;
     }
@@ -341,14 +348,8 @@ int32_t BufferQueueProducer::DetachBufferFromQueueRemote(MessageParcel &argument
     sptr<SurfaceBuffer> buffer = nullptr;
     uint32_t sequence;
     GSError ret = ReadSurfaceBufferImpl(arguments, sequence, buffer);
-    if (ret != GSERROR_OK) {
-        BLOGN_FAILURE("Read surface buffer impl failed, return %{public}d", ret);
+    if (ret != GSERROR_OK || buffer == nullptr) {
         reply.WriteInt32(SURFACE_ERROR_UNKOWN);
-        return 0;
-    }
-    if (buffer == nullptr) {
-        BLOGN_FAILURE("Read buffer is nullptr");
-        reply.WriteInt32(GSERROR_INTERNAL);
         return 0;
     }
     ret = DetachBufferFromQueue(buffer);
@@ -362,8 +363,7 @@ int32_t BufferQueueProducer::AttachBufferRemote(MessageParcel &arguments, Messag
     uint32_t sequence;
     int32_t timeOut;
     GSError ret = ReadSurfaceBufferImpl(arguments, sequence, buffer);
-    if (ret != GSERROR_OK) {
-        BLOGN_FAILURE("Read surface buffer impl failed, return %{public}d", ret);
+    if (ret != GSERROR_OK || buffer == nullptr) {
         reply.WriteInt32(ret);
         return 0;
     }
@@ -376,7 +376,6 @@ int32_t BufferQueueProducer::AttachBufferRemote(MessageParcel &arguments, Messag
 
 int32_t BufferQueueProducer::DetachBufferRemote(MessageParcel &arguments, MessageParcel &reply, MessageOption &option)
 {
-    BLOGNE("BufferQueueProducer::DetachBufferRemote not support remote");
     return 0;
 }
 
@@ -388,7 +387,7 @@ int32_t BufferQueueProducer::GetQueueSizeRemote(MessageParcel &arguments, Messag
 
 int32_t BufferQueueProducer::SetQueueSizeRemote(MessageParcel &arguments, MessageParcel &reply, MessageOption &option)
 {
-    int32_t queueSize = arguments.ReadInt32();
+    uint32_t queueSize = arguments.ReadUint32();
     GSError sret = SetQueueSize(queueSize);
     reply.WriteInt32(sret);
     return 0;
@@ -602,23 +601,6 @@ int32_t BufferQueueProducer::GetPresentTimestampRemote(MessageParcel &arguments,
     return 0;
 }
 
-int32_t BufferQueueProducer::RegisterDeathRecipient(MessageParcel &arguments, MessageParcel &reply,
-                                                    MessageOption &option)
-{
-    sptr<IRemoteObject> token = arguments.ReadRemoteObject();
-    if (token == nullptr) {
-        reply.WriteInt32(GSERROR_INVALID_ARGUMENTS);
-        return GSERROR_INVALID_ARGUMENTS;
-    }
-    bool result = HandleDeathRecipient(token);
-    if (result) {
-        reply.WriteInt32(GSERROR_OK);
-    } else {
-        reply.WriteInt32(GSERROR_NO_ENTRY);
-    }
-    return 0;
-}
-
 int32_t BufferQueueProducer::GetTransformRemote(
     MessageParcel &arguments, MessageParcel &reply, MessageOption &option)
 {
@@ -728,11 +710,56 @@ int32_t BufferQueueProducer::SetSdrWhitePointBrightnessRemote(
     return 0;
 }
 
+int32_t BufferQueueProducer::AcquireLastFlushedBufferRemote(
+    MessageParcel &arguments, MessageParcel &reply, MessageOption &option)
+{
+    sptr<SurfaceBuffer> buffer;
+    sptr<SyncFence> fence;
+    float matrix[BUFFER_MATRIX_SIZE];
+    bool isUseNewMatrix = arguments.ReadBool();
+    GSError sret = AcquireLastFlushedBuffer(buffer, fence, matrix, BUFFER_MATRIX_SIZE, isUseNewMatrix);
+    reply.WriteInt32(sret);
+    if (sret == GSERROR_OK) {
+        uint32_t sequence = buffer->GetSeqNum();
+        WriteSurfaceBufferImpl(reply, sequence, buffer);
+        buffer->WriteBufferRequestConfig(reply);
+        fence->WriteToMessageParcel(reply);
+        std::vector<float> writeMatrixVector(matrix, matrix + sizeof(matrix) / sizeof(float));
+        reply.WriteFloatVector(writeMatrixVector);
+    }
+    return 0;
+}
+
+int32_t BufferQueueProducer::ReleaseLastFlushedBufferRemote(
+    MessageParcel &arguments, MessageParcel &reply, MessageOption &option)
+{
+    uint32_t sequence = arguments.ReadUint32();
+    GSError sret = ReleaseLastFlushedBuffer(sequence);
+    reply.WriteInt32(sret);
+    return 0;
+}
+
+GSError BufferQueueProducer::AcquireLastFlushedBuffer(sptr<SurfaceBuffer> &buffer,
+    sptr<SyncFence> &fence, float matrix[16], uint32_t matrixSize, bool isUseNewMatrix)
+{
+    if (bufferQueue_ == nullptr) {
+        return SURFACE_ERROR_UNKOWN;
+    }
+    return bufferQueue_->AcquireLastFlushedBuffer(buffer, fence, matrix, matrixSize, isUseNewMatrix);
+}
+
+GSError BufferQueueProducer::ReleaseLastFlushedBuffer(uint32_t sequence)
+{
+    if (bufferQueue_ == nullptr) {
+        return SURFACE_ERROR_UNKOWN;
+    }
+    return bufferQueue_->ReleaseLastFlushedBuffer(sequence);
+}
+
 GSError BufferQueueProducer::RequestBuffer(const BufferRequestConfig &config, sptr<BufferExtraData> &bedata,
                                            RequestBufferReturnValue &retval)
 {
     if (bufferQueue_ == nullptr) {
-        BLOGNE("bufferQueue is null");
         return SURFACE_ERROR_UNKOWN;
     }
 
@@ -747,14 +774,13 @@ GSError BufferQueueProducer::RequestBuffers(const BufferRequestConfig &config,
     std::vector<sptr<BufferExtraData>> &bedata, std::vector<RequestBufferReturnValue> &retvalues)
 {
     if (bufferQueue_ == nullptr) {
-        BLOGNE("bufferQueue is null");
         return SURFACE_ERROR_UNKOWN;
     }
     {
         std::lock_guard<std::mutex> lock(mutex_);
         auto callingPid = GetCallingPid();
         if (connectedPid_ != 0 && connectedPid_ != callingPid) {
-            BLOGNW("this BufferQueue has been connected by :%{public}d", connectedPid_);
+            BLOGW("connected by: %{public}d, uniqueId: %{public}" PRIu64 ".", connectedPid_, uniqueId_);
             return SURFACE_ERROR_CONSUMER_IS_CONNECTED;
         }
         connectedPid_ = callingPid;
@@ -778,7 +804,6 @@ GSError BufferQueueProducer::RequestBuffers(const BufferRequestConfig &config,
 GSError BufferQueueProducer::GetProducerInitInfo(ProducerInitInfo &info)
 {
     if (bufferQueue_ == nullptr) {
-        BLOGNE("bufferQueue is null");
         return SURFACE_ERROR_UNKOWN;
     }
     return bufferQueue_->GetProducerInitInfo(info);
@@ -787,7 +812,6 @@ GSError BufferQueueProducer::GetProducerInitInfo(ProducerInitInfo &info)
 GSError BufferQueueProducer::CancelBuffer(uint32_t sequence, sptr<BufferExtraData> bedata)
 {
     if (bufferQueue_ == nullptr) {
-        BLOGNE("bufferQueue is null");
         return SURFACE_ERROR_UNKOWN;
     }
     return bufferQueue_->CancelBuffer(sequence, bedata);
@@ -797,7 +821,6 @@ GSError BufferQueueProducer::FlushBuffer(uint32_t sequence, sptr<BufferExtraData
                                          sptr<SyncFence> fence, BufferFlushConfigWithDamages &config)
 {
     if (bufferQueue_ == nullptr) {
-        BLOGNE("bufferQueue is null");
         return SURFACE_ERROR_UNKOWN;
     }
     return bufferQueue_->FlushBuffer(sequence, bedata, fence, config);
@@ -809,14 +832,13 @@ GSError BufferQueueProducer::FlushBuffers(const std::vector<uint32_t> &sequences
     const std::vector<BufferFlushConfigWithDamages> &configs)
 {
     if (bufferQueue_ == nullptr) {
-        BLOGNE("bufferQueue is null");
         return SURFACE_ERROR_UNKOWN;
     }
     GSError ret;
     for (size_t i = 0; i < sequences.size(); ++i) {
         ret = bufferQueue_->FlushBuffer(sequences[i], bedata[i], fences[i], configs[i]);
         if (ret != GSERROR_OK) {
-            BLOGNE("BufferQueue FlushBuffers failed");
+            BLOGE("FlushBuffer failed: %{public}d, uniqueId: %{public}" PRIu64 ".", ret, uniqueId_);
             return ret;
         }
     }
@@ -827,16 +849,14 @@ GSError BufferQueueProducer::GetLastFlushedBuffer(sptr<SurfaceBuffer>& buffer,
     sptr<SyncFence>& fence, float matrix[16], bool isUseNewMatrix)
 {
     if (bufferQueue_ == nullptr) {
-        BLOGNE("bufferQueue is null");
         return SURFACE_ERROR_UNKOWN;
     }
-    return bufferQueue_->GetLastFlushedBuffer(buffer, fence, matrix, isUseNewMatrix);
+    return bufferQueue_->GetLastFlushedBuffer(buffer, fence, matrix, BUFFER_MATRIX_SIZE, isUseNewMatrix);
 }
 
 GSError BufferQueueProducer::AttachBufferToQueue(sptr<SurfaceBuffer> buffer)
 {
     if (bufferQueue_ == nullptr) {
-        BLOGNE("bufferQueue is null");
         return SURFACE_ERROR_UNKOWN;
     }
     return bufferQueue_->AttachBufferToQueue(buffer, InvokerType::PRODUCER_INVOKER);
@@ -845,7 +865,6 @@ GSError BufferQueueProducer::AttachBufferToQueue(sptr<SurfaceBuffer> buffer)
 GSError BufferQueueProducer::DetachBufferFromQueue(sptr<SurfaceBuffer> buffer)
 {
     if (bufferQueue_ == nullptr) {
-        BLOGNE("bufferQueue is null");
         return SURFACE_ERROR_UNKOWN;
     }
     return bufferQueue_->DetachBufferFromQueue(buffer, InvokerType::PRODUCER_INVOKER);
@@ -1039,6 +1058,7 @@ GSError BufferQueueProducer::GetTransformHint(GraphicTransformType &transformHin
 
 GSError BufferQueueProducer::SetSurfaceSourceType(OHSurfaceSource sourceType)
 {
+    std::lock_guard<std::mutex> lock(mutex_);
     if (bufferQueue_ == nullptr) {
         return GSERROR_INVALID_ARGUMENTS;
     }
@@ -1058,6 +1078,7 @@ GSError BufferQueueProducer::GetSurfaceSourceType(OHSurfaceSource &sourceType)
 
 GSError BufferQueueProducer::SetSurfaceAppFrameworkType(std::string appFrameworkType)
 {
+    std::lock_guard<std::mutex> lock(mutex_);
     if (bufferQueue_ == nullptr) {
         return GSERROR_INVALID_ARGUMENTS;
     }
@@ -1079,7 +1100,6 @@ GSError BufferQueueProducer::SetHdrWhitePointBrightness(float brightness)
 {
     std::lock_guard<std::mutex> lock(mutex_);
     if (bufferQueue_ == nullptr) {
-        BLOGNE("bufferQueue is null");
         return SURFACE_ERROR_UNKOWN;
     }
     return bufferQueue_->SetHdrWhitePointBrightness(brightness);
@@ -1089,7 +1109,6 @@ GSError BufferQueueProducer::SetSdrWhitePointBrightness(float brightness)
 {
     std::lock_guard<std::mutex> lock(mutex_);
     if (bufferQueue_ == nullptr) {
-        BLOGNE("bufferQueue is null");
         return SURFACE_ERROR_UNKOWN;
     }
     return bufferQueue_->SetSdrWhitePointBrightness(brightness);
@@ -1119,7 +1138,8 @@ GSError BufferQueueProducer::Connect()
     std::lock_guard<std::mutex> lock(mutex_);
     auto callingPid = GetCallingPid();
     if (connectedPid_ != 0 && connectedPid_ != callingPid) {
-        BLOGNW("this BufferQueue has been connected by :%{public}d", connectedPid_);
+        BLOGW("connected by: %{public}d, request by: %{public}d , uniqueId: %{public}" PRIu64 ".",
+            connectedPid_, callingPid, uniqueId_);
         return SURFACE_ERROR_CONSUMER_IS_CONNECTED;
     }
     connectedPid_ = callingPid;
@@ -1129,7 +1149,6 @@ GSError BufferQueueProducer::Connect()
 GSError BufferQueueProducer::Disconnect()
 {
     if (bufferQueue_ == nullptr) {
-        BLOGNE("bufferQueue is null");
         return SURFACE_ERROR_UNKOWN;
     }
 
@@ -1215,7 +1234,6 @@ GSError BufferQueueProducer::GetPresentTimestamp(uint32_t sequence, GraphicPrese
 bool BufferQueueProducer::GetStatus() const
 {
     if (bufferQueue_ == nullptr) {
-        BLOGNE("BufferQueueProducer::bufferQueue is nullptr.");
         return false;
     }
     return bufferQueue_->GetStatus();
@@ -1224,7 +1242,6 @@ bool BufferQueueProducer::GetStatus() const
 void BufferQueueProducer::SetStatus(bool status)
 {
     if (bufferQueue_ == nullptr) {
-        BLOGNE("BufferQueueProducer::bufferQueue is nullptr.");
         return;
     }
     bufferQueue_->SetStatus(status);
@@ -1232,26 +1249,19 @@ void BufferQueueProducer::SetStatus(bool status)
 
 sptr<NativeSurface> BufferQueueProducer::GetNativeSurface()
 {
-    BLOGND("BufferQueueProducer::GetNativeSurface not support.");
     return nullptr;
-}
-
-GSError BufferQueueProducer::SendAddDeathRecipientObject()
-{
-    return GSERROR_OK;
 }
 
 void BufferQueueProducer::OnBufferProducerRemoteDied()
 {
     if (bufferQueue_ == nullptr) {
-        BLOGNI("this bufferQueue_ is null");
         return;
     }
 
     {
         std::lock_guard<std::mutex> lock(mutex_);
         if (connectedPid_ == 0) {
-            BLOGND("this bufferQueue has no connections");
+            BLOGD("no connections, uniqueId: %{public}" PRIu64 ".", uniqueId_);
             return;
         }
         connectedPid_ = 0;
@@ -1268,21 +1278,21 @@ void BufferQueueProducer::ProducerSurfaceDeathRecipient::OnRemoteDied(const wptr
 {
     auto remoteToken = remoteObject.promote();
     if (remoteToken == nullptr) {
-        BLOGNW("can't promote remote object.");
+        BLOGW("can't promote remote object.");
         return;
     }
 
     auto producer = producer_.promote();
     if (producer == nullptr) {
-        BLOGND("BufferQueueProducer was dead, do nothing.");
+        BLOGD("producer is nullptr");
         return;
     }
 
     if (producer->token_ != remoteToken) {
-        BLOGND("token doesn't match, ignore it.");
+        BLOGD("token doesn't match, ignore it, uniqueId: %{public}" PRIu64 ".", producer->GetUniqueId());
         return;
     }
-    BLOGND("remote object died.");
+    BLOGD("remote object died, uniqueId: %{public}" PRIu64 ".", producer->GetUniqueId());
     producer->OnBufferProducerRemoteDied();
 }
 }; // namespace OHOS

@@ -100,7 +100,6 @@ public:
 
     sptr<NativeSurface> GetNativeSurface() override;
 
-    GSError SendAddDeathRecipientObject() override;
     void OnBufferProducerRemoteDied();
     GSError AttachBufferToQueue(sptr<SurfaceBuffer> buffer) override;
     GSError DetachBufferFromQueue(sptr<SurfaceBuffer> buffer) override;
@@ -117,6 +116,10 @@ public:
 
     GSError SetHdrWhitePointBrightness(float brightness) override;
     GSError SetSdrWhitePointBrightness(float brightness) override;
+
+    GSError AcquireLastFlushedBuffer(sptr<SurfaceBuffer> &buffer, sptr<SyncFence> &fence,
+        float matrix[16], uint32_t matrixSize, bool isUseNewMatrix) override;
+    GSError ReleaseLastFlushedBuffer(uint32_t sequence) override;
 
 private:
     GSError CheckConnectLocked();
@@ -154,7 +157,6 @@ private:
     int32_t GoBackgroundRemote(MessageParcel &arguments, MessageParcel &reply, MessageOption &option);
     int32_t GetPresentTimestampRemote(MessageParcel &arguments, MessageParcel &reply, MessageOption &option);
     int32_t GetLastFlushedBufferRemote(MessageParcel &arguments, MessageParcel &reply, MessageOption &option);
-    int32_t RegisterDeathRecipient(MessageParcel &arguments, MessageParcel &reply, MessageOption &option);
     int32_t GetTransformRemote(MessageParcel &arguments, MessageParcel &reply, MessageOption &option);
     int32_t AttachBufferToQueueRemote(MessageParcel &arguments, MessageParcel &reply, MessageOption &option);
     int32_t DetachBufferFromQueueRemote(MessageParcel &arguments, MessageParcel &reply, MessageOption &option);
@@ -169,10 +171,11 @@ private:
     int32_t GetSurfaceAppFrameworkTypeRemote(MessageParcel &arguments, MessageParcel &reply, MessageOption &option);
     int32_t SetHdrWhitePointBrightnessRemote(MessageParcel &arguments, MessageParcel &reply, MessageOption &option);
     int32_t SetSdrWhitePointBrightnessRemote(MessageParcel &arguments, MessageParcel &reply, MessageOption &option);
+    int32_t AcquireLastFlushedBufferRemote(MessageParcel &arguments, MessageParcel &reply, MessageOption &option);
+    int32_t ReleaseLastFlushedBufferRemote(MessageParcel &arguments, MessageParcel &reply, MessageOption &option);
 
-    using BufferQueueProducerFunc = int32_t (BufferQueueProducer::*)(MessageParcel &arguments,
-        MessageParcel &reply, MessageOption &option);
-    std::map<uint32_t, BufferQueueProducerFunc> memberFuncMap_;
+    std::map<uint32_t, std::function<int32_t(BufferQueueProducer *that, MessageParcel &arguments,
+        MessageParcel &reply, MessageOption &option)>> memberFuncMap_;
 
     class ProducerSurfaceDeathRecipient : public IRemoteObject::DeathRecipient {
     public:
@@ -191,6 +194,7 @@ private:
     sptr<BufferQueue> bufferQueue_ = nullptr;
     std::string name_ = "not init";
     std::mutex mutex_;
+    uint64_t uniqueId_ = 0;
 };
 }; // namespace OHOS
 
