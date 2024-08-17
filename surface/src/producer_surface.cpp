@@ -23,7 +23,9 @@
 #include "sync_fence.h"
 #include "native_window.h"
 #include "surface_utils.h"
+#include "metadata_helper.h"
 
+using namespace OHOS::HDI::Display::Graphic::Common::V1_0;
 namespace OHOS {
 namespace {
 constexpr int32_t PRODUCER_REF_COUNT_IN_PRODUCER_SURFACE = 1;
@@ -122,6 +124,40 @@ GSError ProducerSurface::RequestBuffer(sptr<SurfaceBuffer>& buffer,
     AddCache(bedataimpl, retval, config);
     buffer = retval.buffer;
     fence = retval.fence;
+    std::string value = "";
+    std::vector<uint8_t> metaData;
+    value = GetUserData("ATTRKEY_COLORSPACE_INFO");
+    if (value != "") {
+        ret = MetadataHelper::SetColorSpaceType(buffer, static_cast<CM_ColorSpaceType>(atoi(value.c_str())));
+        if(ret != GSERROR_OK) {
+            return ret;
+        }
+    }
+    value = GetUserData("OH_HDR_DYNAMIC_METADATA");
+    if (value != "") {
+        metaData.resize(value.size());
+        metaData.assign(value.begin(), value.end());
+        ret = MetadataHelper::SetHDRStaticMetadata(buffer, metaData);
+        if (ret != GSERROR_OK) {
+            return ret;
+        }
+    }
+    value = GetUserData("OH_HDR_STATIC_METADATA");
+    if (value != "") {
+        metaData.resize(value.size());
+        metaData.assign(value.begin(), value.end());
+        ret = MetadataHelper::SetHDRStaticMetadata(buffer, metaData);
+        if (ret != GSERROR_OK) {
+            return ret;
+        }
+    }
+    value = GetUserData("OH_HDR_METADATA_TYPE");
+    if (value != "") {
+        ret = MetadataHelper::SetHDRMetadataType(buffer, static_cast<CM_HDR_Metadata_Type>(atoi(value.c_str())));
+        if (ret != GSERROR_OK) {
+            return ret;
+        }
+    }
     return GSERROR_OK;
 }
 
@@ -501,7 +537,7 @@ GSError ProducerSurface::SetUserData(const std::string &key, const std::string &
         BLOGE("SetUserData failed: key:%{public}s, val:%{public}s exist", key.c_str(), val.c_str());
         return GSERROR_API_FAILED;
     }
-    
+
     userData_[key] = val;
     auto iter = onUserDataChange_.begin();
     while (iter != onUserDataChange_.end()) {
@@ -581,7 +617,7 @@ GSError ProducerSurface::RegisterUserDataChangeListener(const std::string &funcN
         BLOGND("func already register");
         return GSERROR_INVALID_ARGUMENTS;
     }
-    
+
     onUserDataChange_[funcName] = func;
     return GSERROR_OK;
 }
