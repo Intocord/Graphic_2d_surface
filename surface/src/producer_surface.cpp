@@ -23,7 +23,9 @@
 #include "sync_fence.h"
 #include "native_window.h"
 #include "surface_utils.h"
+#include "metadata_helper.h"
 
+using namespace OHOS::HDI::Display::Graphic::Common::V1_0;
 namespace OHOS {
 
 sptr<Surface> Surface::CreateSurfaceAsProducer(sptr<IBufferProducer>& producer)
@@ -99,22 +101,52 @@ sptr<IBufferProducer> ProducerSurface::GetProducer() const
 GSError ProducerSurface::RequestBuffer(sptr<SurfaceBuffer>& buffer,
                                        sptr<SyncFence>& fence, BufferRequestConfig& config)
 {
-    if (producer_ == nullptr) {
-        return GSERROR_INVALID_ARGUMENTS;
-    }
+    if (producer_ == nullptr) {return GSERROR_INVALID_ARGUMENTS;}
     IBufferProducer::RequestBufferReturnValue retval;
     sptr<BufferExtraData> bedataimpl = new BufferExtraDataImpl;
     GSError ret = producer_->RequestBuffer(config, bedataimpl, retval);
     if (ret != GSERROR_OK) {
-        if (ret == GSERROR_NO_CONSUMER) {
-            CleanCache();
-        }
+        if (ret == GSERROR_NO_CONSUMER) {CleanCache();}
         BLOGD("RequestBuffer ret: %{public}d, uniqueId: %{public}" PRIu64 ".", ret, queueId_);
         return ret;
     }
     AddCache(bedataimpl, retval, config);
     buffer = retval.buffer;
     fence = retval.fence;
+    std::string value = "";
+    std::vector<uint8_t> metaData;
+    value = GetUserData("ATTRKEY_COLORSPACE_INFO");
+    if (value != "") {
+        ret = MetadataHelper::SetColorSpaceType(buffer, static_cast<CM_ColorSpaceType>(atoi(value.c_str())));
+        if (ret != GSERROR_OK) {
+            return ret;
+        }
+    }
+    value = GetUserData("OH_HDR_DYNAMIC_METADATA");
+    if (value != "") {
+        metaData.resize(value.size());
+        metaData.assign(value.begin(), value.end());
+        ret = MetadataHelper::SetHDRStaticMetadata(buffer, metaData);
+        if (ret != GSERROR_OK) {
+            return ret;
+        }
+    }
+    value = GetUserData("OH_HDR_STATIC_METADATA");
+    if (value != "") {
+        metaData.resize(value.size());
+        metaData.assign(value.begin(), value.end());
+        ret = MetadataHelper::SetHDRStaticMetadata(buffer, metaData);
+        if (ret != GSERROR_OK) {
+            return ret;
+        }
+    }
+    value = GetUserData("OH_HDR_METADATA_TYPE");
+    if (value != "") {
+        ret = MetadataHelper::SetHDRMetadataType(buffer, static_cast<CM_HDR_Metadata_Type>(atoi(value.c_str())));
+        if (ret != GSERROR_OK) {
+            return ret;
+        }
+    }
     return GSERROR_OK;
 }
 
