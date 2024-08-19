@@ -639,19 +639,12 @@ int32_t CreateNativeWindowFromSurfaceId(uint64_t surfaceId, OHNativeWindow **win
         BLOGD("get nativeWindow from cache, uniqueId: %{public}" PRIu64 ".", surfaceId);
         return OHOS::GSERROR_OK;
     }
-
-    OHNativeWindow *nativeWindow = new OHNativeWindow();
-    nativeWindow->surface = utils->GetSurface(surfaceId);
-    if (nativeWindow->surface == nullptr) {
+    sptr<OHOS::Surface> surface = utils->GetSurface(surfaceId);
+    if (surface == nullptr) {
         BLOGE("window surface is null, surfaceId: %{public}" PRIu64 ".", surfaceId);
-        delete nativeWindow;
         return OHOS::SURFACE_ERROR_INVALID_PARAM;
     }
-
-    NativeObjectReference(nativeWindow);
-    utils->AddNativeWindow(nativeWindow->surface->GetUniqueId(), nativeWindow);
-    nativeWindow->surface->SetWptrNativeWindowToPSurface(nativeWindow);
-    *window = nativeWindow;
+    *window = CreateNativeWindowFromSurface(&surface);
     return OHOS::GSERROR_OK;
 }
 
