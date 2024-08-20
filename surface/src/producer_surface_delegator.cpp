@@ -79,6 +79,7 @@ GSError ProducerSurfaceDelegator::DetachBuffer(int32_t slot)
 
 int ProducerSurfaceDelegator::OnSetBufferQueueSize(MessageParcel &data, MessageParcel &reply)
 {
+    
     return ERR_NONE;
 }
 
