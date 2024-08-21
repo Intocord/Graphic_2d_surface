@@ -22,7 +22,10 @@ if (graphic_2d_ext_delegator && graphic_2d_ext_delegator_gni != "") {
 config("surface_config") {
   visibility = [ ":*" ]
 
-  include_dirs = [ "include" ]
+  include_dirs = [
+    "include",
+    "//base/hiviewdfx/hicollie/interfaces/native/innerkits/include/xcollie",
+  ]
 
   cflags = [
     "-Wall",
