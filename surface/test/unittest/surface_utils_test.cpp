@@ -212,9 +212,16 @@ HWTEST_F(SurfaceUtilsTest, ComputeTransformMatrix001, Function | MediumTest | Le
     crop.w = buffer->GetWidth();
     crop.h = buffer->GetHeight();
     GraphicTransformType transform = GraphicTransformType::GRAPHIC_FLIP_H;
+    
+    float emptyMatrix[16];
+    //invalid parameter
+    sptr<SurfaceBuffer> tmpBuffer = nullptr;
+    utils->ComputeTransformMatrix(matrix, 16, tmpBuffer, transform, crop);
+    ASSERT_EQ(matrix, emptyMatrix);
+    utils->ComputeTransformMatrixV2(matrix, 16, tmpBuffer, transform, crop);
+    ASSERT_EQ(matrix, emptyMatrix);
 
     // Compute matrix with normal crop
-    float emptyMatrix[16];
     utils->ComputeTransformMatrix(matrix, 16, buffer, transform, crop);
     ASSERT_NE(matrix, emptyMatrix);
     utils->ComputeTransformMatrixV2(matrix, 16, buffer, transform, crop);
