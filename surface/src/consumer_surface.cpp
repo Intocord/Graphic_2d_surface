@@ -24,9 +24,9 @@
 namespace OHOS {
 sptr<Surface> Surface::CreateSurfaceAsConsumer(std::string name, bool isShared)
 {
-    sptr<ConsumerSurface> surf = new(std::nothrow) ConsumerSurface(name, isShared);
-    if (surf == nullptr || surf->Init() != GSERROR_OK) {
-        BLOGE("Failure, Reason: consumer surf init failed");
+    sptr<ConsumerSurface> surf = new ConsumerSurface(name, isShared);
+    if (surf->Init() != GSERROR_OK) {
+        BLOGE("consumer surf init failed");
         return nullptr;
     }
     return surf;
@@ -34,9 +34,9 @@ sptr<Surface> Surface::CreateSurfaceAsConsumer(std::string name, bool isShared)
 
 sptr<IConsumerSurface> IConsumerSurface::Create(std::string name, bool isShared)
 {
-    sptr<ConsumerSurface> surf = new(std::nothrow) ConsumerSurface(name, isShared);
-    if (surf == nullptr || surf->Init() != GSERROR_OK) {
-        BLOGE("Failure, Reason: consumer surf init failed");
+    sptr<ConsumerSurface> surf = new ConsumerSurface(name, isShared);
+    if (surf->Init() != GSERROR_OK) {
+        BLOGE("consumer surf init failed");
         return nullptr;
     }
     return surf;
@@ -45,7 +45,6 @@ sptr<IConsumerSurface> IConsumerSurface::Create(std::string name, bool isShared)
 ConsumerSurface::ConsumerSurface(const std::string& name, bool isShared)
     : name_(name), isShared_(isShared)
 {
-    BLOGND("ConsumerSurface ctor, name: %{public}s", name.c_str());
     consumer_ = nullptr;
     producer_ = nullptr;
 }
@@ -57,8 +56,8 @@ ConsumerSurface::~ConsumerSurface()
         consumer_->SetStatus(false);
     }
     if (producer_ != nullptr) {
-        BLOGNI("~ConsumerSurface queueId: %{public}" PRIu64 "producer_: %{public}d",
-            producer_->GetUniqueId(), producer_->GetSptrRefCount());
+        BLOGI("~ConsumerSurface, producer_ sptrCnt: %{public}d, uniqueId: %{public}" PRIu64 ".",
+            producer_->GetSptrRefCount(), uniqueId_);
     }
     consumer_ = nullptr;
     producer_ = nullptr;
@@ -66,14 +65,11 @@ ConsumerSurface::~ConsumerSurface()
 
 GSError ConsumerSurface::Init()
 {
-    sptr<BufferQueue> queue_ = new(std::nothrow) BufferQueue(name_, isShared_);
-    if (queue_ == nullptr) {
-        BLOGN_FAILURE("Init failed for nullptr queue");
-        return GSERROR_NOT_SUPPORT;
-    }
-
-    producer_ = new(std::nothrow) BufferQueueProducer(queue_);
-    consumer_ = new(std::nothrow) BufferQueueConsumer(queue_);
+    sptr<BufferQueue> queue_ = new BufferQueue(name_, isShared_);
+    producer_ = new BufferQueueProducer(queue_);
+    consumer_ = new BufferQueueConsumer(queue_);
+    uniqueId_ = GetUniqueId();
+    BLOGD("ConsumerSurface Init, uniqueId: %{public}" PRIu64 ".", uniqueId_);
     return GSERROR_OK;
 }
 
@@ -104,8 +100,7 @@ GSError ConsumerSurface::AcquireBuffer(sptr<SurfaceBuffer>& buffer, sptr<SyncFen
         damage = damages[0];
         return GSERROR_OK;
     }
-    BLOGN_FAILURE("AcquireBuffer Success but the size of damages is %{public}zu is not 1, should Acquire damages.",
-        damages.size());
+    BLOGE("damages is %{public}zu, uniqueId: %{public}" PRIu64 ".", damages.size(), uniqueId_);
     return GSERROR_INVALID_ARGUMENTS;
 }
 
@@ -120,7 +115,7 @@ GSError ConsumerSurface::AcquireBuffer(sptr<SurfaceBuffer>& buffer, sptr<SyncFen
 
 GSError ConsumerSurface::ReleaseBuffer(sptr<SurfaceBuffer>& buffer, const sptr<SyncFence>& fence)
 {
-    if (consumer_ == nullptr) {
+    if (buffer == nullptr || consumer_ == nullptr) {
         return GSERROR_INVALID_ARGUMENTS;
     }
     return consumer_->ReleaseBuffer(buffer, fence);
@@ -141,11 +136,7 @@ GSError ConsumerSurface::AcquireBuffer(sptr<SurfaceBuffer>& buffer, int32_t& fen
 
 GSError ConsumerSurface::ReleaseBuffer(sptr<SurfaceBuffer>& buffer, int32_t fence)
 {
-    sptr<SyncFence> syncFence = new(std::nothrow) SyncFence(fence);
-    if (syncFence == nullptr) {
-        BLOGFE("ReleaseBuffer failed for nullptr syncFence.");
-        return GSERROR_NOT_SUPPORT;
-    }
+    sptr<SyncFence> syncFence = new SyncFence(fence);
     return ReleaseBuffer(buffer, syncFence);
 }
 
@@ -169,7 +160,7 @@ GSError ConsumerSurface::DetachBufferFromQueue(sptr<SurfaceBuffer> buffer)
 
 GSError ConsumerSurface::AttachBuffer(sptr<SurfaceBuffer>& buffer)
 {
-    if (consumer_ == nullptr) {
+    if (buffer == nullptr || consumer_ == nullptr) {
         return GSERROR_INVALID_ARGUMENTS;
     }
     return consumer_->AttachBuffer(buffer);
@@ -177,7 +168,7 @@ GSError ConsumerSurface::AttachBuffer(sptr<SurfaceBuffer>& buffer)
 
 GSError ConsumerSurface::AttachBuffer(sptr<SurfaceBuffer>& buffer, int32_t timeOut)
 {
-    if (consumer_ == nullptr) {
+    if (buffer == nullptr || consumer_ == nullptr) {
         return GSERROR_INVALID_ARGUMENTS;
     }
     return consumer_->AttachBuffer(buffer, timeOut);
@@ -185,7 +176,7 @@ GSError ConsumerSurface::AttachBuffer(sptr<SurfaceBuffer>& buffer, int32_t timeO
 
 GSError ConsumerSurface::DetachBuffer(sptr<SurfaceBuffer>& buffer)
 {
-    if (consumer_ == nullptr) {
+    if (buffer == nullptr || consumer_ == nullptr) {
         return GSERROR_INVALID_ARGUMENTS;
     }
     return consumer_->DetachBuffer(buffer);
@@ -193,7 +184,7 @@ GSError ConsumerSurface::DetachBuffer(sptr<SurfaceBuffer>& buffer)
 
 GSError ConsumerSurface::RegisterSurfaceDelegator(sptr<IRemoteObject> client)
 {
-    if (consumer_ == nullptr) {
+    if (client == nullptr || consumer_ == nullptr) {
         return GSERROR_INVALID_ARGUMENTS;
     }
     return consumer_->RegisterSurfaceDelegator(client, this);
@@ -272,13 +263,14 @@ GSError ConsumerSurface::SetUserData(const std::string& key, const std::string& 
 {
     std::lock_guard<std::mutex> lockGuard(lockMutex_);
     if (userData_.size() >= SURFACE_MAX_USER_DATA_COUNT) {
-        BLOGE("SetUserData failed: userData_ size out");
+        BLOGE("userData_ size(%{public}zu) out, uniqueId: %{public}" PRIu64 ".", userData_.size(), uniqueId_);
         return GSERROR_OUT_OF_RANGE;
     }
 
     auto iterUserData = userData_.find(key);
     if (iterUserData != userData_.end() && iterUserData->second == val) {
-        BLOGE("SetUserData failed: key:%{public}s, val:%{public}s exist", key.c_str(), val.c_str());
+        BLOGE("not find key:%{public}s, val:%{public}s exist, uniqueId: %{public}" PRIu64 ".",
+            key.c_str(), val.c_str(), uniqueId_);
         return GSERROR_API_FAILED;
     }
 
@@ -306,7 +298,7 @@ std::string ConsumerSurface::GetUserData(const std::string& key)
 
 GSError ConsumerSurface::RegisterConsumerListener(sptr<IBufferConsumerListener>& listener)
 {
-    if (consumer_ == nullptr) {
+    if (listener == nullptr || consumer_ == nullptr) {
         return GSERROR_INVALID_ARGUMENTS;
     }
     return consumer_->RegisterConsumerListener(listener);
@@ -314,7 +306,7 @@ GSError ConsumerSurface::RegisterConsumerListener(sptr<IBufferConsumerListener>&
 
 GSError ConsumerSurface::RegisterConsumerListener(IBufferConsumerListenerClazz *listener)
 {
-    if (consumer_ == nullptr) {
+    if (listener == nullptr || consumer_ == nullptr) {
         return GSERROR_INVALID_ARGUMENTS;
     }
     return consumer_->RegisterConsumerListener(listener);
@@ -322,7 +314,7 @@ GSError ConsumerSurface::RegisterConsumerListener(IBufferConsumerListenerClazz *
 
 GSError ConsumerSurface::RegisterReleaseListener(OnReleaseFunc func)
 {
-    if (consumer_ == nullptr) {
+    if (func == nullptr || consumer_ == nullptr) {
         return GSERROR_INVALID_ARGUMENTS;
     }
     return consumer_->RegisterReleaseListener(func);
@@ -330,7 +322,7 @@ GSError ConsumerSurface::RegisterReleaseListener(OnReleaseFunc func)
 
 GSError ConsumerSurface::RegisterDeleteBufferListener(OnDeleteBufferFunc func, bool isForUniRedraw)
 {
-    if (consumer_ == nullptr) {
+    if (func == nullptr || consumer_ == nullptr) {
         return GSERROR_INVALID_ARGUMENTS;
     }
     return consumer_->RegisterDeleteBufferListener(func, isForUniRedraw);
@@ -346,9 +338,13 @@ GSError ConsumerSurface::UnregisterConsumerListener()
 
 GSError ConsumerSurface::RegisterUserDataChangeListener(const std::string& funcName, OnUserDataChangeFunc func)
 {
+    if (func == nullptr) {
+        return GSERROR_INVALID_ARGUMENTS;
+    }
     std::lock_guard<std::mutex> lockGuard(lockMutex_);
     if (onUserDataChange_.find(funcName) != onUserDataChange_.end()) {
-        BLOGND("func already register");
+        BLOGD("already register func: %{public}s, uniqueId: %{public}" PRIu64 ".",
+            funcName.c_str(), uniqueId_);
         return GSERROR_INVALID_ARGUMENTS;
     }
     
@@ -360,7 +356,8 @@ GSError ConsumerSurface::UnRegisterUserDataChangeListener(const std::string& fun
 {
     std::lock_guard<std::mutex> lockGuard(lockMutex_);
     if (onUserDataChange_.erase(funcName) == 0) {
-        BLOGND("func doesn't register");
+        BLOGD("no register funcName: %{public}s, uniqueId: %{public}" PRIu64 ".",
+            funcName.c_str(), uniqueId_);
         return GSERROR_INVALID_ARGUMENTS;
     }
 
@@ -380,7 +377,7 @@ GSError ConsumerSurface::GoBackground()
         return GSERROR_INVALID_ARGUMENTS;
     }
     if (producer_ != nullptr) {
-        BLOGND("Queue Id:%{public}" PRIu64 "", producer_->GetUniqueId());
+        BLOGD("GoBackground, uniqueId: %{public}" PRIu64 ".", uniqueId_);
     }
     return consumer_->GoBackground();
 }
@@ -533,7 +530,7 @@ GraphicTransformType ConsumerSurface::GetTransformHint() const
     }
     GraphicTransformType transformHint = GraphicTransformType::GRAPHIC_ROTATE_BUTT;
     if (producer_->GetTransformHint(transformHint) != GSERROR_OK) {
-        BLOGNE("Warning ProducerSurface GetTransformHint failed.");
+        BLOGE("GetTransformHint failed, uniqueId: %{public}" PRIu64 ".", uniqueId_);
         return GraphicTransformType::GRAPHIC_ROTATE_BUTT;
     }
     return transformHint;
@@ -562,7 +559,7 @@ OHSurfaceSource ConsumerSurface::GetSurfaceSourceType() const
     }
     OHSurfaceSource sourceType = OHSurfaceSource::OH_SURFACE_SOURCE_DEFAULT;
     if (producer_->GetSurfaceSourceType(sourceType) != GSERROR_OK) {
-        BLOGNE("Warning GetSurfaceSourceType failed.");
+        BLOGE("GetSurfaceSourceType failed, uniqueId: %{public}" PRIu64 ".", uniqueId_);
         return OHSurfaceSource::OH_SURFACE_SOURCE_DEFAULT;
     }
     return sourceType;
@@ -583,7 +580,7 @@ std::string ConsumerSurface::GetSurfaceAppFrameworkType() const
     }
     std::string appFrameworkType = "";
     if (producer_->GetSurfaceAppFrameworkType(appFrameworkType) != GSERROR_OK) {
-        BLOGNE("Warning GetSurfaceAppFrameworkType failed.");
+        BLOGE("GetSurfaceAppFrameworkType failed, uniqueId: %{public}" PRIu64 ".", uniqueId_);
         return "";
     }
     return appFrameworkType;
@@ -654,5 +651,16 @@ GSError ConsumerSurface::IsSurfaceBufferInCache(uint32_t seqNum, bool& isInCache
         return SURFACE_ERROR_UNKOWN;
     }
     return consumer_->IsSurfaceBufferInCache(seqNum, isInCache);
+}
+
+GSError ConsumerSurface::AcquireLastFlushedBuffer(sptr<SurfaceBuffer> &buffer, sptr<SyncFence> &fence,
+    float matrix[16], uint32_t matrixSize, bool isUseNewMatrix)
+{
+    return GSERROR_NOT_SUPPORT;
+}
+
+GSError ConsumerSurface::ReleaseLastFlushedBuffer(sptr<SurfaceBuffer> buffer)
+{
+    return GSERROR_NOT_SUPPORT;
 }
 } // namespace OHOS

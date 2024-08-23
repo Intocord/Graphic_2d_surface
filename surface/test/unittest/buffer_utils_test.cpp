@@ -113,4 +113,111 @@ HWTEST_F(BufferUtilsTest, DumpToFileAsyncTest001, Function | MediumTest | Level2
 
     ASSERT_EQ(dumpFileSize, buffer->GetSize());
 }
+
+/*
+* Function: WriteToFile
+* Type: Function
+* Rank: Important(2)
+* EnvConditions: N/A
+* CaseDescription: 1. call DumpToFileAsync
+*                  2. check ret
+ */
+HWTEST_F(BufferUtilsTest, DumpToFileAsyncTest002, Function | MediumTest | Level2)
+{
+    const pid_t pid = GetRealPid();
+
+    // Alloc buffer
+    buffer = new SurfaceBufferImpl();
+    buffer->Alloc(requestConfig);
+
+    // Call DumpToFileAsync
+    GSError ret = DumpToFileAsync(pid, name_, buffer);
+    ASSERT_EQ(ret, OHOS::GSERROR_OK);
+
+    // Expect Buffer Dump to be completed within 20ms.
+    std::chrono::milliseconds dura(20);
+    std::this_thread::sleep_for(dura);
+
+    const std::string directory = "/data/storage/el1/base";
+    if (access(directory.c_str(), F_OK) == 0) {
+        const std::string prefix = "bq_" + std::to_string(pid) + "_" + name_;
+        size_t dumpFileSize = 0;
+        // Traverse the directory and find the dump file.
+        for (const auto& entry : fs::recursive_directory_iterator(directory)) {
+            if (entry.is_regular_file() && entry.path().filename().string().find(prefix) == 0) {
+                // Open the file to create a stream
+                std::ifstream dumpFile(entry.path(), std::ios::binary);
+                std::vector<uint8_t> file_data((std::istreambuf_iterator<char>(dumpFile)),
+                    std::istreambuf_iterator<char>());
+                // Get fileSize from the file stream
+                dumpFileSize = file_data.size();
+                dumpFile.close();
+                fs::remove(entry.path());
+                break;
+            }
+        }
+
+        ASSERT_EQ(dumpFileSize, buffer->GetSize());
+    }
+}
+
+/*
+* Function: WriteToFile
+* Type: Function
+* Rank: Important(2)
+* EnvConditions: N/A
+* CaseDescription: 1. call DumpToFileAsync
+*                  2. check ret
+ */
+HWTEST_F(BufferUtilsTest, DumpToFileAsyncTest003, Function | MediumTest | Level2)
+{
+    buffer = nullptr;
+    GSError ret = DumpToFileAsync(0, name_, buffer);
+    ASSERT_NE(ret, OHOS::GSERROR_OK);
+}
+
+/*
+* Function: SizeLimitTest
+* Type: Function
+* Rank: Important(2)
+* EnvConditions: N/A
+* CaseDescription: 1. make size bigger than SURFACE_PARCEL_SIZE_LIMIT and check the ret
+ */
+HWTEST_F(BufferUtilsTest, SizeLimitTest001, Function | MediumTest | Level2)
+{
+    MessageParcel parcel;
+    uint32_t size = SURFACE_PARCEL_SIZE_LIMIT + 1;
+
+    BufferFlushConfigWithDamages flushConfig = {
+        .damages = std::vector<Rect>(size),
+    };
+    WriteFlushConfig(parcel, flushConfig);
+    parcel.WriteUint32(size);
+    ReadFlushConfig(parcel, flushConfig);
+
+    auto infos = std::vector<BufferVerifyAllocInfo>(size);
+    WriteVerifyAllocInfo(parcel, infos);
+    parcel.WriteUint32(size);
+    ReadVerifyAllocInfo(parcel, infos);
+
+    auto metaData = std::vector<GraphicHDRMetaData>(size);
+    WriteHDRMetaData(parcel, metaData);
+    parcel.WriteUint32(size);
+    ReadHDRMetaData(parcel, metaData);
+
+    auto metaDataSet = std::vector<uint8_t>(size);
+    WriteHDRMetaDataSet(parcel, metaDataSet);
+    parcel.WriteUint32(size);
+    ReadHDRMetaDataSet(parcel, metaDataSet);
+
+    GraphicExtDataHandle *handle = static_cast<GraphicExtDataHandle *>(
+        malloc(sizeof(GraphicExtDataHandle) + sizeof(int32_t)));
+    handle->fd = -1;
+    handle->reserveInts = size;
+    handle->reserve[0] = 0;
+    sptr<SurfaceTunnelHandle> tunnelHandle = new SurfaceTunnelHandle();
+    WriteExtDataHandle(parcel, handle);
+    parcel.WriteUint32(size);
+    ReadExtDataHandle(parcel, tunnelHandle);
+}
 }

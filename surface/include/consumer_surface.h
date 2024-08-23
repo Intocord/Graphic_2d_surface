@@ -241,15 +241,9 @@ public:
 
     GSError GetSurfaceBufferTransformType(sptr<SurfaceBuffer> buffer, GraphicTransformType *transformType) override;
     GSError IsSurfaceBufferInCache(uint32_t seqNum, bool &isInCache) override;
-    SURFACE_HIDDEN GSError AcquireLastFlushedBuffer(sptr<SurfaceBuffer> &buffer, sptr<SyncFence> &fence,
-        float matrix[16], bool isUseNewMatrix) override
-    {
-        return GSERROR_NOT_SUPPORT;
-    }
-    SURFACE_HIDDEN GSError ReleaseLastFlushedBuffer(sptr<SurfaceBuffer> buffer) override
-    {
-        return GSERROR_NOT_SUPPORT;
-    }
+    GSError AcquireLastFlushedBuffer(sptr<SurfaceBuffer> &buffer, sptr<SyncFence> &fence,
+        float matrix[16], uint32_t matrixSize, bool isUseNewMatrix) override;
+    GSError ReleaseLastFlushedBuffer(sptr<SurfaceBuffer> buffer) override;
 private:
     std::map<std::string, std::string> userData_;
     sptr<BufferQueueProducer> producer_ = nullptr;
@@ -258,6 +252,7 @@ private:
     bool isShared_ = false;
     std::map<std::string, OnUserDataChangeFunc> onUserDataChange_;
     std::mutex lockMutex_;
+    uint64_t uniqueId_ = 0;
 };
 } // namespace OHOS
 

@@ -77,6 +77,11 @@ GSError ProducerSurfaceDelegator::DetachBuffer(int32_t slot)
     return GSERROR_OK;
 }
 
+int ProducerSurfaceDelegator::OnSetBufferQueueSize(MessageParcel &data, MessageParcel &reply)
+{
+    return ERR_NONE;
+}
+
 int ProducerSurfaceDelegator::OnDequeueBuffer(MessageParcel &data, MessageParcel &reply)
 {
     return ERR_NONE;
@@ -98,6 +103,24 @@ GSError ProducerSurfaceDelegator::RetryFlushBuffer(sptr<SurfaceBuffer>& buffer, 
                                                    BufferFlushConfig& config)
 {
     return GSERROR_OK;
+}
+
+bool ProducerSurfaceDelegator::HasSlotInSet(int32_t slot)
+{
+    std::lock_guard<std::mutex> setLock(dequeueFailedSetMutex_);
+    return dequeueFailedSet_.find(slot) != dequeueFailedSet_.end();
+}
+
+void ProducerSurfaceDelegator::InsertSlotIntoSet(int32_t slot)
+{
+    std::lock_guard<std::mutex> setLock(dequeueFailedSetMutex_);
+    dequeueFailedSet_.insert(slot);
+}
+
+void ProducerSurfaceDelegator::EraseSlotFromSet(int32_t slot)
+{
+    std::lock_guard<std::mutex> setLock(dequeueFailedSetMutex_);
+    dequeueFailedSet_.erase(slot);
 }
 
 } // namespace OHOS

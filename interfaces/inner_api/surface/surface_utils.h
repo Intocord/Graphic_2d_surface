@@ -32,9 +32,9 @@ public:
     // remove surface by uniqueId.
     SurfaceError Remove(uint64_t uniqueId);
     // Compute transform matrix
-    void ComputeTransformMatrix(float matrix[16],
+    void ComputeTransformMatrix(float matrix[16], uint32_t matrixSize,
         sptr<SurfaceBuffer>& buffer, GraphicTransformType& transform, Rect& crop);
-    void ComputeTransformMatrixV2(float matrix[16],
+    void ComputeTransformMatrixV2(float matrix[16], uint32_t matrixSize,
         sptr<SurfaceBuffer>& buffer, GraphicTransformType& transform, Rect& crop);
 
     void* GetNativeWindow(uint64_t uniqueId);
@@ -45,7 +45,6 @@ private:
     SurfaceUtils() = default;
     virtual ~SurfaceUtils();
     std::array<float, 16> MatrixProduct(const std::array<float, 16>& lMat, const std::array<float, 16>& rMat);
-    std::array<float, 16> MatrixProductV2(const std::array<float, 16>& lMat, const std::array<float, 16>& rMat);
     static constexpr int32_t TRANSFORM_MATRIX_ELE_COUNT = 16;
     void ComputeTransformByMatrix(GraphicTransformType& transform,
         std::array<float, TRANSFORM_MATRIX_ELE_COUNT> *transformMatrix);

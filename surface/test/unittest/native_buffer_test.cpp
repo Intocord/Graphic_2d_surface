@@ -60,6 +60,24 @@ void NativeBufferTest::TearDownTestCase()
 }
 
 /*
+* Function: OH_NativeBufferFromSurfaceBuffer
+* Type: Function
+* Rank: Important(2)
+* EnvConditions: N/A
+* CaseDescription: 1. call OH_NativeBufferFromSurfaceBuffer by abnormal input
+*                  2. check ret
+*/
+HWTEST_F(NativeBufferTest, OH_NativeBufferFromSurfaceBuffer001, Function | MediumTest | Level2)
+{
+    sptr<OHOS::SurfaceBuffer> surfaceBuffer = OHOS::SurfaceBuffer::Create();
+    NativeWindowBuffer* nativeWindowBuffer = OH_NativeWindow_CreateNativeWindowBufferFromSurfaceBuffer(&surfaceBuffer);
+    ASSERT_NE(nativeWindowBuffer, nullptr);
+    nativeWindowBuffer->sfbuffer = nullptr;
+    OH_NativeBuffer* nativeBuffer = OH_NativeBufferFromNativeWindowBuffer(nativeWindowBuffer);
+    ASSERT_EQ(nativeBuffer, nullptr);
+}
+
+/*
 * Function: OH_NativeBuffer_Alloc
 * Type: Function
 * Rank: Important(2)
@@ -223,28 +241,6 @@ HWTEST_F(NativeBufferTest, OHNativeBufferGetSeqNum003, Function | MediumTest | L
     ASSERT_EQ(ret, GSERROR_OK);
     buffer = OH_NativeBuffer_Alloc(&config);
     ASSERT_EQ(oldSeq + 1, OH_NativeBuffer_GetSeqNum(buffer));
-}
-
-/*
-* Function: OH_NativeBuffer_GetBufferHandle
-* Type: Function
-* Rank: Important(2)
-* EnvConditions: N/A
-* CaseDescription: 1. call OH_NativeBuffer_GetBufferHandle
-*                  2. check result
-*/
-HWTEST_F(NativeBufferTest, OHNativeBufferGetBufferHandle001, Function | MediumTest | Level2)
-{
-    const BufferHandle* handle = OH_NativeBuffer_GetBufferHandle(buffer);
-    ASSERT_NE(handle, nullptr);
-    int32_t ret = FreeBufferHandle(nullptr);
-    ASSERT_EQ(ret, 0);
-    BufferHandle* cloneHandle = CloneBufferHandle(nullptr);
-    ASSERT_EQ(cloneHandle, nullptr);
-    cloneHandle = CloneBufferHandle(handle);
-    ASSERT_NE(cloneHandle, nullptr);
-    ASSERT_NE(handle, nullptr);
-    ASSERT_EQ(cloneHandle->width, handle->width);
 }
 
 /*
@@ -665,6 +661,10 @@ HWTEST_F(NativeBufferTest, NativeBufferFromNativeWindowBuffer003, Function | Med
     NativeWindowBuffer nativeWindowBuffer;
     ret = OH_NativeBuffer_FromNativeWindowBuffer(&nativeWindowBuffer, nullptr);
     ASSERT_EQ(ret, OHOS::GSERROR_INVALID_ARGUMENTS);
+
+    OH_NativeBuffer_GetNativeBufferConfig(nullptr, nullptr);
+    OH_NativeBuffer_GetNativeBufferConfig(buffer, nullptr);
+    ASSERT_EQ(OH_NativeBuffer_GetBufferHandle(nullptr), nullptr);
 }
 
 /*

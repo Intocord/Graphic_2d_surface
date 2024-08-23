@@ -15,6 +15,8 @@
 
 #include "buffer_client_producer.h"
 
+#include <cinttypes>
+
 #include <iremote_stub.h>
 #include "buffer_log.h"
 #include "buffer_utils.h"
@@ -58,7 +60,7 @@ BufferClientProducer::~BufferClientProducer()
 GSError BufferClientProducer::MessageVariables(MessageParcel &arg)
 {
     if (!(arg).WriteInterfaceToken(GetDescriptor())) {
-        BLOGE("write interface token failed");
+        BLOGE("WriteInterfaceToken failed, uniqueId: %{public}" PRIu64 ".", uniqueId_);
         return GSERROR_BINDER;
     }
     return GSERROR_OK;
@@ -67,9 +69,14 @@ GSError BufferClientProducer::MessageVariables(MessageParcel &arg)
 GSError BufferClientProducer::SendRequest(uint32_t command, MessageParcel &arg,
                                           MessageParcel &reply, MessageOption &opt)
 {
-    int32_t ret = Remote()->SendRequest(command, arg, reply, opt);
+    sptr<IRemoteObject> remote = Remote();
+    if (remote == nullptr) {
+        BLOGE("Remote is nullptr, uniqueId: %{public}" PRIu64 ".", uniqueId_);
+        return GSERROR_SERVER_ERROR;
+    }
+    int32_t ret = remote->SendRequest(command, arg, reply, opt);
     if (ret != ERR_NONE) {
-        BLOGN_FAILURE("SendRequest return %{public}d", ret);
+        BLOGE("SendRequest ret: %{public}d, uniqueId: %{public}" PRIu64 ".", ret, uniqueId_);
         return GSERROR_BINDER;
     }
     return GSERROR_OK;
@@ -79,7 +86,7 @@ GSError BufferClientProducer::CheckRetval(MessageParcel &reply)
 {
     int32_t ret = reply.ReadInt32();
     if (ret != GSERROR_OK) {
-        BLOGN_FAILURE("Remote return %{public}d", ret);
+        BLOGE("Remote ret: %{public}d, uniqueId: %{public}" PRIu64 ".", ret, uniqueId_);
         return static_cast<GSError>(ret);
     }
     return GSERROR_OK;
@@ -132,7 +139,7 @@ GSError BufferClientProducer::RequestBuffers(const BufferRequestConfig &config,
 
     num = reply.ReadUint32();
     if (num > SURFACE_MAX_QUEUE_SIZE || num == 0) {
-        BLOGNE("num is invalid, %{public}u", num);
+        BLOGE("num is invalid, %{public}u, uniqueId: %{public}" PRIu64 ".", num, uniqueId_);
         return SURFACE_ERROR_UNKOWN;
     }
     
@@ -158,7 +165,7 @@ GSError BufferClientProducer::RequestBuffers(const BufferRequestConfig &config,
 }
 
 GSError BufferClientProducer::GetLastFlushedBufferCommon(sptr<SurfaceBuffer>& buffer,
-    sptr<SyncFence>& fence, float matrix[16], bool isUseNewMatrix, uint32_t command)
+    sptr<SyncFence>& fence, float matrix[16], uint32_t matrixSize, bool isUseNewMatrix, uint32_t command)
 {
     DEFINE_MESSAGE_VARIABLES(arguments, reply, option);
     arguments.WriteBool(isUseNewMatrix);
@@ -180,9 +187,9 @@ GSError BufferClientProducer::GetLastFlushedBufferCommon(sptr<SurfaceBuffer>& bu
     fence = SyncFence::ReadFromMessageParcel(reply);
     std::vector<float> readMatrixVector;
     reply.ReadFloatVector(&readMatrixVector);
-    if (memcpy_s(matrix, MATRIX4_SIZE * sizeof(float),
+    if (memcpy_s(matrix, matrixSize * sizeof(float),
         readMatrixVector.data(), readMatrixVector.size() * sizeof(float)) != EOK) {
-        BLOGN_FAILURE("memcpy_s fail");
+        BLOGE("memcpy_s fail, uniqueId: %{public}" PRIu64 ".", uniqueId_);
         return SURFACE_ERROR_UNKOWN;
     }
     return GSERROR_OK;
@@ -192,7 +199,7 @@ GSError BufferClientProducer::GetLastFlushedBuffer(sptr<SurfaceBuffer>& buffer,
     sptr<SyncFence>& fence, float matrix[16], bool isUseNewMatrix)
 {
     return GetLastFlushedBufferCommon(buffer, fence,
-        matrix, isUseNewMatrix, BUFFER_PRODUCER_GET_LAST_FLUSHED_BUFFER);
+        matrix, MATRIX4_SIZE, isUseNewMatrix, BUFFER_PRODUCER_GET_LAST_FLUSHED_BUFFER);
 }
 
 GSError BufferClientProducer::GetProducerInitInfo(ProducerInitInfo &info)
@@ -204,13 +211,9 @@ GSError BufferClientProducer::GetProducerInitInfo(ProducerInitInfo &info)
     reply.ReadInt32(info.width);
     reply.ReadInt32(info.height);
     reply.ReadUint64(info.uniqueId);
+    uniqueId_ = info.uniqueId;
     reply.ReadString(info.name);
-    int32_t ret = reply.ReadInt32();
-    if (ret != GSERROR_OK) {
-        BLOGN_FAILURE("Remote return %{public}d", ret);
-        return static_cast<GSError>(ret);
-    }
-    return GSERROR_OK;
+    return CheckRetval(reply);
 }
 
 GSError BufferClientProducer::CancelBuffer(uint32_t sequence, sptr<BufferExtraData> bedata)
@@ -221,11 +224,7 @@ GSError BufferClientProducer::CancelBuffer(uint32_t sequence, sptr<BufferExtraDa
     bedata->WriteToParcel(arguments);
 
     SEND_REQUEST(BUFFER_PRODUCER_CANCEL_BUFFER, arguments, reply, option);
-    GSError ret = CheckRetval(reply);
-    if (ret != GSERROR_OK) {
-        return ret;
-    }
-    return GSERROR_OK;
+    return CheckRetval(reply);
 }
 
 GSError BufferClientProducer::FlushBuffer(uint32_t sequence, sptr<BufferExtraData> bedata,
@@ -267,12 +266,9 @@ GSError BufferClientProducer::FlushBuffers(const std::vector<uint32_t> &sequence
         WriteFlushConfig(arguments, configs[i]);
     }
     SEND_REQUEST(BUFFER_PRODUCER_FLUSH_BUFFERS, arguments, reply, option);
-    GSError ret = CheckRetval(reply);
-    if (ret != GSERROR_OK) {
-        return ret;
-    }
-    return GSERROR_OK;
+    return CheckRetval(reply);
 }
+
 GSError BufferClientProducer::AttachBufferToQueue(sptr<SurfaceBuffer> buffer)
 {
     DEFINE_MESSAGE_VARIABLES(arguments, reply, option);
@@ -280,15 +276,11 @@ GSError BufferClientProducer::AttachBufferToQueue(sptr<SurfaceBuffer> buffer)
     WriteSurfaceBufferImpl(arguments, sequence, buffer);
     GSError ret = buffer->WriteBufferRequestConfig(arguments);
     if (ret != GSERROR_OK) {
-        BLOGN_FAILURE("WriteBufferRequestConfig failed, return %{public}d", ret);
+        BLOGE("WriteBufferRequestConfig ret: %{public}d, uniqueId: %{public}" PRIu64 ".", ret, uniqueId_);
         return ret;
     }
     SEND_REQUEST(BUFFER_PRODUCER_ATTACH_BUFFER_TO_QUEUE, arguments, reply, option);
-    ret = CheckRetval(reply);
-    if (ret != GSERROR_OK) {
-        return ret;
-    }
-    return GSERROR_OK;
+    return CheckRetval(reply);
 }
 
 GSError BufferClientProducer::DetachBufferFromQueue(sptr<SurfaceBuffer> buffer)
@@ -297,11 +289,7 @@ GSError BufferClientProducer::DetachBufferFromQueue(sptr<SurfaceBuffer> buffer)
     uint32_t sequence = buffer->GetSeqNum();
     WriteSurfaceBufferImpl(arguments, sequence, buffer);
     SEND_REQUEST(BUFFER_PRODUCER_DETACH_BUFFER_FROM_QUEUE, arguments, reply, option);
-    GSError ret = CheckRetval(reply);
-    if (ret != GSERROR_OK) {
-        return ret;
-    }
-    return GSERROR_OK;
+    return CheckRetval(reply);
 }
 
 GSError BufferClientProducer::AttachBuffer(sptr<SurfaceBuffer>& buffer)
@@ -316,11 +304,7 @@ GSError BufferClientProducer::AttachBuffer(sptr<SurfaceBuffer>& buffer, int32_t 
     WriteSurfaceBufferImpl(arguments, sequence, buffer);
     arguments.WriteInt32(timeOut);
     SEND_REQUEST(BUFFER_PRODUCER_ATTACH_BUFFER, arguments, reply, option);
-    GSError ret = CheckRetval(reply);
-    if (ret != GSERROR_OK) {
-        return ret;
-    }
-    return GSERROR_OK;
+    return CheckRetval(reply);
 }
 
 GSError BufferClientProducer::DetachBuffer(sptr<SurfaceBuffer>& buffer)
@@ -335,22 +319,14 @@ GSError BufferClientProducer::RegisterReleaseListener(sptr<IProducerListener> li
     arguments.WriteRemoteObject(listener->AsObject());
 
     SEND_REQUEST(BUFFER_PRODUCER_REGISTER_RELEASE_LISTENER, arguments, reply, option);
-    GSError ret = CheckRetval(reply);
-    if (ret != GSERROR_OK) {
-        return ret;
-    }
-    return GSERROR_OK;
+    return CheckRetval(reply);
 }
 
 GSError BufferClientProducer::UnRegisterReleaseListener()
 {
     DEFINE_MESSAGE_VARIABLES(arguments, reply, option);
     SEND_REQUEST(BUFFER_PRODUCER_UNREGISTER_RELEASE_LISTENER, arguments, reply, option);
-    GSError ret = CheckRetval(reply);
-    if (ret != GSERROR_OK) {
-        return ret;
-    }
-    return GSERROR_OK;
+    return CheckRetval(reply);
 }
 
 uint32_t BufferClientProducer::GetQueueSize()
@@ -369,12 +345,7 @@ GSError BufferClientProducer::SetQueueSize(uint32_t queueSize)
     arguments.WriteUint32(queueSize);
 
     SEND_REQUEST(BUFFER_PRODUCER_SET_QUEUE_SIZE, arguments, reply, option);
-    GSError ret = CheckRetval(reply);
-    if (ret != GSERROR_OK) {
-        return ret;
-    }
-
-    return GSERROR_OK;
+    return CheckRetval(reply);
 }
 
 GSError BufferClientProducer::GetName(std::string &name)
@@ -394,7 +365,7 @@ GSError BufferClientProducer::GetName(std::string &name)
         return ret;
     }
     if (reply.ReadString(name) == false) {
-        BLOGN_FAILURE("reply.ReadString return false");
+        BLOGE("reply.ReadString return false, uniqueId: %{public}" PRIu64 ".", uniqueId_);
         return GSERROR_BINDER;
     }
     {
@@ -439,7 +410,7 @@ GSError BufferClientProducer::GetNameAndUniqueId(std::string& name, uint64_t& un
         return ret;
     }
     if (reply.ReadString(name) == false) {
-        BLOGN_FAILURE("reply.ReadString return false");
+        BLOGE("reply.ReadString return false, uniqueId: %{public}" PRIu64 ".", uniqueId_);
         return GSERROR_BINDER;
     }
 
@@ -478,12 +449,7 @@ GSError BufferClientProducer::SetDefaultUsage(uint64_t usage)
 
     SEND_REQUEST(BUFFER_PRODUCER_SET_DEFAULT_USAGE, arguments, reply, option);
 
-    GSError ret = CheckRetval(reply);
-    if (ret != GSERROR_OK) {
-        return ret;
-    }
-
-    return GSERROR_OK;
+    return CheckRetval(reply);
 }
 
 uint64_t BufferClientProducer::GetDefaultUsage()
@@ -501,12 +467,7 @@ GSError BufferClientProducer::CleanCache(bool cleanAll)
 
     arguments.WriteBool(cleanAll);
     SEND_REQUEST(BUFFER_PRODUCER_CLEAN_CACHE, arguments, reply, option);
-    GSError ret = CheckRetval(reply);
-    if (ret != GSERROR_OK) {
-        return ret;
-    }
-
-    return GSERROR_OK;
+    return CheckRetval(reply);
 }
 
 GSError BufferClientProducer::GoBackground()
@@ -514,12 +475,7 @@ GSError BufferClientProducer::GoBackground()
     DEFINE_MESSAGE_VARIABLES(arguments, reply, option);
 
     SEND_REQUEST(BUFFER_PRODUCER_GO_BACKGROUND, arguments, reply, option);
-    GSError ret = CheckRetval(reply);
-    if (ret != GSERROR_OK) {
-        return ret;
-    }
-
-    return GSERROR_OK;
+    return CheckRetval(reply);
 }
 
 GSError BufferClientProducer::SetTransform(GraphicTransformType transform)
@@ -563,7 +519,7 @@ GSError BufferClientProducer::IsSupportedAlloc(const std::vector<BufferVerifyAll
     }
 
     if (reply.ReadBoolVector(&supporteds) == false) {
-        BLOGN_FAILURE("reply.ReadBoolVector return false");
+        BLOGE("reply.ReadBoolVector return false, uniqueId: %{public}" PRIu64 ".", uniqueId_);
         return GSERROR_BINDER;
     }
 
@@ -575,11 +531,7 @@ GSError BufferClientProducer::Connect()
     DEFINE_MESSAGE_VARIABLES(arguments, reply, option);
 
     SEND_REQUEST(BUFFER_PRODUCER_CONNECT, arguments, reply, option);
-    GSError ret = CheckRetval(reply);
-    if (ret != GSERROR_OK) {
-        return ret;
-    }
-    return GSERROR_OK;
+    return CheckRetval(reply);
 }
 
 GSError BufferClientProducer::Disconnect()
@@ -587,11 +539,7 @@ GSError BufferClientProducer::Disconnect()
     DEFINE_MESSAGE_VARIABLES(arguments, reply, option);
 
     SEND_REQUEST(BUFFER_PRODUCER_DISCONNECT, arguments, reply, option);
-    GSError ret = CheckRetval(reply);
-    if (ret != GSERROR_OK) {
-        return ret;
-    }
-    return GSERROR_OK;
+    return CheckRetval(reply);
 }
 
 GSError BufferClientProducer::SetScalingMode(uint32_t sequence, ScalingMode scalingMode)
@@ -600,12 +548,7 @@ GSError BufferClientProducer::SetScalingMode(uint32_t sequence, ScalingMode scal
     arguments.WriteUint32(sequence);
     arguments.WriteInt32(static_cast<int32_t>(scalingMode));
     SEND_REQUEST(BUFFER_PRODUCER_SET_SCALING_MODE, arguments, reply, option);
-    GSError ret = CheckRetval(reply);
-    if (ret != GSERROR_OK) {
-        return ret;
-    }
-
-    return GSERROR_OK;
+    return CheckRetval(reply);
 }
 
 GSError BufferClientProducer::SetScalingMode(ScalingMode scalingMode)
@@ -613,12 +556,7 @@ GSError BufferClientProducer::SetScalingMode(ScalingMode scalingMode)
     DEFINE_MESSAGE_VARIABLES(arguments, reply, option);
     arguments.WriteInt32(static_cast<int32_t>(scalingMode));
     SEND_REQUEST(BUFFER_PRODUCER_SET_SCALING_MODEV2, arguments, reply, option);
-    GSError ret = CheckRetval(reply);
-    if (ret != GSERROR_OK) {
-        return ret;
-    }
-
-    return GSERROR_OK;
+    return CheckRetval(reply);
 }
 
 GSError BufferClientProducer::SetBufferHold(bool hold)
@@ -626,12 +564,7 @@ GSError BufferClientProducer::SetBufferHold(bool hold)
     DEFINE_MESSAGE_VARIABLES(arguments, reply, option);
     arguments.WriteBool(hold);
     SEND_REQUEST(BUFFER_PRODUCER_SET_BUFFER_HOLD, arguments, reply, option);
-    GSError ret = CheckRetval(reply);
-    if (ret != GSERROR_OK) {
-        return ret;
-    }
-
-    return GSERROR_OK;
+    return CheckRetval(reply);
 }
 
 GSError BufferClientProducer::SetMetaData(uint32_t sequence, const std::vector<GraphicHDRMetaData> &metaData)
@@ -640,12 +573,7 @@ GSError BufferClientProducer::SetMetaData(uint32_t sequence, const std::vector<G
     arguments.WriteUint32(sequence);
     WriteHDRMetaData(arguments, metaData);
     SEND_REQUEST(BUFFER_PRODUCER_SET_METADATA, arguments, reply, option);
-    GSError ret = CheckRetval(reply);
-    if (ret != GSERROR_OK) {
-        return ret;
-    }
-
-    return GSERROR_OK;
+    return CheckRetval(reply);
 }
 
 GSError BufferClientProducer::SetMetaDataSet(uint32_t sequence, GraphicHDRMetadataKey key,
@@ -656,12 +584,7 @@ GSError BufferClientProducer::SetMetaDataSet(uint32_t sequence, GraphicHDRMetada
     arguments.WriteUint32(static_cast<uint32_t>(key));
     WriteHDRMetaDataSet(arguments, metaData);
     SEND_REQUEST(BUFFER_PRODUCER_SET_METADATASET, arguments, reply, option);
-    GSError ret = CheckRetval(reply);
-    if (ret != GSERROR_OK) {
-        return ret;
-    }
-
-    return GSERROR_OK;
+    return CheckRetval(reply);
 }
 
 GSError BufferClientProducer::SetTunnelHandle(const GraphicExtDataHandle *handle)
@@ -674,11 +597,7 @@ GSError BufferClientProducer::SetTunnelHandle(const GraphicExtDataHandle *handle
         WriteExtDataHandle(arguments, handle);
     }
     SEND_REQUEST(BUFFER_PRODUCER_SET_TUNNEL_HANDLE, arguments, reply, option);
-    GSError ret = CheckRetval(reply);
-    if (ret != GSERROR_OK) {
-        return ret;
-    }
-    return GSERROR_OK;
+    return CheckRetval(reply);
 }
 
 GSError BufferClientProducer::GetPresentTimestamp(uint32_t sequence, GraphicPresentTimestampType type, int64_t &time)
@@ -725,12 +644,7 @@ GSError BufferClientProducer::SetTransformHint(GraphicTransformType transformHin
     arguments.WriteUint32(static_cast<uint32_t>(transformHint));
 
     SEND_REQUEST(BUFFER_PRODUCER_SET_TRANSFORMHINT, arguments, reply, option);
-    GSError ret = CheckRetval(reply);
-    if (ret != GSERROR_OK) {
-        return ret;
-    }
-
-    return GSERROR_OK;
+    return CheckRetval(reply);
 }
 
 GSError BufferClientProducer::SetSurfaceSourceType(OHSurfaceSource sourceType)
@@ -738,12 +652,7 @@ GSError BufferClientProducer::SetSurfaceSourceType(OHSurfaceSource sourceType)
     DEFINE_MESSAGE_VARIABLES(arguments, reply, option);
     arguments.WriteUint32(static_cast<uint32_t>(sourceType));
     SEND_REQUEST(BUFFER_PRODUCER_SET_SOURCE_TYPE, arguments, reply, option);
-    GSError ret = CheckRetval(reply);
-    if (ret != GSERROR_OK) {
-        return ret;
-    }
-
-    return GSERROR_OK;
+    return CheckRetval(reply);
 }
 
 GSError BufferClientProducer::GetSurfaceSourceType(OHSurfaceSource &sourceType)
@@ -763,12 +672,7 @@ GSError BufferClientProducer::SetSurfaceAppFrameworkType(std::string appFramewor
     DEFINE_MESSAGE_VARIABLES(arguments, reply, option);
     arguments.WriteString(appFrameworkType);
     SEND_REQUEST(BUFFER_PRODUCER_SET_APP_FRAMEWORK_TYPE, arguments, reply, option);
-    GSError ret = CheckRetval(reply);
-    if (ret != GSERROR_OK) {
-        return ret;
-    }
-
-    return GSERROR_OK;
+    return CheckRetval(reply);
 }
 
 GSError BufferClientProducer::GetSurfaceAppFrameworkType(std::string &appFrameworkType)
@@ -790,12 +694,7 @@ GSError BufferClientProducer::SetHdrWhitePointBrightness(float brightness)
     arguments.WriteFloat(brightness);
 
     SEND_REQUEST(BUFFER_PRODUCER_SET_HDRWHITEPOINTBRIGHTNESS, arguments, reply, option);
-    GSError ret = CheckRetval(reply);
-    if (ret != GSERROR_OK) {
-        return ret;
-    }
-
-    return GSERROR_OK;
+    return CheckRetval(reply);
 }
 
 GSError BufferClientProducer::SetSdrWhitePointBrightness(float brightness)
@@ -805,19 +704,14 @@ GSError BufferClientProducer::SetSdrWhitePointBrightness(float brightness)
     arguments.WriteFloat(brightness);
 
     SEND_REQUEST(BUFFER_PRODUCER_SET_SDRWHITEPOINTBRIGHTNESS, arguments, reply, option);
-    GSError ret = CheckRetval(reply);
-    if (ret != GSERROR_OK) {
-        return ret;
-    }
-
-    return GSERROR_OK;
+    return CheckRetval(reply);
 }
 
 GSError BufferClientProducer::AcquireLastFlushedBuffer(sptr<SurfaceBuffer> &buffer, sptr<SyncFence> &fence,
-    float matrix[16], bool isUseNewMatrix)
+    float matrix[16], uint32_t matrixSize, bool isUseNewMatrix)
 {
     return GetLastFlushedBufferCommon(buffer, fence,
-        matrix, isUseNewMatrix, BUFFER_PRODUCER_ACQUIRE_LAST_FLUSHED_BUFFER);
+        matrix, matrixSize, isUseNewMatrix, BUFFER_PRODUCER_ACQUIRE_LAST_FLUSHED_BUFFER);
 }
 
 GSError BufferClientProducer::ReleaseLastFlushedBuffer(uint32_t sequence)
@@ -825,11 +719,6 @@ GSError BufferClientProducer::ReleaseLastFlushedBuffer(uint32_t sequence)
     DEFINE_MESSAGE_VARIABLES(arguments, reply, option);
     arguments.WriteUint32(sequence);
     SEND_REQUEST(BUFFER_PRODUCER_RELEASE_LAST_FLUSHED_BUFFER, arguments, reply, option);
-    GSError ret = CheckRetval(reply);
-    if (ret != GSERROR_OK) {
-        return ret;
-    }
-
-    return GSERROR_OK;
+    return CheckRetval(reply);
 }
 }; // namespace OHOS

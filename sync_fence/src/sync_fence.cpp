@@ -25,7 +25,6 @@
 #include <sys/poll.h>
 #include <linux/sync_file.h>
 #include <sys/ioctl.h>
-#include "sw_sync.h"
 #include "hilog/log.h"
 
 namespace OHOS {
@@ -52,61 +51,6 @@ constexpr int32_t INVALID_FD = -1;
 const sptr<SyncFence> SyncFence::INVALID_FENCE = sptr<SyncFence>(new SyncFence(INVALID_FD));
 const ns_sec_t SyncFence::INVALID_TIMESTAMP = -1;
 const ns_sec_t SyncFence::FENCE_PENDING_TIMESTAMP = INT64_MAX;
-
-SyncTimeline::SyncTimeline() noexcept
-{
-    if (!IsSupportSoftwareSync()) {
-        UTILS_LOGE("don't support SyncTimeline");
-        return;
-    }
-    int32_t fd = CreateSyncTimeline();
-    if (fd > 0) {
-        timeLineFd_ = fd;
-    }
-}
-
-SyncTimeline::~SyncTimeline() noexcept
-{
-    if (timeLineFd_ > 0) {
-        close(timeLineFd_);
-        timeLineFd_ = -1;
-        isValid_ = false;
-    }
-}
-
-int32_t SyncTimeline::IncreaseSyncPoint(uint32_t step)
-{
-    if (timeLineFd_ < 0) {
-        return -1;
-    }
-    return IncreaseSyncPointOnTimeline(timeLineFd_, step);
-}
-
-bool SyncTimeline::IsValid()
-{
-    if (timeLineFd_ > 0) {
-        if (fcntl(timeLineFd_, F_GETFD, 0) < 0) {
-            return false;
-        } else {
-            return true;
-        }
-    } else {
-        return false;
-    }
-}
-
-int32_t SyncTimeline::GenerateFence(std::string name, uint32_t point)
-{
-    if (timeLineFd_ < 0) {
-        return -1;
-    }
-    int32_t fd = CreateSyncFence(timeLineFd_, name.c_str(), point);
-    if (fd < 0) {
-        UTILS_LOGE("Fail to CreateSyncFence");
-        return -1;
-    }
-    return fd;
-}
 
 SyncFence::SyncFence(int32_t fenceFd) : fenceFd_(fenceFd)
 {
@@ -145,24 +89,24 @@ int32_t SyncFence::Wait(uint32_t timeout)
     return retCode < 0 ? -errno : 0;
 }
 
-int SyncFence::SyncMerge(const char *name, int fd1, int fd2)
+int32_t SyncFence::SyncMerge(const char *name, int32_t fd1, int32_t fd2, int32_t &newFenceFd)
 {
-    int retCode = -1;
-    struct sync_merge_data syncMergeData = {0};
+    struct sync_merge_data syncMergeData = {};
     syncMergeData.fd2 = fd2;
     if (strcpy_s(syncMergeData.name, sizeof(syncMergeData.name), name)) {
         UTILS_LOGE("SyncMerge ctrcpy fence name failed.");
-        return retCode;
+        return -1;
     }
 
-    retCode = ioctl(fd1, SYNC_IOC_MERGE, &syncMergeData);
+    int32_t retCode = ioctl(fd1, SYNC_IOC_MERGE, &syncMergeData);
     if (retCode < 0) {
         errno = EINVAL;
-        UTILS_LOGE("Fence merge failed, errno is %{public}d.", errno);
-        return retCode;
+        UTILS_LOGE("Fence merge failed, errno: %{public}d, ret: %{public}d.", errno, retCode);
+        return -1;
     }
 
-    return syncMergeData.fence;
+    newFenceFd = syncMergeData.fence;
+    return 0;
 }
 
 sptr<SyncFence> SyncFence::MergeFence(const std::string &name,
@@ -173,11 +117,11 @@ sptr<SyncFence> SyncFence::MergeFence(const std::string &name,
     int32_t fenceFd2 = fence2->fenceFd_;
 
     if (fenceFd1 >= 0 && fenceFd2 >= 0) {
-        newFenceFd = SyncFence::SyncMerge(name.c_str(), fenceFd1, fenceFd2);
+        (void)SyncFence::SyncMerge(name.c_str(), fenceFd1, fenceFd2, newFenceFd);
     } else if (fenceFd1 >= 0) {
-        newFenceFd = SyncFence::SyncMerge(name.c_str(), fenceFd1, fenceFd1);
+        (void)SyncFence::SyncMerge(name.c_str(), fenceFd1, fenceFd1, newFenceFd);
     } else if (fenceFd2 >= 0) {
-        newFenceFd = SyncFence::SyncMerge(name.c_str(), fenceFd2, fenceFd2);
+        (void)SyncFence::SyncMerge(name.c_str(), fenceFd2, fenceFd2, newFenceFd);
     } else {
         return INVALID_FENCE;
     }
@@ -223,7 +167,11 @@ std::vector<SyncPointInfo> SyncFence::GetFenceInfo()
     struct sync_file_info arg;
     struct sync_file_info *infoPtr = nullptr;
 
-    (void)memset_s(&arg, sizeof(struct sync_file_info), 0, sizeof(struct sync_file_info));
+    errno_t retCode = memset_s(&arg, sizeof(struct sync_file_info), 0, sizeof(struct sync_file_info));
+    if (retCode != 0) {
+        UTILS_LOGE("memset_s error, retCode = %{public}d", retCode);
+        return {};
+    }
     int32_t ret = ioctl(fenceFd_, SYNC_IOC_FILE_INFO, &arg);
     if (ret < 0) {
         UTILS_LOGD("GetFenceInfo SYNC_IOC_FILE_INFO ioctl failed, ret: %{public}d", ret);
@@ -241,7 +189,12 @@ std::vector<SyncPointInfo> SyncFence::GetFenceInfo()
         UTILS_LOGD("GetFenceInfo malloc failed oom");
         return {};
     }
-    (void)memset_s(infoPtr, syncFileInfoMemSize, 0, syncFileInfoMemSize);
+    retCode = memset_s(infoPtr, syncFileInfoMemSize, 0, syncFileInfoMemSize);
+    if (retCode != 0) {
+        UTILS_LOGE("memset_s error, retCode = %{public}d", retCode);
+        free(infoPtr);
+        return {};
+    }
     infoPtr->num_fences = arg.num_fences;
     infoPtr->sync_fence_info = static_cast<uint64_t>(uintptr_t(infoPtr + 1));
 

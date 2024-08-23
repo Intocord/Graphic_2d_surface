@@ -118,7 +118,7 @@ public:
     GSError SetSdrWhitePointBrightness(float brightness) override;
 
     GSError AcquireLastFlushedBuffer(sptr<SurfaceBuffer> &buffer, sptr<SyncFence> &fence,
-        float matrix[16], bool isUseNewMatrix) override;
+        float matrix[16], uint32_t matrixSize, bool isUseNewMatrix) override;
     GSError ReleaseLastFlushedBuffer(uint32_t sequence) override;
 
 private:
@@ -194,6 +194,7 @@ private:
     sptr<BufferQueue> bufferQueue_ = nullptr;
     std::string name_ = "not init";
     std::mutex mutex_;
+    uint64_t uniqueId_ = 0;
 };
 }; // namespace OHOS
 
