@@ -78,6 +78,7 @@ static std::unordered_map<OH_NativeBuffer_MetadataType, CM_HDR_Metadata_Type> NA
 
 namespace {
     constexpr int32_t INVALID_PARAM = -1;
+    constexpr int32_t META_DATA_MAX_SIZE = 3000;
 }
 
 OHNativeWindow* CreateNativeWindowFromSurface(void* pSurface)
@@ -251,11 +252,12 @@ int32_t NativeWindowFlushBuffer(OHNativeWindow *window, OHNativeWindowBuffer *bu
         return ret;
     }
 
-    for (auto &[seqNum, buf] : window->bufferCache_) {
-        if (buf == buffer) {
-            window->lastBufferSeqNum = seqNum;
-            break;
-        }
+    auto it = std::find_if(window->bufferCache_.begin(), window->bufferCache_.end(),
+        [buffer](const std::pair<uint32_t, NativeWindowBuffer*>& element) {
+            return element.second == buffer;
+        });
+    if (it != window->bufferCache_.end()) {
+        window->lastBufferSeqNum = it->first;
     }
 
     return OHOS::SURFACE_ERROR_OK;
@@ -263,7 +265,7 @@ int32_t NativeWindowFlushBuffer(OHNativeWindow *window, OHNativeWindowBuffer *bu
 
 int32_t GetLastFlushedBuffer(OHNativeWindow *window, OHNativeWindowBuffer **buffer, int *fenceFd, float matrix[16])
 {
-    if (window == nullptr || buffer == nullptr) {
+    if (window == nullptr || buffer == nullptr || fenceFd == nullptr) {
         return OHOS::SURFACE_ERROR_INVALID_PARAM;
     }
     OHNativeWindowBuffer *nwBuffer = new OHNativeWindowBuffer();
@@ -690,7 +692,7 @@ int32_t NativeWindowGetDefaultWidthAndHeight(OHNativeWindow *window, int32_t *wi
 
 int32_t NativeWindowSetRequestWidthAndHeight(OHNativeWindow *window, int32_t width, int32_t height)
 {
-    if (window == nullptr) {
+    if (window == nullptr || window->surface == nullptr) {
         return OHOS::SURFACE_ERROR_INVALID_PARAM;
     }
     window->surface->SetRequestWidthAndHeight(width, height);
@@ -787,7 +789,7 @@ int32_t OH_NativeWindow_SetColorSpace(OHNativeWindow *window, OH_NativeBuffer_Co
     }
     OHNativeWindowBuffer *lastFlushedBuffer;
     int lastFlushFenceFd;
-    float matrix[16];
+    float matrix[16] = {0};
     int32_t status = GetLastFlushedBuffer(window, &lastFlushedBuffer, &lastFlushFenceFd, matrix);
     if (status != OHOS::SURFACE_ERROR_OK) {
         BLOGE("GetLastFlushedBuffer fail");
@@ -810,7 +812,7 @@ int32_t OH_NativeWindow_GetColorSpace(OHNativeWindow *window, OH_NativeBuffer_Co
     OHOS::HDI::Display::Graphic::Common::V1_0::CM_ColorSpaceType colorSpaceType;
     OHNativeWindowBuffer *lastFlushedBuffer;
     int lastFlushFenceFd;
-    float matrix[16];
+    float matrix[16] = {0};
     int32_t status = GetLastFlushedBuffer(window, &lastFlushedBuffer, &lastFlushFenceFd, matrix);
     if (status != OHOS::SURFACE_ERROR_OK) {
         BLOGE("GetLastFlushedBuffer fail");
@@ -836,12 +838,12 @@ int32_t OH_NativeWindow_GetColorSpace(OHNativeWindow *window, OH_NativeBuffer_Co
 int32_t OH_NativeWindow_SetMetadataValue(OHNativeWindow *window, OH_NativeBuffer_MetadataKey metadataKey,
     int32_t size, uint8_t *metadata)
 {
-    if (window == nullptr || metadata == nullptr || size <= 0) {
+    if (window == nullptr || metadata == nullptr || size <= 0 || size > META_DATA_MAX_SIZE) {
         return OHOS::SURFACE_ERROR_INVALID_PARAM;
     }
     OHNativeWindowBuffer *lastFlushedBuffer;
     int lastFlushFenceFd;
-    float matrix[16];
+    float matrix[16] = {0};
     int32_t status = GetLastFlushedBuffer(window, &lastFlushedBuffer, &lastFlushFenceFd, matrix);
     if (status != OHOS::SURFACE_ERROR_OK) {
         BLOGE("GetLastFlushedBuffer fail");
@@ -905,7 +907,7 @@ int32_t OH_NativeWindow_GetMetadataValue(OHNativeWindow *window, OH_NativeBuffer
     }
     OHNativeWindowBuffer *lastFlushedBuffer;
     int lastFlushFenceFd;
-    float matrix[16];
+    float matrix[16] = {0};
     int32_t status = GetLastFlushedBuffer(window, &lastFlushedBuffer, &lastFlushFenceFd, matrix);
     if (status != OHOS::SURFACE_ERROR_OK) {
         BLOGE("GetLastFlushedBuffer fail");
