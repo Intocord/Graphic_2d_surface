@@ -23,6 +23,40 @@ group("systemtest") {
     ":native_window_buffer_test",
     ":native_window_test",
     ":surface_ipc_test",
+    ":native_window_system_test"
+  ]
+}
+
+## SystemTest native_window_test {{{
+ohos_systemtest("native_window_system_test") {
+  module_out_path = module_out_path
+
+  sources = [ "native_window_system_test.cpp" ]
+  include_dirs = [ "$graphic_surface_root/surface/include" ]
+
+  cflags = [
+    "-Wall",
+    "-Werror",
+    "-g3",
+    "-Dprivate=public",
+    "-Dprotected=public",
+  ]
+
+  deps = [
+    "$graphic_surface_root/buffer_handle:buffer_handle",
+    "$graphic_surface_root/surface:surface",
+    "$graphic_surface_root/sync_fence:sync_fence",
+    "//third_party/googletest:gtest_main",
+  ]
+
+  external_deps = [
+    "access_token:libaccesstoken_sdk",
+    "access_token:libnativetoken",
+    "access_token:libtoken_setproc",
+    "c_utils:utils",
+    "hilog:libhilog",
+    "ipc:ipc_core",
+    "samgr:samgr_proxy",
   ]
 }
 
