@@ -208,6 +208,8 @@ public:
     GSError SetSurfaceAppFrameworkType(std::string appFrameworkType) override;
     std::string GetSurfaceAppFrameworkType() const override;
 
+    void SetWindowConfig(const BufferRequestConfig& config) override;
+    BufferRequestConfig& GetWindowConfigV2() override;
     BufferRequestConfig* GetWindowConfig() override;
     GSError SetHdrWhitePointBrightness(float brightness) override;
     GSError SetSdrWhitePointBrightness(float brightness) override;
@@ -223,6 +225,7 @@ private:
         IBufferProducer::RequestBufferReturnValue &retval, BufferRequestConfig &config);
     GSError SetMetadataValve(sptr<SurfaceBuffer>& buffer);
     void OutputRequestBufferLog(sptr<SurfaceBuffer>& buffer);
+    sptr<ProducerSurfaceDelegator> GetProducerSurfaceDelegator();
 
     mutable std::mutex mutex_;
     std::atomic_bool inited_ = false;
