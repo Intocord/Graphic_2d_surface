@@ -602,6 +602,17 @@ int32_t ConsumerSurface::GetRequestHeight()
     return 0;
 }
 
+void ConsumerSurface::SetWindowConfig(const BufferRequestConfig& config)
+{
+    (void)config;
+}
+
+BufferRequestConfig& ConsumerSurface::GetWindowConfigV2()
+{
+    BufferRequestConfig config;
+    return config;
+}
+
 BufferRequestConfig* ConsumerSurface::GetWindowConfig()
 {
     return nullptr;
