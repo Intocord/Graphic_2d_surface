@@ -720,7 +720,7 @@ HWTEST_F(BufferClientProducerRemoteTest, AcquireLastFlushedBuffer001, Function |
 {
     sptr<SurfaceBuffer> buffer = SurfaceBuffer::Create();
     GSError ret = bp->AttachBufferToQueue(buffer);
-    ASSERT_EQ(ret, OHOS::SURFACE_ERROR_UNKOWN);
+    ASSERT_EQ(ret, OHOS::GSERROR_NOT_INIT);
     ret = bp->DetachBufferFromQueue(buffer);
     ASSERT_EQ(ret, OHOS::SURFACE_ERROR_UNKOWN);
 }
