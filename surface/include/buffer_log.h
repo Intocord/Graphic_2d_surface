@@ -17,8 +17,34 @@
 #define FRAMEWORKS_SURFACE_INCLUDE_BUFFER_LOG_H
 
 #include <hilog/log.h>
+#include <stdint.h>
 
 namespace OHOS {
+constexpr const char* DEBUG_GRAPHIC_LOG_FLAG = "debug.graphic.logflag";
+
+class SurfaceLogManager {
+public:
+    SurfaceLogManager();
+    ~SurfaceLogManager() = default;
+
+    static SurfaceLogManager& GetInstance();
+    static void OnLogFlagChanged(const char* key, const char* value, void* context);
+
+    inline bool GetSurfaceLogEnabled()
+    {
+        return debugSurface_;
+    }
+
+    static bool debugSurface_;
+
+private:
+    static constexpr uint32_t INPUT_FLAG_MIN_LENGTH = 2;
+
+    static constexpr uint32_t INPUT_FLAG_MAX_LENGTH = 10;
+
+    static constexpr uint32_t NUMERICAL_BASE = 16;
+};
+
 namespace {
 // The "0xD001401" is the domain ID for graphic module that alloted by the OS.
 #undef LOG_DOMAIN
