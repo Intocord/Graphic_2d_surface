@@ -74,6 +74,7 @@ ohos_shared_library("surface") {
     "src/buffer_queue_consumer.cpp",
     "src/buffer_queue_producer.cpp",
     "src/buffer_utils.cpp",
+    "src/buffer_log.cpp",
     "src/consumer_surface.cpp",
     "src/consumer_surface_delegator.cpp",
     "src/metadata_helper.cpp",
