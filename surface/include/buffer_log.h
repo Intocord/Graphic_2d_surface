@@ -17,8 +17,34 @@
 #define FRAMEWORKS_SURFACE_INCLUDE_BUFFER_LOG_H
 
 #include <hilog/log.h>
+#include <stdint.h>
 
 namespace OHOS {
+constexpr const char* DEBUG_GRAPHIC_LOG_FLAG = "debug.graphic.logflag";
+
+class SurfaceLogManager {
+public:
+    SurfaceLogManager();
+    ~SurfaceLogManager() = default;
+
+    static SurfaceLogManager& GetInstance();
+    static void OnLogFlagChanged(const char* key, const char* value, void* context);
+
+    inline bool GetSurfaceLogEnabled()
+    {
+        return debugSurface_;
+    }
+
+    static bool debugSurface_;
+
+private:
+    static constexpr uint32_t INPUT_FLAG_MIN_LENGTH = 2;
+
+    static constexpr uint32_t INPUT_FLAG_MAX_LENGTH = 10;
+
+    static constexpr uint32_t NUMERICAL_BASE = 16;
+};
+
 namespace {
 // The "0xD001401" is the domain ID for graphic module that alloted by the OS.
 #undef LOG_DOMAIN
@@ -60,5 +86,43 @@ namespace {
         }                                                \
     } while (0)
 } // namespace OHOS
+
+#define SURFACE_DEBUG_BUFFER (SurfaceLogManager::GetInstance().debugSurface_)
+#define CONDITION(cond)     (__builtin_expect((cond) != 0, 0))
+
+#ifndef BLOGD_IF
+#define BLOGD_IF(cond, format, ...) \
+    ( (CONDITION(cond)) \
+    ? ((void)HILOG_DEBUG(LOG_CORE, format, ##__VA_ARGS__)) \
+    : (void)0)
+#endif
+
+#ifndef BLOGI_IF
+#define BLOGI_IF(cond, format, ...) \
+    ( (CONDITION(cond)) \
+    ? ((void)HILOG_INFO(LOG_CORE, format, ##__VA_ARGS__)) \
+    : (void)0)
+#endif
+
+#ifndef BLOGW_IF
+#define BLOGW_IF(cond, format, ...) \
+    ( (CONDITION(cond)) \
+    ? ((void)HILOG_WARN(LOG_CORE, format, ##__VA_ARGS__)) \
+    : (void)0)
+#endif
+
+#ifndef BLOGE_IF
+#define BLOGE_IF(cond, format, ...) \
+    ( (CONDITION(cond)) \
+    ? ((void)HILOG_ERROR(LOG_CORE, format, ##__VA_ARGS__)) \
+    : (void)0)
+#endif
+
+#ifndef BLOGF_IF
+#define BLOGF_IF(cond, format, ...) \
+    ( (CONDITION(cond)) \
+    ? ((void)HILOG_FATAL(LOG_CORE, format, ##__VA_ARGS__)) \
+    : (void)0)
+#endif
 
 #endif // FRAMEWORKS_SURFACE_INCLUDE_BUFFER_LOG_H
