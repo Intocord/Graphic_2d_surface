@@ -150,6 +150,7 @@ public:
     int32_t GetRequestHeight() override;
 
     GSError SetScalingMode(ScalingMode scalingMode) override;
+
     GSError SetSurfaceSourceType(OHSurfaceSource sourceType) override;
     OHSurfaceSource GetSurfaceSourceType() const override;
     GSError SetSurfaceAppFrameworkType(std::string appFrameworkType) override;
