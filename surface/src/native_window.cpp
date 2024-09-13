@@ -884,7 +884,6 @@ int32_t OH_NativeWindow_GetMetadataValue(OHNativeWindow *window, OH_NativeBuffer
     GSError ret = GSERROR_OK;
     std::vector<uint8_t> mD;
     if (metadataKey == OH_HDR_DYNAMIC_METADATA) {
-
         std::string value = window->surface->GetUserData("OH_HDR_DYNAMIC_METADATA");
         mD.resize(value.size());
         mD.assign(value.begin(), value.end());
