@@ -55,9 +55,15 @@ public:
     GSError FlushBuffers(const std::vector<sptr<SurfaceBuffer>> &buffers,
         const std::vector<sptr<SyncFence>> &fences, const std::vector<BufferFlushConfigWithDamages> &config) override;
 
-    GSError AcquireBuffer(sptr<SurfaceBuffer>& buffer, int32_t &fence,
-                          int64_t &timestamp, Rect &damage) override;
-    GSError ReleaseBuffer(sptr<SurfaceBuffer>& buffer, int32_t fence) override;
+    SURFACE_HIDDEN GSError AcquireBuffer(sptr<SurfaceBuffer>& buffer, int32_t &fence,
+        int64_t &timestamp, Rect &damage) override
+    {
+        return GSERROR_NOT_SUPPORT;
+    }
+    SURFACE_HIDDEN GSError ReleaseBuffer(sptr<SurfaceBuffer>& buffer, int32_t fence) override
+    {
+        return GSERROR_NOT_SUPPORT;
+    }
 
     GSError RequestBuffer(sptr<SurfaceBuffer>& buffer,
                           sptr<SyncFence>& fence, BufferRequestConfig &config) override;
@@ -67,9 +73,15 @@ public:
         sptr<SyncFence>& fence, float matrix[16], bool isUseNewMatrix = false) override;
     GSError FlushBuffer(sptr<SurfaceBuffer>& buffer, const sptr<SyncFence>& fence,
                         BufferFlushConfigWithDamages &config) override;
-    GSError AcquireBuffer(sptr<SurfaceBuffer>& buffer, sptr<SyncFence>& fence,
-                          int64_t &timestamp, Rect &damage) override;
-    GSError ReleaseBuffer(sptr<SurfaceBuffer>& buffer, const sptr<SyncFence>& fence) override;
+    SURFACE_HIDDEN GSError AcquireBuffer(sptr<SurfaceBuffer>& buffer, sptr<SyncFence>& fence,
+                          int64_t &timestamp, Rect &damage) override
+    {
+        return GSERROR_NOT_SUPPORT;
+    }
+    SURFACE_HIDDEN GSError ReleaseBuffer(sptr<SurfaceBuffer>& buffer, const sptr<SyncFence>& fence) override
+    {
+        return GSERROR_NOT_SUPPORT;
+    }
 
     GSError AttachBuffer(sptr<SurfaceBuffer>& buffer) override;
     GSError AttachBuffer(sptr<SurfaceBuffer>& buffer, int32_t timeOut) override;
@@ -84,7 +96,10 @@ public:
     const std::string& GetName() override;
     uint64_t GetUniqueId() const override;
 
-    GSError SetDefaultWidthAndHeight(int32_t width, int32_t height) override;
+    SURFACE_HIDDEN GSError SetDefaultWidthAndHeight(int32_t width, int32_t height) override
+    {
+        return GSERROR_NOT_SUPPORT;
+    }
     int32_t GetDefaultWidth() override;
     int32_t GetDefaultHeight() override;
     GSError SetDefaultUsage(uint64_t usage) override;
@@ -94,13 +109,22 @@ public:
     GSError SetUserData(const std::string &key, const std::string &val) override;
     std::string GetUserData(const std::string &key) override;
 
-    GSError RegisterConsumerListener(sptr<IBufferConsumerListener>& listener) override;
-    GSError RegisterConsumerListener(IBufferConsumerListenerClazz *listener) override;
+    SURFACE_HIDDEN GSError RegisterConsumerListener(sptr<IBufferConsumerListener>& listener) override
+    {
+        return GSERROR_NOT_SUPPORT;
+    }
+    SURFACE_HIDDEN GSError RegisterConsumerListener(IBufferConsumerListenerClazz *listener) override
+    {
+        return GSERROR_NOT_SUPPORT;
+    }
     GSError RegisterReleaseListener(OnReleaseFunc func) override;
     GSError RegisterReleaseListener(OnReleaseFuncWithFence func) override;
     GSError UnRegisterReleaseListener() override;
     GSError RegisterDeleteBufferListener(OnDeleteBufferFunc func, bool isForUniRedraw = false) override;
-    GSError UnregisterConsumerListener() override;
+    SURFACE_HIDDEN GSError UnregisterConsumerListener() override
+    {
+        return GSERROR_NOT_SUPPORT;
+    }
 
     void Dump(std::string &result) const override {};
 
@@ -115,24 +139,56 @@ public:
     GSError Connect() override;
     GSError Disconnect() override;
     GSError SetScalingMode(uint32_t sequence, ScalingMode scalingMode) override;
-    GSError GetScalingMode(uint32_t sequence, ScalingMode &scalingMode) override;
+    SURFACE_HIDDEN GSError GetScalingMode(uint32_t sequence, ScalingMode &scalingMode) override
+    {
+        return GSERROR_NOT_SUPPORT;
+    }
     GSError SetMetaData(uint32_t sequence, const std::vector<GraphicHDRMetaData> &metaData) override;
     GSError SetMetaDataSet(uint32_t sequence, GraphicHDRMetadataKey key, const std::vector<uint8_t> &metaData) override;
-    GSError QueryMetaDataType(uint32_t sequence, HDRMetaDataType &type) const override;
-    GSError GetMetaData(uint32_t sequence, std::vector<GraphicHDRMetaData> &metaData) const override;
-    GSError GetMetaDataSet(uint32_t sequence, GraphicHDRMetadataKey &key,
-                           std::vector<uint8_t> &metaData) const override;
+    SURFACE_HIDDEN GSError QueryMetaDataType(uint32_t sequence, HDRMetaDataType &type) const override
+    {
+        return GSERROR_NOT_SUPPORT;
+    }
+    SURFACE_HIDDEN GSError GetMetaData(uint32_t sequence, std::vector<GraphicHDRMetaData> &metaData) const override
+    {
+        return GSERROR_NOT_SUPPORT;
+    }
+    SURFACE_HIDDEN GSError GetMetaDataSet(uint32_t sequence, GraphicHDRMetadataKey &key,
+        std::vector<uint8_t> &metaData) const override
+    {
+        return GSERROR_NOT_SUPPORT;
+    }
     GSError SetTunnelHandle(const GraphicExtDataHandle *handle) override;
-    sptr<SurfaceTunnelHandle> GetTunnelHandle() const override;
-    GSError SetPresentTimestamp(uint32_t sequence, const GraphicPresentTimestamp &timestamp) override;
+    SURFACE_HIDDEN sptr<SurfaceTunnelHandle> GetTunnelHandle() const override
+    {
+        return nullptr;
+    }
+    SURFACE_HIDDEN GSError SetPresentTimestamp(uint32_t sequence, const GraphicPresentTimestamp &timestamp) override
+    {
+        return GSERROR_NOT_SUPPORT;
+    }
     GSError GetPresentTimestamp(uint32_t sequence, GraphicPresentTimestampType type, int64_t &time) const override;
 
-    int32_t GetDefaultFormat() override;
-    GSError SetDefaultFormat(int32_t format) override;
-    int32_t GetDefaultColorGamut() override;
-    GSError SetDefaultColorGamut(int32_t colorGamut) override;
-
-    sptr<NativeSurface> GetNativeSurface() override;
+    SURFACE_HIDDEN int32_t GetDefaultFormat() override
+    {
+        return 0;
+    }
+    SURFACE_HIDDEN GSError SetDefaultFormat(int32_t format) override
+    {
+        return GSERROR_NOT_SUPPORT;
+    }
+    SURFACE_HIDDEN int32_t GetDefaultColorGamut() override
+    {
+        return 0;
+    }
+    SURFACE_HIDDEN GSError SetDefaultColorGamut(int32_t colorGamut) override
+    {
+        return GSERROR_NOT_SUPPORT;
+    }
+    SURFACE_HIDDEN sptr<NativeSurface> GetNativeSurface() override
+    {
+        return nullptr;
+    }
     GSError SetWptrNativeWindowToPSurface(void* nativeWindow) override;
     virtual GSError RegisterSurfaceDelegator(sptr<IRemoteObject> client) override;
     GSError RegisterUserDataChangeListener(const std::string &funcName, OnUserDataChangeFunc func) override;
@@ -143,31 +199,28 @@ public:
     GraphicTransformType GetTransformHint() const override;
     GSError SetTransformHint(GraphicTransformType transformHint) override;
 
-    GSError GetProducerInitInfo(ProducerInitInfo &info) override;
-
     void SetRequestWidthAndHeight(int32_t width, int32_t height) override;
     int32_t GetRequestWidth() override;
     int32_t GetRequestHeight() override;
-
-    BufferRequestConfig* GetWindowConfig() override;
     GSError SetScalingMode(ScalingMode scalingMode) override;
-
     GSError SetSurfaceSourceType(OHSurfaceSource sourceType) override;
     OHSurfaceSource GetSurfaceSourceType() const override;
     GSError SetSurfaceAppFrameworkType(std::string appFrameworkType) override;
     std::string GetSurfaceAppFrameworkType() const override;
+
+    BufferRequestConfig* GetWindowConfig() override;
     GSError SetHdrWhitePointBrightness(float brightness) override;
     GSError SetSdrWhitePointBrightness(float brightness) override;
+    GSError GetProducerInitInfo(ProducerInitInfo &info) override;
     GSError AcquireLastFlushedBuffer(sptr<SurfaceBuffer> &buffer, sptr<SyncFence> &fence,
         float matrix[16], uint32_t matrixSize, bool isUseNewMatrix) override;
     GSError ReleaseLastFlushedBuffer(sptr<SurfaceBuffer> buffer) override;
 private:
     bool IsRemote();
     void CleanAllLocked();
-    GSError AddCacheLocked(sptr<BufferExtraData> &bedataimpl,
+    GSError AddCache(sptr<BufferExtraData> &bedataimpl,
         IBufferProducer::RequestBufferReturnValue &retval, BufferRequestConfig &config);
-    GSError CleanCacheLocked(bool cleanAll);
-
+    GSError SetMetadataValve(sptr<SurfaceBuffer>& buffer);
     mutable std::mutex mutex_;
     std::atomic_bool inited_ = false;
     std::map<int32_t, sptr<SurfaceBuffer>> bufferProducerCache_;
@@ -175,7 +228,7 @@ private:
     sptr<IBufferProducer> producer_ = nullptr;
     std::string name_ = "not init";
     uint64_t queueId_ = 0;
-    bool isDisconnected_ = true;
+    bool isDisconnected = true;
     sptr<IProducerListener> listener_;
     wptr<NativeWindow> wpNativeWindow_ = nullptr;
     wptr<ProducerSurfaceDelegator> wpPSurfaceDelegator_ = nullptr;
