@@ -37,7 +37,7 @@ sptr<Surface> Surface::CreateSurfaceAsProducer(sptr<IBufferProducer>& producer)
     sptr<ProducerSurface> surf = new ProducerSurface(producer);
     GSError ret = surf->Init();
     if (ret != GSERROR_OK) {
-        BLOGE("Failure, Reason: producer surf init failed");
+        BLOGE("producer surf init failed");
         return nullptr;
     }
     auto utils = SurfaceUtils::GetInstance();
@@ -57,12 +57,12 @@ ProducerSurface::ProducerSurface(sptr<IBufferProducer>& producer)
     windowConfig_.timeout = 3000;          // default timeout is 3000 ms
     windowConfig_.colorGamut = GraphicColorGamut::GRAPHIC_COLOR_GAMUT_SRGB;
     windowConfig_.transform = GraphicTransformType::GRAPHIC_ROTATE_NONE;
-    BLOGND("ProducerSurface ctor");
+    BLOGD("ProducerSurface ctor");
 }
 
 ProducerSurface::~ProducerSurface()
 {
-    BLOGND("~ProducerSurface dtor, name:%{public}s, Queue Id:%{public}" PRIu64, name_.c_str(), queueId_);
+    BLOGD("~ProducerSurface dtor, name: %{public}s, uniqueId: %{public}" PRIu64 ".", name_.c_str(), queueId_);
     Disconnect();
     auto utils = SurfaceUtils::GetInstance();
     utils->Remove(GetUniqueId());
@@ -84,7 +84,7 @@ GSError ProducerSurface::Init()
     name_ = initInfo_.name;
     queueId_ = initInfo_.uniqueId;
     inited_.store(true);
-    BLOGND("ctor, name:%{public}s, Queue Id:%{public}" PRIu64, name_.c_str(), queueId_);
+    BLOGD("Init name: %{public}s, uniqueId: %{public}" PRIu64 ".", name_.c_str(), queueId_);
     return GSERROR_OK;
 }
 
@@ -105,20 +105,16 @@ GSError ProducerSurface::RequestBuffer(sptr<SurfaceBuffer>& buffer,
         return GSERROR_INVALID_ARGUMENTS;
     }
     IBufferProducer::RequestBufferReturnValue retval;
-    GSError ret;
     sptr<BufferExtraData> bedataimpl = new BufferExtraDataImpl;
-    {
-        std::lock_guard<std::mutex> lockGuard(mutex_);
-        ret = producer_->RequestBuffer(config, bedataimpl, retval);
-        if (ret != GSERROR_OK) {
-            if (ret == GSERROR_NO_CONSUMER) {
-                CleanCacheLocked(false);
-            }
-            BLOGND("RequestBuffer Producer report %{public}s", GSErrorStr(ret).c_str());
-            return ret;
+    GSError ret = producer_->RequestBuffer(config, bedataimpl, retval);
+    if (ret != GSERROR_OK) {
+        if (ret == GSERROR_NO_CONSUMER) {
+            CleanCache();
         }
-        AddCacheLocked(bedataimpl, retval, config);
+        BLOGD("RequestBuffer ret: %{public}d, uniqueId: %{public}" PRIu64 ".", ret, queueId_);
+        return ret;
     }
+    AddCache(bedataimpl, retval, config);
     buffer = retval.buffer;
     fence = retval.fence;
     ret = SetMetadataValve(buffer);
@@ -170,17 +166,18 @@ GSError ProducerSurface::SetMetadataValve(sptr<SurfaceBuffer>& buffer)
     return ret;
 }
 
-GSError ProducerSurface::AddCacheLocked(sptr<BufferExtraData>& bedataimpl,
+GSError ProducerSurface::AddCache(sptr<BufferExtraData>& bedataimpl,
     IBufferProducer::RequestBufferReturnValue& retval, BufferRequestConfig& config)
 {
-    if (isDisconnected_) {
-        isDisconnected_ = false;
+    std::lock_guard<std::mutex> lockGuard(mutex_);
+    if (isDisconnected) {
+        isDisconnected = false;
     }
     // add cache
     if (retval.buffer != nullptr) {
         bufferProducerCache_[retval.sequence] = retval.buffer;
     } else if (bufferProducerCache_.find(retval.sequence) == bufferProducerCache_.end()) {
-        BLOGNE("buffer producer cache not find buffer(%{public}u)", retval.sequence);
+        BLOGE("cache not find buffer(%{public}u), uniqueId: %{public}" PRIu64 ".", retval.sequence, queueId_);
         return SURFACE_ERROR_UNKOWN;
     } else {
         retval.buffer = bufferProducerCache_[retval.sequence];
@@ -218,14 +215,13 @@ GSError ProducerSurface::RequestBuffers(std::vector<sptr<SurfaceBuffer>>& buffer
         sptr<BufferExtraData> bedataimpl = new BufferExtraDataImpl;
         bedataimpls.emplace_back(bedataimpl);
     }
-    std::lock_guard<std::mutex> lockGuard(mutex_);
     GSError ret = producer_->RequestBuffers(config, bedataimpls, retvalues);
     if (ret != GSERROR_NO_BUFFER && ret != GSERROR_OK) {
-        BLOGND("RequestBuffers Producer report %{public}s", GSErrorStr(ret).c_str());
+        BLOGD("RequestBuffers ret: %{public}d, uniqueId: %{public}" PRIu64 ".", ret, queueId_);
         return ret;
     }
     for (size_t i = 0; i < retvalues.size(); ++i) {
-        AddCacheLocked(bedataimpls[i], retvalues[i], config);
+        AddCache(bedataimpls[i], retvalues[i], config);
         buffers.emplace_back(retvalues[i].buffer);
         fences.emplace_back(retvalues[i].fence);
     }
@@ -255,7 +251,7 @@ GSError ProducerSurface::FlushBuffer(sptr<SurfaceBuffer>& buffer, const sptr<Syn
     auto ret = producer_->FlushBuffer(buffer->GetSeqNum(), bedata, fence, config);
     if (ret == GSERROR_NO_CONSUMER) {
         CleanCache();
-        BLOGND("FlushBuffer Producer report %{public}s", GSErrorStr(ret).c_str());
+        BLOGD("FlushBuffer ret: %{public}d, uniqueId: %{public}" PRIu64 ".", ret, queueId_);
     }
     return ret;
 }
@@ -268,7 +264,7 @@ GSError ProducerSurface::FlushBuffers(const std::vector<sptr<SurfaceBuffer>>& bu
     }
     for (size_t i = 0; i < buffers.size(); ++i) {
         if (buffers[i] == nullptr || fences[i] == nullptr) {
-            BLOGNE("FlushBuffers Producer report: one buffer or fence is nullptr");
+            BLOGE("buffer or fence is nullptr, i: %{public}zu, uniqueId: %{public}" PRIu64 ".", i, queueId_);
             return GSERROR_INVALID_ARGUMENTS;
         }
     }
@@ -283,7 +279,7 @@ GSError ProducerSurface::FlushBuffers(const std::vector<sptr<SurfaceBuffer>>& bu
     auto ret = producer_->FlushBuffers(sequences, bedata, fences, configs);
     if (ret == GSERROR_NO_CONSUMER) {
         CleanCache();
-        BLOGND("FlushBuffer Producer report %{public}s", GSErrorStr(ret).c_str());
+        BLOGD("FlushBuffers ret: %{public}d, uniqueId: %{public}" PRIu64 ".", ret, queueId_);
     }
     return ret;
 }
@@ -295,16 +291,6 @@ GSError ProducerSurface::GetLastFlushedBuffer(sptr<SurfaceBuffer>& buffer,
         return GSERROR_INVALID_ARGUMENTS;
     }
     return producer_->GetLastFlushedBuffer(buffer, fence, matrix, isUseNewMatrix);
-}
-
-GSError ProducerSurface::AcquireBuffer(sptr<SurfaceBuffer>& buffer, sptr<SyncFence>& fence,
-                                       int64_t &timestamp, Rect &damage)
-{
-    return GSERROR_NOT_SUPPORT;
-}
-GSError ProducerSurface::ReleaseBuffer(sptr<SurfaceBuffer>& buffer, const sptr<SyncFence>& fence)
-{
-    return GSERROR_NOT_SUPPORT;
 }
 
 GSError ProducerSurface::RequestBuffer(sptr<SurfaceBuffer>& buffer,
@@ -341,17 +327,6 @@ GSError ProducerSurface::FlushBuffer(sptr<SurfaceBuffer>& buffer,
     return FlushBuffer(buffer, syncFence, config);
 }
 
-GSError ProducerSurface::AcquireBuffer(sptr<SurfaceBuffer>& buffer, int32_t &fence,
-    int64_t &timestamp, Rect &damage)
-{
-    return GSERROR_NOT_SUPPORT;
-}
-
-GSError ProducerSurface::ReleaseBuffer(sptr<SurfaceBuffer>& buffer, int32_t fence)
-{
-    return GSERROR_NOT_SUPPORT;
-}
-
 GSError ProducerSurface::AttachBufferToQueue(sptr<SurfaceBuffer> buffer)
 {
     if (buffer == nullptr || producer_ == nullptr) {
@@ -361,7 +336,7 @@ GSError ProducerSurface::AttachBufferToQueue(sptr<SurfaceBuffer> buffer)
     if (ret == GSERROR_OK) {
         std::lock_guard<std::mutex> lockGuard(mutex_);
         if (bufferProducerCache_.find(buffer->GetSeqNum()) != bufferProducerCache_.end()) {
-            BLOGNE("Attach already exist buffer %{public}d", buffer->GetSeqNum());
+            BLOGE("Attach buffer %{public}d, uniqueId: %{public}" PRIu64 ".", buffer->GetSeqNum(), queueId_);
             return SURFACE_ERROR_BUFFER_IS_INCACHE;
         }
         bufferProducerCache_[buffer->GetSeqNum()] = buffer;
@@ -378,7 +353,7 @@ GSError ProducerSurface::DetachBufferFromQueue(sptr<SurfaceBuffer> buffer)
     if (ret == GSERROR_OK) {
         std::lock_guard<std::mutex> lockGuard(mutex_);
         if (bufferProducerCache_.find(buffer->GetSeqNum()) == bufferProducerCache_.end()) {
-            BLOGNE("Detach not exist buffer %{public}d", buffer->GetSeqNum());
+            BLOGE("Detach buffer %{public}d, uniqueId: %{public}" PRIu64 ".", buffer->GetSeqNum(), queueId_);
             return SURFACE_ERROR_BUFFER_NOT_INCACHE;
         }
         bufferProducerCache_.erase(buffer->GetSeqNum());
@@ -419,11 +394,11 @@ GSError ProducerSurface::RegisterSurfaceDelegator(sptr<IRemoteObject> client)
     }
     sptr<ProducerSurfaceDelegator> surfaceDelegator = ProducerSurfaceDelegator::Create();
     if (surfaceDelegator == nullptr) {
-        BLOGE("RegisterSurfaceDelegator failed for the surface delegator is nullptr");
+        BLOGE("surfaceDelegator is nullptr");
         return GSERROR_INVALID_ARGUMENTS;
     }
     if (!surfaceDelegator->SetClient(client)) {
-        BLOGE("Set the surface delegator client failed");
+        BLOGE("SetClient failed");
         return GSERROR_INVALID_ARGUMENTS;
     }
 
@@ -434,7 +409,7 @@ GSError ProducerSurface::RegisterSurfaceDelegator(sptr<IRemoteObject> client)
         const sptr<SyncFence>& fence) -> GSError {
         auto pSurface = weakThis.promote();
         if (pSurface == nullptr) {
-            BLOGE("releaseBuffer failed, pSurface already destory");
+            BLOGE("pSurface is nullptr");
             return GSERROR_INVALID_ARGUMENTS;
         }
         auto surfaceDelegator = pSurface->wpPSurfaceDelegator_.promote();
@@ -472,14 +447,9 @@ GSError ProducerSurface::SetQueueSize(uint32_t queueSize)
 const std::string& ProducerSurface::GetName()
 {
     if (!inited_.load()) {
-        BLOGNW("Warning ProducerSurface is not initialized, the name you get is uninitialized.");
+        BLOGW("ProducerSurface is not initialized.");
     }
     return name_;
-}
-
-GSError ProducerSurface::SetDefaultWidthAndHeight(int32_t width, int32_t height)
-{
-    return GSERROR_NOT_SUPPORT;
 }
 
 int32_t ProducerSurface::GetDefaultWidth()
@@ -548,7 +518,7 @@ OHSurfaceSource ProducerSurface::GetSurfaceSourceType() const
     }
     OHSurfaceSource sourceType = OHSurfaceSource::OH_SURFACE_SOURCE_DEFAULT;
     if (producer_->GetSurfaceSourceType(sourceType) != GSERROR_OK) {
-        BLOGNE("Warning ProducerSurface GetSurfaceSourceType failed.");
+        BLOGE("GetSurfaceSourceType failed, uniqueId: %{public}" PRIu64 ".", queueId_);
         return OHSurfaceSource::OH_SURFACE_SOURCE_DEFAULT;
     }
     return sourceType;
@@ -569,7 +539,7 @@ std::string ProducerSurface::GetSurfaceAppFrameworkType() const
     }
     std::string appFrameworkType = "";
     if (producer_->GetSurfaceAppFrameworkType(appFrameworkType) != GSERROR_OK) {
-        BLOGNE("Warning ProducerSurface GetSurfaceAppFrameworkType failed.");
+        BLOGE("GetSurfaceAppFrameworkType failed, uniqueId: %{public}" PRIu64 ".", queueId_);
         return "";
     }
     return appFrameworkType;
@@ -579,13 +549,14 @@ GSError ProducerSurface::SetUserData(const std::string& key, const std::string& 
 {
     std::lock_guard<std::mutex> lockGuard(lockMutex_);
     if (userData_.size() >= SURFACE_MAX_USER_DATA_COUNT) {
-        BLOGE("SetUserData failed: userData_ size out");
+        BLOGE("userData_ size out: %{public}zu, uniqueId: %{public}" PRIu64 ".", userData_.size(), queueId_);
         return GSERROR_OUT_OF_RANGE;
     }
 
     auto iterUserData = userData_.find(key);
     if (iterUserData != userData_.end() && iterUserData->second == val) {
-        BLOGE("SetUserData failed: key:%{public}s, val:%{public}s exist", key.c_str(), val.c_str());
+        BLOGE("SetUserData failed: key:%{public}s, val:%{public}s exist, uniqueId: %{public}" PRIu64 ".",
+        key.c_str(), val.c_str(), queueId_);
         return GSERROR_API_FAILED;
     }
 
@@ -609,21 +580,6 @@ std::string ProducerSurface::GetUserData(const std::string& key)
     }
 
     return "";
-}
-
-GSError ProducerSurface::RegisterConsumerListener(sptr<IBufferConsumerListener>& listener)
-{
-    return GSERROR_NOT_SUPPORT;
-}
-
-GSError ProducerSurface::RegisterConsumerListener(IBufferConsumerListenerClazz *listener)
-{
-    return GSERROR_NOT_SUPPORT;
-}
-
-GSError ProducerSurface::UnregisterConsumerListener()
-{
-    return GSERROR_NOT_SUPPORT;
 }
 
 GSError ProducerSurface::RegisterReleaseListener(OnReleaseFunc func)
@@ -665,7 +621,8 @@ GSError ProducerSurface::RegisterUserDataChangeListener(const std::string& funcN
     }
     std::lock_guard<std::mutex> lockGuard(lockMutex_);
     if (onUserDataChange_.find(funcName) != onUserDataChange_.end()) {
-        BLOGND("func already register");
+        BLOGD("already register func: %{public}s, uniqueId: %{public}" PRIu64 ".",
+            funcName.c_str(), queueId_);
         return GSERROR_INVALID_ARGUMENTS;
     }
 
@@ -677,7 +634,7 @@ GSError ProducerSurface::UnRegisterUserDataChangeListener(const std::string& fun
 {
     std::lock_guard<std::mutex> lockGuard(lockMutex_);
     if (onUserDataChange_.erase(funcName) == 0) {
-        BLOGND("func doesn't register");
+        BLOGD("no register funcName: %{public}s, uniqueId: %{public}" PRIu64 ".", funcName.c_str(), queueId_);
         return GSERROR_INVALID_ARGUMENTS;
     }
 
@@ -712,19 +669,12 @@ void ProducerSurface::CleanAllLocked()
     }
 }
 
-GSError ProducerSurface::CleanCacheLocked(bool cleanAll)
-{
-    BLOGD("CleanCacheLocked, uniqueId: %{public}" PRIu64 ".", queueId_);
-    CleanAllLocked();
-    return producer_->CleanCache(cleanAll);
-}
-
 GSError ProducerSurface::CleanCache(bool cleanAll)
 {
     if (producer_ == nullptr) {
         return GSERROR_INVALID_ARGUMENTS;
     }
-    BLOGND("Queue Id:%{public}" PRIu64, queueId_);
+    BLOGD("CleanCache, uniqueId: %{public}" PRIu64 ".", queueId_);
     {
         std::lock_guard<std::mutex> lockGuard(mutex_);
         CleanAllLocked();
@@ -737,7 +687,7 @@ GSError ProducerSurface::GoBackground()
     if (producer_ == nullptr) {
         return GSERROR_INVALID_ARGUMENTS;
     }
-    BLOGND("Queue Id:%{public}" PRIu64 "", queueId_);
+    BLOGD("GoBackground, uniqueId: %{public}" PRIu64 ".", queueId_);
     {
         std::lock_guard<std::mutex> lockGuard(mutex_);
         CleanAllLocked();
@@ -748,7 +698,7 @@ GSError ProducerSurface::GoBackground()
 uint64_t ProducerSurface::GetUniqueId() const
 {
     if (!inited_.load()) {
-        BLOGNW("Warning ProducerSurface is not initialized, the uniquedId you get is uninitialized.");
+        BLOGW("ProducerSurface is not initialized.");
     }
     return queueId_;
 }
@@ -768,7 +718,7 @@ GraphicTransformType ProducerSurface::GetTransform() const
     }
     GraphicTransformType transform = GraphicTransformType::GRAPHIC_ROTATE_BUTT;
     if (producer_->GetTransform(transform) != GSERROR_OK) {
-        BLOGNE("Warning ProducerSurface GetTransform failed.");
+        BLOGE("GetTransform failed, uniqueId: %{public}" PRIu64 ".", queueId_);
         return GraphicTransformType::GRAPHIC_ROTATE_BUTT;
     }
     return transform;
@@ -788,15 +738,20 @@ GSError ProducerSurface::Connect()
     if (producer_ == nullptr) {
         return GSERROR_INVALID_ARGUMENTS;
     }
-    std::lock_guard<std::mutex> lockGuard(mutex_);
-    if (!isDisconnected_) {
-        BLOGNE("Surface has been connect.");
-        return SURFACE_ERROR_CONSUMER_IS_CONNECTED;
+    {
+        std::lock_guard<std::mutex> lockGuard(mutex_);
+        if (!isDisconnected) {
+            BLOGE("Surface has been connect, uniqueId: %{public}" PRIu64 ".", queueId_);
+            return SURFACE_ERROR_CONSUMER_IS_CONNECTED;
+        }
     }
-    BLOGND("Connect Queue Id:%{public}" PRIu64 "", queueId_);
+    BLOGD("Connect, uniqueId: %{public}" PRIu64 ".", queueId_);
     GSError ret = producer_->Connect();
-    if (ret == GSERROR_OK) {
-        isDisconnected_ = false;
+    {
+        std::lock_guard<std::mutex> lockGuard(mutex_);
+        if (ret == GSERROR_OK) {
+            isDisconnected = false;
+        }
     }
     return ret;
 }
@@ -806,16 +761,24 @@ GSError ProducerSurface::Disconnect()
     if (producer_ == nullptr) {
         return GSERROR_INVALID_ARGUMENTS;
     }
-    std::lock_guard<std::mutex> lockGuard(mutex_);
-    if (isDisconnected_) {
-        BLOGND("Surface has been disconnect.");
-        return SURFACE_ERROR_CONSUMER_DISCONNECTED;
+    {
+        std::lock_guard<std::mutex> lockGuard(mutex_);
+        if (isDisconnected) {
+            BLOGD("Surface is disconnect, uniqueId: %{public}" PRIu64 ".", queueId_);
+            return SURFACE_ERROR_CONSUMER_DISCONNECTED;
+        }
     }
-    BLOGND("Queue Id:%{public}" PRIu64 "", queueId_);
-    CleanAllLocked();
+    BLOGD("Disconnect, uniqueId: %{public}" PRIu64 ".", queueId_);
+    {
+        std::lock_guard<std::mutex> lockGuard(mutex_);
+        CleanAllLocked();
+    }
     GSError ret = producer_->Disconnect();
-    if (ret == GSERROR_OK) {
-        isDisconnected_ = true;
+    {
+        std::lock_guard<std::mutex> lockGuard(mutex_);
+        if (ret == GSERROR_OK) {
+            isDisconnected = true;
+        }
     }
     return ret;
 }
@@ -846,11 +809,6 @@ void ProducerSurface::SetBufferHold(bool hold)
     producer_->SetBufferHold(hold);
 }
 
-GSError ProducerSurface::GetScalingMode(uint32_t sequence, ScalingMode& scalingMode)
-{
-    return GSERROR_NOT_SUPPORT;
-}
-
 GSError ProducerSurface::SetMetaData(uint32_t sequence, const std::vector<GraphicHDRMetaData>& metaData)
 {
     if (producer_ == nullptr || metaData.size() == 0) {
@@ -869,39 +827,12 @@ GSError ProducerSurface::SetMetaDataSet(uint32_t sequence, GraphicHDRMetadataKey
     return producer_->SetMetaDataSet(sequence, key, metaData);
 }
 
-GSError ProducerSurface::QueryMetaDataType(uint32_t sequence, HDRMetaDataType &type) const
-{
-    return GSERROR_NOT_SUPPORT;
-}
-
-GSError ProducerSurface::GetMetaData(uint32_t sequence, std::vector<GraphicHDRMetaData> &metaData) const
-{
-    return GSERROR_NOT_SUPPORT;
-}
-
-GSError ProducerSurface::GetMetaDataSet(uint32_t sequence, GraphicHDRMetadataKey &key,
-                                        std::vector<uint8_t> &metaData) const
-{
-    return GSERROR_NOT_SUPPORT;
-}
-
 GSError ProducerSurface::SetTunnelHandle(const GraphicExtDataHandle *handle)
 {
     if (producer_ == nullptr) {
         return GSERROR_INVALID_ARGUMENTS;
     }
     return producer_->SetTunnelHandle(handle);
-}
-
-sptr<SurfaceTunnelHandle> ProducerSurface::GetTunnelHandle() const
-{
-    // not support
-    return nullptr;
-}
-
-GSError ProducerSurface::SetPresentTimestamp(uint32_t sequence, const GraphicPresentTimestamp &timestamp)
-{
-    return GSERROR_NOT_SUPPORT;
 }
 
 GSError ProducerSurface::GetPresentTimestamp(uint32_t sequence, GraphicPresentTimestampType type,
@@ -912,31 +843,6 @@ GSError ProducerSurface::GetPresentTimestamp(uint32_t sequence, GraphicPresentTi
         return GSERROR_INVALID_ARGUMENTS;
     }
     return producer_->GetPresentTimestamp(sequence, type, time);
-}
-
-int32_t ProducerSurface::GetDefaultFormat()
-{
-    return 0;
-}
-
-GSError ProducerSurface::SetDefaultFormat(int32_t format)
-{
-    return GSERROR_NOT_SUPPORT;
-}
-
-int32_t ProducerSurface::GetDefaultColorGamut()
-{
-    return 0;
-}
-
-GSError ProducerSurface::SetDefaultColorGamut(int32_t colorGamut)
-{
-    return GSERROR_NOT_SUPPORT;
-}
-
-sptr<NativeSurface> ProducerSurface::GetNativeSurface()
-{
-    return nullptr;
 }
 
 GSError ProducerSurface::SetWptrNativeWindowToPSurface(void* nativeWindow)
@@ -977,7 +883,7 @@ GSError ProducerSurface::SetHdrWhitePointBrightness(float brightness)
         return GSERROR_INVALID_ARGUMENTS;
     }
     if (brightness < 0.0 || brightness > 1.0) {
-        BLOGNE("input brightness over range[0.0-1.0], brightness:%{public}f", brightness);
+        BLOGE("brightness:%{public}f, uniqueId: %{public}" PRIu64 ".", brightness, queueId_);
         return GSERROR_INVALID_ARGUMENTS;
     }
     return producer_->SetHdrWhitePointBrightness(brightness);
@@ -989,7 +895,7 @@ GSError ProducerSurface::SetSdrWhitePointBrightness(float brightness)
         return GSERROR_INVALID_ARGUMENTS;
     }
     if (brightness < 0.0 || brightness > 1.0) {
-        BLOGNE("input brightness over range[0.0-1.0], brightness:%{public}f", brightness);
+        BLOGE("brightness:%{public}f, uniqueId: %{public}" PRIu64 ".", brightness, queueId_);
         return GSERROR_INVALID_ARGUMENTS;
     }
     return producer_->SetSdrWhitePointBrightness(brightness);
