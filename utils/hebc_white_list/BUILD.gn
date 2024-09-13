@@ -29,7 +29,10 @@ config("hebc_white_list_config") {
 }
 
 config("hebc_white_list_public_config") {
-  include_dirs = [ "." ]
+  include_dirs = [
+    ".",
+    "$graphic_surface_root/surface/include"
+  ]
 }
 
 ohos_static_library("hebc_white_list") {
