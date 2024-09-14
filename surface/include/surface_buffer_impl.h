@@ -95,7 +95,7 @@ public:
     GSError GetPlanesInfo(void **planesInfo) override;
 
 private:
-    void FreeBufferHandleLocked();
+    void FreeBufferHandleLocked(IDisplayBufferSptr displayBuffer);
     bool MetaDataCachedLocked(const uint32_t key, const std::vector<uint8_t>& value);
     GSError GetImageLayout(void *layout);
 

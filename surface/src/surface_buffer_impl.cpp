@@ -98,7 +98,8 @@ SurfaceBufferImpl::SurfaceBufferImpl(uint32_t seqNum)
 SurfaceBufferImpl::~SurfaceBufferImpl()
 {
     BLOGD("~SurfaceBufferImpl dtor, seq: %{public}u", sequenceNumber_);
-    FreeBufferHandleLocked();
+    IDisplayBufferSptr displayBuffer = GetDisplayBuffer();
+    FreeBufferHandleLocked(displayBuffer);
 }
 
 bool SurfaceBufferImpl::MetaDataCachedLocked(const uint32_t key, const std::vector<uint8_t>& value)
@@ -118,7 +119,7 @@ GSError SurfaceBufferImpl::Alloc(const BufferRequestConfig &config)
     }
 
     std::lock_guard<std::mutex> lock(mutex_);
-    FreeBufferHandleLocked();
+    FreeBufferHandleLocked(displayBuffer);
 
     GSError ret = CheckBufferConfig(config.width, config.height, config.format, config.usage);
     if (ret != GSERROR_OK) {
@@ -259,11 +260,10 @@ GSError SurfaceBufferImpl::InvalidateCache()
     return GSERROR_HDI_ERROR;
 }
 
-void SurfaceBufferImpl::FreeBufferHandleLocked()
+void SurfaceBufferImpl::FreeBufferHandleLocked(IDisplayBufferSptr displayBuffer)
 {
     metaDataCache_.clear();
     if (handle_) {
-        IDisplayBufferSptr displayBuffer = GetDisplayBuffer();
         if (handle_->virAddr != nullptr && displayBuffer != nullptr) {
             displayBuffer->Unmap(*handle_);
             handle_->virAddr = nullptr;
@@ -472,7 +472,7 @@ void SurfaceBufferImpl::SetBufferHandle(BufferHandle *handle)
     if (handle_ == handle) {
         return;
     }
-    FreeBufferHandleLocked();
+    FreeBufferHandleLocked(displayBuffer);
 
     handle_ = handle;
     auto dret = displayBuffer->RegisterBuffer(*handle_);
