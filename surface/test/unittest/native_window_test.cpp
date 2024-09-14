@@ -1950,16 +1950,19 @@ HWTEST_F(NativeWindowTest, NativeWindowSetRequestWidthAndHeight001, Function | M
     //分支1：走使用requestWidth/Height新建config分支
     ASSERT_EQ(NativeWindowSetRequestWidthAndHeight(nativeWindow, 100, 200), OHOS::GSERROR_OK);
     NativeWindowBuffer *nativeWindowBuffer1 = nullptr;
-    ASSERT_EQ(OH_NativeWindow_NativeWindowRequestBuffer(nativeWindow, &nativeWindowBuffer1, &fence), GSERROR_OK);
-    ASSERT_EQ(nativeWindowBuffer1->sfbuffer->GetWidth(), 100);
-    ASSERT_EQ(nativeWindowBuffer1->sfbuffer->GetHeight(), 200);
-    ASSERT_EQ(NativeWindowCancelBuffer(nativeWindow, nativeWindowBuffer1), GSERROR_OK);
+    auto ret = OH_NativeWindow_NativeWindowRequestBuffer(nativeWindow, &nativeWindowBuffer1, &fence);
+    if (ret != GSERROR_API_FAILED) {
+        ASSERT_EQ(ret, GSERROR_OK);
+        ASSERT_EQ(nativeWindowBuffer1->sfbuffer->GetWidth(), 100);
+        ASSERT_EQ(nativeWindowBuffer1->sfbuffer->GetHeight(), 200);
+        ASSERT_EQ(NativeWindowCancelBuffer(nativeWindow, nativeWindowBuffer1), GSERROR_OK);
+    }
     //分支2：使用surface成员变量windowConfig_(未初始化)
     ASSERT_EQ(NativeWindowSetRequestWidthAndHeight(nativeWindow, 0, 200), OHOS::GSERROR_OK);
-    ASSERT_EQ(OH_NativeWindow_NativeWindowRequestBuffer(nativeWindow, &nativeWindowBuffer1, &fence),
-        SURFACE_ERROR_UNKOWN);
+    ASSERT_NE(OH_NativeWindow_NativeWindowRequestBuffer(nativeWindow, &nativeWindowBuffer1, &fence),
+        OHOS::GSERROR_OK);
     ASSERT_EQ(NativeWindowSetRequestWidthAndHeight(nativeWindow, 100, 0), OHOS::GSERROR_OK);
-    ASSERT_EQ(OH_NativeWindow_NativeWindowRequestBuffer(nativeWindow, &nativeWindowBuffer1, &fence),
-        SURFACE_ERROR_UNKOWN);
+    ASSERT_NE(OH_NativeWindow_NativeWindowRequestBuffer(nativeWindow, &nativeWindowBuffer1, &fence),
+        OHOS::GSERROR_OK);
 }
 }

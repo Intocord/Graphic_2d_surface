@@ -155,7 +155,6 @@ public:
     int32_t GetRequestWidth() override;
     int32_t GetRequestHeight() override;
 
-    BufferRequestConfig* GetWindowConfig() override;
     GSError SetScalingMode(ScalingMode scalingMode) override;
 
     GSError SetSurfaceSourceType(OHSurfaceSource sourceType) override;
