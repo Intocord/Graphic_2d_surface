@@ -112,6 +112,10 @@ bool SurfaceBufferImpl::MetaDataCachedLocked(const uint32_t key, const std::vect
 
 GSError SurfaceBufferImpl::Alloc(const BufferRequestConfig &config)
 {
+    IDisplayBufferSptr displayBuffer = GetDisplayBuffer();
+    if (displayBuffer == nullptr) {
+        return GSERROR_INTERNAL;
+    }
     std::lock_guard<std::mutex> lock(mutex_);
     FreeBufferHandleLocked();
 
@@ -125,10 +129,6 @@ GSError SurfaceBufferImpl::Alloc(const BufferRequestConfig &config)
         std::atoi((system::GetParameter("persist.graphic.debug_hebc.disabled", "0")).c_str()) != 0;
     if (debugHebcDisabled) {
         info.usage |= (BUFFER_USAGE_CPU_READ | BUFFER_USAGE_CPU_WRITE | BUFFER_USAGE_MEM_DMA);
-    }
-    IDisplayBufferSptr displayBuffer = GetDisplayBuffer();
-    if (displayBuffer == nullptr) {
-        return GSERROR_INTERNAL;
     }
     auto dret = displayBuffer->AllocMem(info, handle_);
     if (dret == GRAPHIC_DISPLAY_SUCCESS) {
@@ -154,6 +154,10 @@ GSError SurfaceBufferImpl::Alloc(const BufferRequestConfig &config)
 
 GSError SurfaceBufferImpl::Map()
 {
+    IDisplayBufferSptr displayBuffer = GetDisplayBuffer();
+    if (displayBuffer == nullptr) {
+        return GSERROR_INTERNAL;
+    }
     std::lock_guard<std::mutex> lock(mutex_);
     if (handle_ == nullptr) {
         return GSERROR_INVALID_OPERATING;
@@ -166,10 +170,6 @@ GSError SurfaceBufferImpl::Map()
         return GSERROR_OK;
     }
 
-    IDisplayBufferSptr displayBuffer = GetDisplayBuffer();
-    if (displayBuffer == nullptr) {
-        return GSERROR_INTERNAL;
-    }
     void *virAddr = displayBuffer->Mmap(*handle_);
     if (virAddr == nullptr || virAddr == MAP_FAILED) {
         return GSERROR_HDI_ERROR;
@@ -179,16 +179,16 @@ GSError SurfaceBufferImpl::Map()
 
 GSError SurfaceBufferImpl::Unmap()
 {
+    IDisplayBufferSptr displayBuffer = GetDisplayBuffer();
+    if (displayBuffer == nullptr) {
+        return GSERROR_INTERNAL;
+    }
     std::lock_guard<std::mutex> lock(mutex_);
     if (handle_ == nullptr) {
         return GSERROR_INVALID_OPERATING;
     } else if (handle_->virAddr == nullptr) {
         BLOGW("handle has been unmaped, seq: %{public}u", sequenceNumber_);
         return GSERROR_OK;
-    }
-    IDisplayBufferSptr displayBuffer = GetDisplayBuffer();
-    if (displayBuffer == nullptr) {
-        return GSERROR_INTERNAL;
     }
     auto dret = displayBuffer->Unmap(*handle_);
     if (dret == GRAPHIC_DISPLAY_SUCCESS) {
@@ -201,13 +201,14 @@ GSError SurfaceBufferImpl::Unmap()
 
 GSError SurfaceBufferImpl::FlushCache()
 {
-    std::lock_guard<std::mutex> lock(mutex_);
-    if (handle_ == nullptr) {
-        return GSERROR_INVALID_OPERATING;
-    }
     IDisplayBufferSptr displayBuffer = GetDisplayBuffer();
     if (displayBuffer == nullptr) {
         return GSERROR_INTERNAL;
+    }
+
+    std::lock_guard<std::mutex> lock(mutex_);
+    if (handle_ == nullptr) {
+        return GSERROR_INVALID_OPERATING;
     }
     auto dret = displayBuffer->FlushCache(*handle_);
     if (dret == GRAPHIC_DISPLAY_SUCCESS) {
@@ -219,16 +220,17 @@ GSError SurfaceBufferImpl::FlushCache()
 
 GSError SurfaceBufferImpl::GetImageLayout(void *layout)
 {
+    IDisplayBufferSptr displayBuffer = GetDisplayBuffer();
+    if (displayBuffer == nullptr) {
+        return GSERROR_INTERNAL;
+    }
     std::lock_guard<std::mutex> lock(mutex_);
     if (handle_ == nullptr) {
         return GSERROR_INVALID_OPERATING;
     } else if (planesInfo_.planeCount != 0) {
         return GSERROR_OK;
     }
-    IDisplayBufferSptr displayBuffer = GetDisplayBuffer();
-    if (displayBuffer == nullptr) {
-        return GSERROR_INTERNAL;
-    }
+
     auto dret = displayBuffer->GetImageLayout(*handle_,
         *(static_cast<OHOS::HDI::Display::Buffer::V1_2::ImageLayout*>(layout)));
     if (dret == GRAPHIC_DISPLAY_SUCCESS) {
@@ -240,15 +242,15 @@ GSError SurfaceBufferImpl::GetImageLayout(void *layout)
 
 GSError SurfaceBufferImpl::InvalidateCache()
 {
+    IDisplayBufferSptr displayBuffer = GetDisplayBuffer();
+    if (displayBuffer == nullptr) {
+        return GSERROR_INTERNAL;
+    }
     std::lock_guard<std::mutex> lock(mutex_);
     if (handle_ == nullptr) {
         return GSERROR_INVALID_OPERATING;
     }
 
-    IDisplayBufferSptr displayBuffer = GetDisplayBuffer();
-    if (displayBuffer == nullptr) {
-        return GSERROR_INTERNAL;
-    }
     auto dret = displayBuffer->InvalidateCache(*handle_);
     if (dret == GRAPHIC_DISPLAY_SUCCESS) {
         return GSERROR_OK;
@@ -583,6 +585,10 @@ GSError SurfaceBufferImpl::SetMetadata(uint32_t key, const std::vector<uint8_t>&
     if (key == 0 || key >= HDI::Display::Graphic::Common::V1_1::ATTRKEY_END) {
         return GSERROR_INVALID_ARGUMENTS;
     }
+    IDisplayBufferSptr displayBuffer = GetDisplayBuffer();
+    if (displayBuffer == nullptr) {
+        return GSERROR_INTERNAL;
+    }
 
     std::lock_guard<std::mutex> lock(mutex_);
     if (handle_ == nullptr) {
@@ -593,10 +599,6 @@ GSError SurfaceBufferImpl::SetMetadata(uint32_t key, const std::vector<uint8_t>&
         return GSERROR_OK;
     }
 
-    IDisplayBufferSptr displayBuffer = GetDisplayBuffer();
-    if (displayBuffer == nullptr) {
-        return GSERROR_INTERNAL;
-    }
     auto dret = displayBuffer->SetMetadata(*handle_, key, value);
     if (dret == GRAPHIC_DISPLAY_SUCCESS) {
         // cache metaData
@@ -612,14 +614,14 @@ GSError SurfaceBufferImpl::GetMetadata(uint32_t key, std::vector<uint8_t>& value
     if (key == 0 || key >= HDI::Display::Graphic::Common::V1_1::ATTRKEY_END) {
         return GSERROR_INVALID_ARGUMENTS;
     }
+    IDisplayBufferSptr displayBuffer = GetDisplayBuffer();
+    if (displayBuffer == nullptr) {
+        return GSERROR_INTERNAL;
+    }
 
     std::lock_guard<std::mutex> lock(mutex_);
     if (handle_ == nullptr) {
         return GSERROR_NOT_INIT;
-    }
-    IDisplayBufferSptr displayBuffer = GetDisplayBuffer();
-    if (displayBuffer == nullptr) {
-        return GSERROR_INTERNAL;
     }
     auto dret = displayBuffer->GetMetadata(*handle_, key, value);
     if (dret == GRAPHIC_DISPLAY_SUCCESS) {
@@ -631,14 +633,14 @@ GSError SurfaceBufferImpl::GetMetadata(uint32_t key, std::vector<uint8_t>& value
 
 GSError SurfaceBufferImpl::ListMetadataKeys(std::vector<uint32_t>& keys)
 {
+    IDisplayBufferSptr displayBuffer = GetDisplayBuffer();
+    if (displayBuffer == nullptr) {
+        return GSERROR_INTERNAL;
+    }
     keys.clear();
     std::lock_guard<std::mutex> lock(mutex_);
     if (handle_ == nullptr) {
         return GSERROR_NOT_INIT;
-    }
-    IDisplayBufferSptr displayBuffer = GetDisplayBuffer();
-    if (displayBuffer == nullptr) {
-        return GSERROR_INTERNAL;
     }
     auto dret = displayBuffer->ListMetadataKeys(*handle_, keys);
     if (dret == GRAPHIC_DISPLAY_SUCCESS) {
@@ -653,14 +655,14 @@ GSError SurfaceBufferImpl::EraseMetadataKey(uint32_t key)
     if (key == 0 || key >= HDI::Display::Graphic::Common::V1_1::ATTRKEY_END) {
         return GSERROR_INVALID_ARGUMENTS;
     }
+    IDisplayBufferSptr displayBuffer = GetDisplayBuffer();
+    if (displayBuffer == nullptr) {
+        return GSERROR_INTERNAL;
+    }
 
     std::lock_guard<std::mutex> lock(mutex_);
     if (handle_ == nullptr) {
         return GSERROR_NOT_INIT;
-    }
-    IDisplayBufferSptr displayBuffer = GetDisplayBuffer();
-    if (displayBuffer == nullptr) {
-        return GSERROR_INTERNAL;
     }
     auto dret = displayBuffer->EraseMetadataKey(*handle_, key);
     if (dret == GRAPHIC_DISPLAY_SUCCESS) {
