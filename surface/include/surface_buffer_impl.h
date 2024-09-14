@@ -23,6 +23,9 @@
 #include "egl_data.h"
 #include "native_buffer.h"
 #include "stdint.h"
+#include "v1_1/buffer_handle_meta_key_type.h"
+#include "v1_2/display_buffer_type.h"
+#include "v1_2/include/idisplay_buffer.h"
 
 struct BufferWrapper {};
 
