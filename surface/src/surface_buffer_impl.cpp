@@ -98,7 +98,19 @@ SurfaceBufferImpl::SurfaceBufferImpl(uint32_t seqNum)
 SurfaceBufferImpl::~SurfaceBufferImpl()
 {
     BLOGD("~SurfaceBufferImpl dtor, seq: %{public}u", sequenceNumber_);
-    FreeBufferHandleLocked();
+    std::lock_guard<std::mutex> bufferLock(g_displayBufferMutex);
+    metaDataCache_.clear();
+    if (handle_) {
+        if (handle_->virAddr != nullptr && g_displayBuffer != nullptr) {
+            g_displayBuffer->Unmap(*handle_);
+            handle_->virAddr = nullptr;
+            return;
+        }
+        if (g_displayBuffer != nullptr) {
+            g_displayBuffer->FreeMem(*handle_);
+        }
+        handle_ = nullptr;
+    }
 }
 
 bool SurfaceBufferImpl::MetaDataCachedLocked(const uint32_t key, const std::vector<uint8_t>& value)
