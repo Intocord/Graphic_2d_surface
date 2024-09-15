@@ -100,7 +100,7 @@ SurfaceBufferImpl::~SurfaceBufferImpl()
 {
     BLOGD("~SurfaceBufferImpl dtor, seq: %{public}u", sequenceNumber_);
     {
-        std::lock_guard<std::shared_mutex> bufferLock(g_displayBufferMutex);
+        std::shared_lock<std::shared_mutex> bufferLock(g_displayBufferMutex);
         FreeBufferHandleLocked();
     }
 }
@@ -158,7 +158,7 @@ GSError SurfaceBufferImpl::Alloc(const BufferRequestConfig &config)
 }
 GSError SurfaceBufferImpl::Map()
 {
-    std::lock_guard<std::shared_mutex> bufferLock(g_displayBufferMutex);
+    std::shared_lock<std::shared_mutex> bufferLock(g_displayBufferMutex);
     if (GetDisplayBufferLocked() == nullptr) {
         return GSERROR_INTERNAL;
     }
@@ -183,7 +183,7 @@ GSError SurfaceBufferImpl::Map()
 }
 GSError SurfaceBufferImpl::Unmap()
 {
-    std::lock_guard<std::shared_mutex> bufferLock(g_displayBufferMutex);
+    std::shared_lock<std::shared_mutex> bufferLock(g_displayBufferMutex);
     if (GetDisplayBufferLocked() == nullptr) {
         return GSERROR_INTERNAL;
     }
@@ -204,7 +204,7 @@ GSError SurfaceBufferImpl::Unmap()
 }
 GSError SurfaceBufferImpl::FlushCache()
 {
-    std::lock_guard<std::shared_mutex> bufferLock(g_displayBufferMutex);
+    std::shared_lock<std::shared_mutex> bufferLock(g_displayBufferMutex);
     if (GetDisplayBufferLocked() == nullptr) {
         return SURFACE_ERROR_UNKOWN;
     }
@@ -222,7 +222,7 @@ GSError SurfaceBufferImpl::FlushCache()
 
 GSError SurfaceBufferImpl::GetImageLayout(void *layout)
 {
-    std::lock_guard<std::shared_mutex> bufferLock(g_displayBufferMutex);
+    std::shared_lock<std::shared_mutex> bufferLock(g_displayBufferMutex);
     if (GetDisplayBufferLocked() == nullptr) {
         return GSERROR_INTERNAL;
     }
@@ -243,7 +243,7 @@ GSError SurfaceBufferImpl::GetImageLayout(void *layout)
 
 GSError SurfaceBufferImpl::InvalidateCache()
 {
-    std::lock_guard<std::shared_mutex> bufferLock(g_displayBufferMutex);
+    std::shared_lock<std::shared_mutex> bufferLock(g_displayBufferMutex);
     if (GetDisplayBufferLocked() == nullptr) {
         return GSERROR_INTERNAL;
     }
@@ -464,7 +464,7 @@ void SurfaceBufferImpl::SetBufferHandle(BufferHandle *handle)
     if (handle == nullptr) {
         return;
     }
-    std::lock_guard<std::shared_mutex> bufferLock(g_displayBufferMutex);
+    std::shared_lock<std::shared_mutex> bufferLock(g_displayBufferMutex);
     std::lock_guard<std::mutex> lock(mutex_);
     if (handle_ == handle) {
         return;
@@ -530,10 +530,7 @@ GSError SurfaceBufferImpl::ReadBufferRequestConfig(MessageParcel &parcel)
 
 GSError SurfaceBufferImpl::ReadFromMessageParcel(MessageParcel &parcel)
 {
-    // auto handle = ReadBufferHandle(parcel);
-    // SetBufferHandle(handle);
-    // return handle ? GSERROR_OK : GSERROR_API_FAILED;
-    std::lock_guard<std::shared_mutex> bufferLock(g_displayBufferMutex);
+    std::shared_lock<std::shared_mutex> bufferLock(g_displayBufferMutex);
     std::lock_guard<std::mutex> lock(mutex_);
     FreeBufferHandleLocked();
     g_displayBufferMutex.unlock();
@@ -622,7 +619,7 @@ GSError SurfaceBufferImpl::GetMetadata(uint32_t key, std::vector<uint8_t>& value
     if (key == 0 || key >= HDI::Display::Graphic::Common::V1_1::ATTRKEY_END) {
         return GSERROR_INVALID_ARGUMENTS;
     }
-    std::lock_guard<std::shared_mutex> bufferLock(g_displayBufferMutex);
+    std::shared_lock<std::shared_mutex> bufferLock(g_displayBufferMutex);
     if (GetDisplayBufferLocked() == nullptr) {
         return GSERROR_INTERNAL;
     }
@@ -641,7 +638,7 @@ GSError SurfaceBufferImpl::GetMetadata(uint32_t key, std::vector<uint8_t>& value
 
 GSError SurfaceBufferImpl::ListMetadataKeys(std::vector<uint32_t>& keys)
 {
-    std::lock_guard<std::shared_mutex> bufferLock(g_displayBufferMutex);
+    std::shared_lock<std::shared_mutex> bufferLock(g_displayBufferMutex);
     if (GetDisplayBufferLocked() == nullptr) {
         return GSERROR_INTERNAL;
     }
@@ -664,7 +661,7 @@ GSError SurfaceBufferImpl::EraseMetadataKey(uint32_t key)
     if (key == 0 || key >= HDI::Display::Graphic::Common::V1_1::ATTRKEY_END) {
         return GSERROR_INVALID_ARGUMENTS;
     }
-    std::lock_guard<std::shared_mutex> bufferLock(g_displayBufferMutex);
+    std::shared_lock<std::shared_mutex> bufferLock(g_displayBufferMutex);
     if (GetDisplayBufferLocked() == nullptr) {
         return GSERROR_INTERNAL;
     }
