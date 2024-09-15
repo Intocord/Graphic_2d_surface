@@ -471,11 +471,11 @@ void SurfaceBufferImpl::SetBufferHandle(BufferHandle *handle)
     }
     FreeBufferHandleLocked();
 
-    handle_ = handle;
     IDisplayBufferSptr displayBuffer = GetDisplayBuffer();
     if (displayBuffer == nullptr) {
         return;
     }
+    handle_ = handle;
     auto dret = displayBuffer->RegisterBuffer(*handle_);
     if (dret != GRAPHIC_DISPLAY_SUCCESS && dret != GRAPHIC_DISPLAY_NOT_SUPPORT) {
         BLOGE("SetBufferHandle RegisterBuffer Failed with %{public}d", dret);
@@ -533,7 +533,10 @@ GSError SurfaceBufferImpl::ReadFromMessageParcel(MessageParcel &parcel)
     std::lock_guard<std::mutex> lock(mutex_);
     FreeBufferHandleLocked();
     handle_ = ReadBufferHandle(parcel);
-    return handle_ == nullptr ? GSERROR_API_FAILED : GSERROR_OK;
+    if (handle_ == nullptr) {
+        return GSERROR_API_FAILED;
+    }
+    return GSERROR_OK;
 }
 
 // return OH_NativeBuffer* is dangerous, need to refactor
