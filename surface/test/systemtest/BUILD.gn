@@ -23,6 +23,7 @@ group("unittest") {
     ":native_window_buffer_test_st",
     ":native_window_test_st",
     ":surface_ipc_test_st",
+    ":surface_ipc_with_pts_test_st",
   ]
 }
 
@@ -120,3 +121,40 @@ ohos_unittest("surface_ipc_test_st") {
   ]
 }
 ## SystemTest surface_ipc_test }}}
+
+## SystemTest surface_ipc_with_pts_test_st {{{
+ohos_systemtest("surface_ipc_with_pts_test_st") {
+  module_out_path = module_out_path
+
+  sources = [ "surface_ipc_with_pts_test.cpp" ]
+
+  include_dirs = [
+    "$graphic_surface_root/surface/include",
+    "//base/security/access_token/interfaces/innerkits/nativetoken/include",
+    "//base/security/access_token/interfaces/innerkits/accesstoken/include",
+    "//base/security/access_token/interfaces/innerkits/token_setproc/include",
+  ]
+
+  cflags = [
+    "-Wall",
+    "-Werror",
+    "-g3",
+  ]
+
+  deps = [
+    "$graphic_surface_root/surface:surface",
+    "//third_party/googletest:gtest_main",
+    "$graphic_surface_root/sync_fence:sync_fence"
+  ]
+
+  external_deps = [
+    "access_token:libaccesstoken_sdk",
+    "access_token:libnativetoken",
+    "access_token:libtoken_setproc",
+    "c_utils:utils",
+    "hilog:libhilog",
+    "ipc:ipc_core",
+    "samgr:samgr_proxy",
+  ]
+}
+## SystemTest surface_ipc_with_pts_test_st }}}

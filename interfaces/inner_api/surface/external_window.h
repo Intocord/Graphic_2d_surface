@@ -250,6 +250,13 @@ typedef enum NativeWindowOperation {
      * @since 12
      */
     SET_SDR_WHITE_POINT_BRIGHTNESS,
+    /**
+     * set native window buffer desiredPresentTimestamp,
+     * variable parameter in function is
+     * [in] int64_t desiredPresentTimestamp.
+     * @since 13
+     */
+    SET_DESIRED_PRESENT_TIMESTAMP = 24,
 } NativeWindowOperation;
 
 /**
