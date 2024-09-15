@@ -265,6 +265,7 @@ void SurfaceBufferImpl::FreeBufferHandleLocked()
     if (handle_) {
         IDisplayBufferSptr displayBuffer = GetDisplayBuffer();
         if (displayBuffer == nullptr) {
+            handle_ = nullptr;
             return;
         }
         if (handle_->virAddr != nullptr) {
@@ -471,11 +472,11 @@ void SurfaceBufferImpl::SetBufferHandle(BufferHandle *handle)
     }
     FreeBufferHandleLocked();
 
+    handle_ = handle;
     IDisplayBufferSptr displayBuffer = GetDisplayBuffer();
     if (displayBuffer == nullptr) {
         return;
     }
-    handle_ = handle;
     auto dret = displayBuffer->RegisterBuffer(*handle_);
     if (dret != GRAPHIC_DISPLAY_SUCCESS && dret != GRAPHIC_DISPLAY_NOT_SUPPORT) {
         BLOGE("SetBufferHandle RegisterBuffer Failed with %{public}d", dret);
