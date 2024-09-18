@@ -537,7 +537,7 @@ GSError SurfaceBufferImpl::ReadBufferRequestConfig(MessageParcel &parcel)
 
 GSError SurfaceBufferImpl::ReadFromMessageParcel(MessageParcel &parcel)
 {
-    auto handle_ = ReadBufferHandle(parcel);
+    auto handle = ReadBufferHandle(parcel);
     SetBufferHandle(handle);
     return handle ? GSERROR_OK ：GSERROR_API_FAILED;
 }
