@@ -91,4 +91,19 @@ HWTEST_F(TransactSurfaceDelegatorStubTest, ReadNativeHandle001, Function | Mediu
     NativeHandleT* buffer = tsd->ReadNativeHandle(input);
     EXPECT_EQ(buffer, nullptr);
 }
+
+/*
+* Function: SaveMessageWhenAncoFreeze
+* Type: Function
+* Rank: Important(2)
+* EnvConditions: N/A
+* CaseDescription: 1. call SaveMessageWhenAncoFreeze
+*                  2. check ret
+ */
+HWTEST_F(TransactSurfaceDelegatorStubTest, SaveMessageWhenAncoFreeze, Function | MediumTest | Level2)
+{
+    MessageParcel input;
+    auto ret = tsd->SaveMessageWhenAncoFreeze(0, input);
+    EXPECT_EQ(ret, 0);
+}
 } // namespace OHOS::Rosen
