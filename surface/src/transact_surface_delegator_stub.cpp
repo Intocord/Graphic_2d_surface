@@ -56,10 +56,10 @@ void TransactSurfaceDelegatorStub::HandleSavedMessage()
 	
 }
 
-int32_t SaveMessageWhenAncoFreeze(int32_t code, MessageParcel& data)
+int32_t TransactSurfaceDelegatorStub::SaveMessageWhenAncoFreeze(int32_t code, MessageParcel& data)
 {
-    void(code);
-    void(data);
-	return 0;
+    (void)code;
+    (void)data;
+    return 0;
 }
 } // namespace OHOS
