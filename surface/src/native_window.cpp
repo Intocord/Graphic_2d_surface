@@ -802,6 +802,10 @@ int32_t OH_NativeWindow_GetColorSpace(OHNativeWindow *window, OH_NativeBuffer_Co
             BLOGE("no colorspace!");
             return OHOS::SURFACE_ERROR_UNKOWN;
         }
+        if (value.empty()) {
+            BLOGE("no colorspace!");
+            return OHOS::SURFACE_ERROR_UNKOWN;
+        }
         colorSpaceType = static_cast<CM_ColorSpaceType>(atoi(value.c_str()));
         auto it = std::find_if(NATIVE_COLORSPACE_TO_HDI_MAP.begin(), NATIVE_COLORSPACE_TO_HDI_MAP.end(),
             [colorSpaceType](const std::pair<OH_NativeBuffer_ColorSpace, CM_ColorSpaceType>& element) {
@@ -871,6 +875,7 @@ static GSError OH_NativeWindow_GetMatedataValueType(OHNativeWindow *window, int3
         if (err != 0) {
             delete[] *metadata;
             *metadata = nullptr;
+            *metadata = nullptr;
             BLOGE("memcpy_s failed! , ret: %d", err);
             return OHOS::SURFACE_ERROR_UNKOWN;
         }
@@ -916,11 +921,13 @@ int32_t OH_NativeWindow_GetMetadataValue(OHNativeWindow *window, OH_NativeBuffer
         if (err != 0) {
             delete[] *metadata;
             *metadata = nullptr;
+            *metadata = nullptr;
             BLOGE("memcpy_s failed! , retVal:%d", err);
             return OHOS::SURFACE_ERROR_UNKOWN;
         }
     } else {
         delete[] *metadata;
+        *metadata = nullptr;
         *metadata = nullptr;
         BLOGE("new metadata failed! ");
         return OHOS::SURFACE_ERROR_UNKOWN;
