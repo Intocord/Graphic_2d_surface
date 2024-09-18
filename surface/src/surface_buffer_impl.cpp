@@ -483,11 +483,6 @@ void SurfaceBufferImpl::SetBufferHandle(BufferHandle *handle)
     if (displayBuffer == nullptr) {
         return;
     }
-    auto dret = displayBuffer->RegisterBuffer(*handle_);
-    if (dret != GRAPHIC_DISPLAY_SUCCESS && dret != GRAPHIC_DISPLAY_NOT_SUPPORT) {
-        BLOGE("SetBufferHandle RegisterBuffer Failed with %{public}d", dret);
-        return;
-    }
 }
 
 GSError SurfaceBufferImpl::WriteBufferRequestConfig(MessageParcel &parcel)
