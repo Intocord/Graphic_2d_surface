@@ -537,13 +537,9 @@ GSError SurfaceBufferImpl::ReadBufferRequestConfig(MessageParcel &parcel)
 
 GSError SurfaceBufferImpl::ReadFromMessageParcel(MessageParcel &parcel)
 {
-    std::lock_guard<std::mutex> lock(mutex_);
-    FreeBufferHandleLocked();
-    handle_ = ReadBufferHandle(parcel);
-    if (handle_ == nullptr) {
-        return GSERROR_API_FAILED;
-    }
-    return GSERROR_OK;
+    auto handle_ = ReadBufferHandle(parcel);
+    SetBufferHandle(handle);
+    return handle ? GSERROR_OK ：GSERROR_API_FAILED;
 }
 
 // return OH_NativeBuffer* is dangerous, need to refactor
