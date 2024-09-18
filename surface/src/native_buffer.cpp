@@ -340,9 +340,9 @@ static GSError OH_NativeBuffer_GetMatedataValueType(sptr<SurfaceBuffer> sbuffer,
         return OHOS::SURFACE_ERROR_UNKOWN;
     }
     auto it = std::find_if(NATIVE_METADATATYPE_TO_HDI_MAP.begin(), NATIVE_METADATATYPE_TO_HDI_MAP.end(),
-        [hdrMetadataType](const std::pair<OH_NativeBuffer_MetadataType, CM_HDR_Metadata_Type>& element) {
-            return element.second == hdrMetadataType;
-        });
+    [hdrMetadataType](const std::pair<OH_NativeBuffer_MetadataType, CM_HDR_Metadata_Type>& element) {
+        return element.second == hdrMetadataType;
+    });
     if (it != NATIVE_METADATATYPE_TO_HDI_MAP.end()) {
         *size = sizeof(OH_NativeBuffer_MetadataType);
         *metadata = new uint8_t[*size];
