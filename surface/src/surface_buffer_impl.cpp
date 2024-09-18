@@ -539,7 +539,7 @@ GSError SurfaceBufferImpl::ReadFromMessageParcel(MessageParcel &parcel)
 {
     auto handle = ReadBufferHandle(parcel);
     SetBufferHandle(handle);
-    return handle ? GSERROR_OK ：GSERROR_API_FAILED;
+    return handle ? GSERROR_OK : GSERROR_API_FAILED;
 }
 
 // return OH_NativeBuffer* is dangerous, need to refactor
