@@ -51,10 +51,6 @@ NativeHandleT *TransactSurfaceDelegatorStub::ReadNativeHandleWithoutVersion(Mess
     return nullptr;
 }
 
-void TransactSurfaceDelegatorStub::HandleSavedMessage()
-{
-}
-
 int32_t TransactSurfaceDelegatorStub::SaveMessageWhenAncoFreeze(int32_t code, MessageParcel& data)
 {
     (void)code;
