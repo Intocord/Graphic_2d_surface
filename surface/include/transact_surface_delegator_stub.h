@@ -34,7 +34,6 @@ public:
     ~TransactSurfaceDelegatorStub() = default;
     void SetSurface(sptr<Surface> surface);
     bool SetClient(sptr<IRemoteObject> client);
-    static void HandleSavedMessage();
 
 protected:
     TransactSurfaceDelegatorStub() = default;
