@@ -113,7 +113,7 @@ GSError ProducerSurface::RequestBuffer(sptr<SurfaceBuffer>& buffer,
         ret = producer_->RequestBuffer(config, bedataimpl, retval);
         if (ret != GSERROR_OK) {
             if (ret == GSERROR_NO_CONSUMER) {
-                CleanCacheLocked(false);
+                CleanCache(); 
             }
             BLOGD("RequestBuffer ret: %{public}d, uniqueId: %{public}" PRIu64 ".", ret, queueId_);
             return ret;
