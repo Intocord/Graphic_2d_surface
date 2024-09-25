@@ -284,7 +284,7 @@ void SurfaceBufferImpl::FreeBufferHandleLocked()
             handle_->virAddr = nullptr;
         }
         displayBuffer->FreeMem(*handle_);
-        BLOGD("====FreeMem");		
+        BLOGD("====FreeMem");
         handle_ = nullptr;
     }
 }
