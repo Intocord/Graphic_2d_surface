@@ -273,7 +273,7 @@ void SurfaceBufferImpl::FreeBufferHandleLocked()
             }
         }
         if (displayBuffer == nullptr) {
-            BLOGD("====displayBuffer is null");		
+            BLOGD("==== displayBuffer is null");		
             FreeBufferHandle(handle_);
             handle_ = nullptr;
             return;
