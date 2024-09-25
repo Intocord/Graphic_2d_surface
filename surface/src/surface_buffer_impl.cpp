@@ -273,15 +273,18 @@ void SurfaceBufferImpl::FreeBufferHandleLocked()
             }
         }
         if (displayBuffer == nullptr) {
+	        BLOGD("====displayBuffer is null");		
             FreeBufferHandle(handle_);
             handle_ = nullptr;
             return;
         }
         if (handle_->virAddr != nullptr) {
+			BLOGD("====Unmap");
             displayBuffer->Unmap(*handle_);
             handle_->virAddr = nullptr;
         }
         displayBuffer->FreeMem(*handle_);
+        BLOGD("====FreeMem");		
         handle_ = nullptr;
     }
 }
