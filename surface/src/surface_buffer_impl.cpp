@@ -135,12 +135,7 @@ GSError SurfaceBufferImpl::Alloc(const BufferRequestConfig& config)
         info.usage |= (BUFFER_USAGE_CPU_READ | BUFFER_USAGE_CPU_WRITE | BUFFER_USAGE_MEM_DMA);
     }
     auto dRet = displayBuffer->AllocMem(info, handle_);
-    if (dRet == GRAPHIC_DISPLAY_SUCCESS && handle_ != nullptr) {
-        dRet = displayBuffer->RegisterBuffer(*handle_);
-        if (dRet != GRAPHIC_DISPLAY_SUCCESS && dRet != GRAPHIC_DISPLAY_NOT_SUPPORT) {
-            BLOGE("AllocMem RegisterBuffer Failed with %{public}d", dRet);
-            return GSERROR_HDI_ERROR;
-        }
+    if (dRet == GRAPHIC_DISPLAY_SUCCESS) {
         surfaceBufferColorGamut_ = static_cast<GraphicColorGamut>(config.colorGamut);
         transform_ = static_cast<GraphicTransformType>(config.transform);
         surfaceBufferWidth_ = config.width;
@@ -263,25 +258,13 @@ GSError SurfaceBufferImpl::InvalidateCache()
 
 void SurfaceBufferImpl::FreeBufferHandleLocked()
 {
-    metaDataCache_.clear();
     if (handle_) {
-        IDisplayBufferSptr displayBuffer = nullptr;
-        {
-            std::lock_guard<std::mutex> bufferLock(g_displayBufferMutex);
-            if (g_displayBuffer != nullptr) {
-                displayBuffer = g_displayBuffer;
-            }
-        }
-        if (displayBuffer == nullptr) {
-            FreeBufferHandle(handle_);
-            handle_ = nullptr;
-            return;
-        }
-        if (handle_->virAddr != nullptr) {
-            displayBuffer->Unmap(*handle_);
+        if (handle_->virAddr != nullptr && g_displayBuffer != nullptr) {
+            g_displayBuffer->Unmap(*handle_);
             handle_->virAddr = nullptr;
         }
-        displayBuffer->FreeMem(*handle_);
+        FreeBufferHandle(handle_);
+
         handle_ = nullptr;
     }
 }
@@ -472,25 +455,12 @@ sptr<BufferExtraData> SurfaceBufferImpl::GetExtraData() const
 
 void SurfaceBufferImpl::SetBufferHandle(BufferHandle* handle)
 {
-    if (handle == nullptr) {
-        return;
-    }
+    std::lock_guard<std::mutex> bufferLock(g_displayBufferMutex);
     std::lock_guard<std::mutex> lock(mutex_);
-    if (handle_ == handle) {
-        return;
+    if (handle_ != nullptr) {
+        FreeBufferHandleLocked();
     }
-    FreeBufferHandleLocked();
-
     handle_ = handle;
-    IDisplayBufferSptr displayBuffer = GetDisplayBuffer();
-    if (displayBuffer == nullptr) {
-        return;
-    }
-    auto dRet = displayBuffer->RegisterBuffer(*handle_);
-    if (dRet != GRAPHIC_DISPLAY_SUCCESS && dRet != GRAPHIC_DISPLAY_NOT_SUPPORT) {
-        BLOGE("SetBufferHandle RegisterBuffer Failed with %{public}d", dRet);
-        return;
-    }
 }
 
 GSError SurfaceBufferImpl::WriteBufferRequestConfig(MessageParcel& parcel)
