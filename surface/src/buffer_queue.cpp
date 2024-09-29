@@ -1331,6 +1331,7 @@ GSError BufferQueue::GoBackground()
 
 GSError BufferQueue::CleanCache(bool cleanAll)
 {
+    cleanAll = true;
     {
         std::lock_guard<std::mutex> lockGuard(listenerMutex_);
         if (cleanAll) {
