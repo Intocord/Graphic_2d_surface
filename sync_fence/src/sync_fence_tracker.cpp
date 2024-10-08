@@ -22,6 +22,7 @@
 #include "parameters.h"
 #include "hisysevent.h"
 #include "file_ex.h"
+#include "rs_frame_report_ext.h"
 
 #ifndef ROSEN_TRACE_DISABLE
 #include "hitrace_meter.h"
@@ -127,6 +128,23 @@ SyncFenceTracker::SyncFenceTracker(const std::string threadName)
     }
     if (isGpuFence_) {
         isGpuEnable_ = OHOS::system::GetBoolParameter("persist.deadline.gpu_enable", false);
+        isGpuIdleScheduler_ =
+            (std::atoi((system::GetParameter("persist.sys.gpu_idle_scheduler.enabled", "0")).c_str()) != 0);
+    }
+}
+
+void SyncFenceTracker::FastTrackAcquireFence(const sptr<SyncFence>& fence)
+{
+    if (fence->SyncFileReadTimestamp() != SyncFence::FENCE_PENDING_TIMESTAMP) {
+        OHOS::RsFrameReportExt::GetInstance().FenceSignal();
+        return;
+    }
+    if (handler_) {
+        handler_->PostTask([this, fence]() {
+            OHOS::RsFrameReportExt::GetInstance().FenceStart();
+            (void)fence->Wait(SYNC_TIME_OUT);
+            OHOS::RsFrameReportExt::GetInstance().FenceEnd();
+        });
     }
 }
 
@@ -138,6 +156,9 @@ void SyncFenceTracker::TrackFence(const sptr<SyncFence>& fence, bool traceTag)
     }
     if (isGpuFence_) {
         if (!traceTag && !isGpuEnable_) {
+            if (isGpuIdleScheduler_) {
+                FastTrackAcquireFence(fence);
+            }
             return;
         }
     }
@@ -145,6 +166,9 @@ void SyncFenceTracker::TrackFence(const sptr<SyncFence>& fence, bool traceTag)
         RS_TRACE_NAME_FMT("%s %d has signaled", threadName_.c_str(), fencesQueued_.load());
         fencesQueued_++;
         fencesSignaled_++;
+        if (isGpuFence_ && isGpuIdleScheduler_) {
+            OHOS::RsFrameReportExt::GetInstance().FenceSignal();
+        }
         return;
     }
 
@@ -253,12 +277,22 @@ void SyncFenceTracker::Loop(const sptr<SyncFence>& fence, bool traceTag)
 
 int32_t SyncFenceTracker::WaitFence(const sptr<SyncFence>& fence)
 {
-    if (isGpuFence_ && isGpuEnable_) {
-        Rosen::FrameSched::GetInstance().MonitorGpuStart();
+    if (isGpuFence_) {
+        if (isGpuIdleScheduler_) {
+            OHOS::RsFrameReportExt::GetInstance().FenceStart();
+        }
+        if (isGpuEnable_) {
+            Rosen::FrameSched::GetInstance().MonitorGpuStart();
+        }
     }
     int32_t result = fence->Wait(SYNC_TIME_OUT);
-    if (isGpuFence_ && isGpuEnable_) {
-        Rosen::FrameSched::GetInstance().MonitorGpuEnd();
+    if (isGpuFence_) {
+        if (isGpuIdleScheduler_) {
+            OHOS::RsFrameReportExt::GetInstance().FenceEnd();
+        }
+        if (isGpuEnable_) {
+            Rosen::FrameSched::GetInstance().MonitorGpuEnd();
+        }
     }
     return result;
 }
