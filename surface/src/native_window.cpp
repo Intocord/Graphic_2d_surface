@@ -823,7 +823,7 @@ int32_t OH_NativeWindow_SetMetadataValue(OHNativeWindow *window, OH_NativeBuffer
     std::vector<uint8_t> mD(metadata, metadata + size);
     std::string param;
     if (metadataKey == OH_HDR_DYNAMIC_METADATA) {
-param.assign(mD.begin(), mD.end());
+        param.assign(mD.begin(), mD.end());
         if (param != window->surface->GetUserData("OH_HDR_DYNAMIC_METADATA")) {
             ret = window->surface->SetUserData("OH_HDR_DYNAMIC_METADATA", param);
         }
