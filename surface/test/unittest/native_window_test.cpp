@@ -1417,7 +1417,7 @@ HWTEST_F(NativeWindowTest, OH_NativeWindow_GetMetadataValue003, Function | Mediu
         delete[] checkMetaData;
         ASSERT_EQ(ret, GSERROR_OK);
     }
-       for (int i = 0; i < 60; i++) {
+    for (int i = 0; i < 60; i++) {
         buff[i] = static_cast<uint8_t>(70 - i);
     }
     ret = OH_NativeWindow_SetMetadataValue(nativeWindow, OH_HDR_DYNAMIC_METADATA, (int32_t)len, buff);
@@ -1430,7 +1430,7 @@ HWTEST_F(NativeWindowTest, OH_NativeWindow_GetMetadataValue003, Function | Mediu
         delete[] checkMetaData;
         ASSERT_EQ(ret, GSERROR_OK);
     }
-        OH_NativeBuffer_MetadataType type = OH_VIDEO_HDR_HDR10;
+    OH_NativeBuffer_MetadataType type = OH_VIDEO_HDR_HDR10;
     int32_t typeSize = sizeof(type);
     uint8_t pa = static_cast<uint8_t>(type);
     ret = OH_NativeWindow_SetMetadataValue(nativeWindow, OH_HDR_METADATA_TYPE, sizeof(type), &pa);
