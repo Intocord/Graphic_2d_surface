@@ -31,6 +31,7 @@ namespace OHOS {
         return instance;
     }
 
+
     void SurfaceLogManager::OnLogFlagChanged(const char* key, const char* value, void* context)
     {
         if (strcmp(key, DEBUG_GRAPHIC_LOG_FLAG) != 0) {
