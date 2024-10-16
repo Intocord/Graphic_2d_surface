@@ -88,12 +88,12 @@ public:
     void WriteToMessageParcel(MessageParcel &parcel);
     static sptr<SyncFence> ReadFromMessageParcel(MessageParcel &parcel);
     FenceStatus GetStatus();
-
+    static sptr<SyncFence> InvalidFence();
 private:
     std::vector<SyncPointInfo> GetFenceInfo();
 
     UniqueFd fenceFd_;
-    static int SyncMerge(const char *name, int fd1, int fd2);
+    static int32_t SyncMerge(const char *name, int32_t fd1, int32_t fd2, int32_t &newFenceFd);
 };
 
 }
