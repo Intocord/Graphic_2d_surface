@@ -211,6 +211,7 @@ private:
     bool WaitForCondition();
     void RequestBufferDebugInfo();
     bool GetStatusLocked() const;
+    void LogAndTraceAllBufferInBufferQueueCache();
 
     int32_t defaultWidth_ = 0;
     int32_t defaultHeight_ = 0;
@@ -255,6 +256,8 @@ private:
     float hdrWhitePointBrightness_ = 0.0;
     float sdrWhitePointBrightness_ = 0.0;
     uint32_t acquireLastFlushedBufSequence_;
+    std::string requestBufferStateStr_;
+    std::string acquireBufferStateStr_;
 };
 }; // namespace OHOS
 
