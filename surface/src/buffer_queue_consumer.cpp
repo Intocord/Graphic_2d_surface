@@ -171,6 +171,14 @@ void BufferQueueConsumer::Dump(std::string &result) const
     return bufferQueue_->Dump(result);
 }
 
+void BufferQueueConsumer::DumpCurrentFrameLayers() const
+{
+    if (bufferQueue_ == nullptr) {
+        return;
+    }
+    return bufferQueue_->DumpCurrentFrameLayers();
+}
+
 GraphicTransformType BufferQueueConsumer::GetTransform() const
 {
     if (bufferQueue_ == nullptr) {

@@ -17,6 +17,7 @@
 
 #include <fcntl.h>
 #include <unistd.h>
+#include <parameters.h>
 
 #include "buffer_log.h"
 #include "surface_buffer_impl.h"
@@ -59,6 +60,11 @@ GSError WriteFileDescriptor(MessageParcel &parcel, int32_t fd)
         return GSERROR_BINDER;
     }
     return GSERROR_OK;
+}
+
+bool GetBoolParameter(std::string name, std::string defaultValue)
+{
+    return system::GetParameter(name, defaultValue) != "0";
 }
 
 void ReadRequestConfig(MessageParcel &parcel, BufferRequestConfig &config)

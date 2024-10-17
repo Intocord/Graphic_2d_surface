@@ -407,6 +407,15 @@ void ConsumerSurface::Dump(std::string& result) const
     return consumer_->Dump(result);
 }
 
+
+void ConsumerSurface::DumpCurrentFrameLayers() const
+{
+    if (consumer_ == nullptr) {
+        return;
+    }
+    return consumer_->DumpCurrentFrameLayers();
+}
+
 GSError ConsumerSurface::SetTransform(GraphicTransformType transform)
 {
     if (producer_ == nullptr) {

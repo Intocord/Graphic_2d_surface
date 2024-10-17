@@ -134,6 +134,7 @@ public:
     uint64_t GetUniqueId() const override;
 
     void Dump(std::string &result) const override;
+    void DumpCurrentFrameLayers() const override;
 
     SURFACE_HIDDEN GSError CleanCache(bool cleanAll = false) override
     {

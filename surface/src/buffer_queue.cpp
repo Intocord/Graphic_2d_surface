@@ -2025,6 +2025,25 @@ void BufferQueue::Dump(std::string &result)
     DumpCache(result);
 }
 
+void BufferQueue::DumpCurrentFrameLayers()
+{
+    std::lock_guard<std::mutex> lockGuard(mutex_);
+    static bool dumpCurrentFrameLayersEnabled = GetBoolParameter("local.dumpcurrentframelayers.enabled", "0");
+    if (!dumpCurrentFrameLayersEnabled) {
+        return ;
+    }
+
+    for (auto it = bufferQueueCache_.begin(); it != bufferQueueCache_.end(); it++) {
+        BufferElement element = it->second;
+        if (element.state != BUFFER_STATE_ACQUIRED) {
+            continue;
+        }
+        if (element.buffer != nullptr) {
+            DumpToFileAsync(GetRealPid(), name_, element.buffer);
+        }
+    }
+}
+
 bool BufferQueue::GetStatusLocked() const
 {
     return isValidStatus_;
