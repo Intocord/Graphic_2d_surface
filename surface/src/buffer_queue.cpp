@@ -309,11 +309,23 @@ bool BufferQueue::WaitForCondition()
 void BufferQueue::RequestBufferDebugInfo()
 {
     ScopedBytrace trace("lockLastFlushedBuffer seq: " + std::to_string(acquireLastFlushedBufSequence_));
+    std::map<BufferState, int32_t> bufferState;
     for (auto &[id, ele] : bufferQueueCache_) {
         std::string eleInfo = "buffer id: " + std::to_string(id) + " state: " + std::to_string(ele.state);
         ScopedBytrace eleTrace(eleInfo);
+        BLOGD("request no buffer, buffer id:%{public}d state:%{public}d, uniqueId: %{public}" PRIu64 ".",
+            id, ele.state, uniqueId_);
+        bufferState[ele.state] += 1;
     }
-    BLOGND("all buffer are using, Queue id: %{public}" PRIu64, uniqueId_);
+    std::string str = std::to_string(uniqueId_) +
+        ", Released: " + std::to_string(bufferState[BUFFER_STATE_RELEASED]) +
+        " Requested: " + std::to_string(bufferState[BUFFER_STATE_REQUESTED]) +
+        " Flushed: " + std::to_string(bufferState[BUFFER_STATE_FLUSHED]) +
+        " Acquired: " + std::to_string(bufferState[BUFFER_STATE_ACQUIRED]);
+    if (str.compare(requestBufferStateStr_) != 0) {
+        requestBufferStateStr_ = str;
+        BLOGE("all buffer are using, uniqueId: %{public}s", str.c_str());
+    }
 }
 
 GSError BufferQueue::RequestBuffer(const BufferRequestConfig &config, sptr<BufferExtraData> &bedata,
@@ -734,6 +746,27 @@ GSError BufferQueue::DoFlushBuffer(uint32_t sequence, sptr<BufferExtraData> beda
     return GSERROR_OK;
 }
 
+void BufferQueue::LogAndTraceAllBufferInBufferQueueCache()
+{
+    std::map<BufferState, int32_t> bufferState;
+    for (auto &[id, ele] : bufferQueueCache_) {
+        std::string eleInfo = "buffer id: " + std::to_string(id) + " state: " + std::to_string(ele.state);
+        ScopedBytrace eleTrace(eleInfo);
+        BLOGD("acquire no buffer, buffer id:%{public}d state:%{public}d, uniqueId: %{public}" PRIu64 ".",
+            id, ele.state, uniqueId_);
+        bufferState[ele.state] += 1;
+    }
+    std::string str = std::to_string(uniqueId_) +
+        ", Released: " + std::to_string(bufferState[BUFFER_STATE_RELEASED]) +
+        " Requested: " + std::to_string(bufferState[BUFFER_STATE_REQUESTED]) +
+        " Flushed: " + std::to_string(bufferState[BUFFER_STATE_FLUSHED]) +
+        " Acquired: " + std::to_string(bufferState[BUFFER_STATE_ACQUIRED]);
+    if (str.compare(acquireBufferStateStr_) != 0) {
+        acquireBufferStateStr_ = str;
+        BLOGE("there is no dirty buffer, uniqueId: %{public}s", str.c_str());
+    }
+}
+
 GSError BufferQueue::AcquireBuffer(sptr<SurfaceBuffer> &buffer,
     sptr<SyncFence> &fence, int64_t &timestamp, std::vector<Rect> &damages)
 {
@@ -752,11 +785,7 @@ GSError BufferQueue::AcquireBuffer(sptr<SurfaceBuffer> &buffer,
         BLOGND("Success Buffer seq id: %{public}d Queue id: %{public}" PRIu64 " AcquireFence:%{public}d",
             sequence, uniqueId_, fence->Get());
     } else if (ret == GSERROR_NO_BUFFER) {
-        for (auto &[id, ele] : bufferQueueCache_) {
-            std::string eleInfo = "buffer id: " + std::to_string(id) + " state: " + std::to_string(ele.state);
-            ScopedBytrace eleTrace(eleInfo);
-        }
-        BLOGND("there is no dirty buffer");
+        LogAndTraceAllBufferInBufferQueueCache();
     }
 
     CountTrace(HITRACE_TAG_GRAPHIC_AGP, name_, static_cast<int32_t>(dirtyList_.size()));
@@ -1763,7 +1792,7 @@ void BufferQueue::Dump(std::string &result)
     ss.precision(BUFFER_MEMSIZE_FORMAT);
     ss.setf(std::ios::fixed);
     static double allSurfacesMemSize = 0;
-    uint32_t totalBufferListSize = 0;
+    uint64_t totalBufferListSize = 0;
     double memSizeInKB = 0;
 
     for (auto it = bufferQueueCache_.begin(); it != bufferQueueCache_.end(); it++) {
