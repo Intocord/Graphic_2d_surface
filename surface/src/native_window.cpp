@@ -917,7 +917,7 @@ int32_t OH_NativeWindow_GetMetadataValue(OHNativeWindow *window, OH_NativeBuffer
         if (err != 0) {
             delete[] *metadata;
             *metadata = nullptr;
-            BLOGE("memcpy_s failed! , ret:%d", err);
+            BLOGE("memcpy_s failed! , retVal:%d", err);
             return OHOS::SURFACE_ERROR_UNKOWN;
         }
     } else {
