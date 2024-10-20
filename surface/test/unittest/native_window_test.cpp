@@ -1338,7 +1338,7 @@ HWTEST_F(NativeWindowTest, OH_NativeWindow_SetMetadataValue005, Function | Mediu
     NativeWindowBuffer *nativeWindowbuffer1 = nullptr;
     int fenceFd = -1;
     auto ret = OH_NativeWindow_NativeWindowRequestBuffer(nativeWindow, &nativeWindowbuffer1, &fenceFd);
-    if (ret != GSERROR_HDI_ERROR) {
+    if (ret != GSERROR_TYPE_ERROR) {
         ASSERT_EQ(ret, GSERROR_OK);
     }
     ret = OH_NativeWindow_SetMetadataValue(nativeWindow, OH_HDR_STATIC_METADATA, (int32_t)len, buff);
@@ -2094,7 +2094,7 @@ HWTEST_F(NativeWindowTest, NativeWindowSetRequestWidthAndHeight001, Function | M
     ASSERT_EQ(NativeWindowSetRequestWidthAndHeight(nativeWindow, 100, 200), OHOS::GSERROR_OK);
     NativeWindowBuffer *nativeWindowBuffer1 = nullptr;
     auto ret = OH_NativeWindow_NativeWindowRequestBuffer(nativeWindow, &nativeWindowBuffer1, &fence);
-    if (ret != GSERROR_HDI_ERROR) {
+    if (ret != GSERROR_TYPE_ERROR) {
         ASSERT_EQ(ret, GSERROR_OK);
         ASSERT_EQ(nativeWindowBuffer1->sfbuffer->GetWidth(), 100);
         ASSERT_EQ(nativeWindowBuffer1->sfbuffer->GetHeight(), 200);
