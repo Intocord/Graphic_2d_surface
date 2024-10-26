@@ -2028,7 +2028,7 @@ void BufferQueue::Dump(std::string &result)
 void BufferQueue::DumpCurrentFrameLayers()
 {
     std::lock_guard<std::mutex> lockGuard(mutex_);
-    static bool dumpCurrentFrameLayersEnabled = GetBoolParameter("local.dumpcurrentframelayers.enabled", "0");
+    bool dumpCurrentFrameLayersEnabled = GetBoolParameter("local.dumpcurrentframelayers.enabled", "0");
     if (!dumpCurrentFrameLayersEnabled) {
         return ;
     }
