@@ -210,6 +210,7 @@ public:
     {
         return false;
     }
+    virtual GSError PreAllocBuffers(const BufferRequestConfig &config, uint32_t allocBufferCount) = 0;
 protected:
     Surface() = default;
 };

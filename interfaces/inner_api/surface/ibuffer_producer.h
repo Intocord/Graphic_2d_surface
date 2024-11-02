@@ -135,6 +135,7 @@ public:
         return SURFACE_ERROR_NOT_SUPPORT;
     };
     virtual GSError SetGlobalAlpha(int32_t alpha) = 0;
+    virtual GSError PreAllocBuffers(const BufferRequestConfig &config, uint32_t allocBufferCount) = 0;
     DECLARE_INTERFACE_DESCRIPTOR(u"surf.IBufferProducer");
 
 protected:
@@ -185,6 +186,7 @@ protected:
         BUFFER_PRODUCER_ACQUIRE_LAST_FLUSHED_BUFFER,
         BUFFER_PRODUCER_RELEASE_LAST_FLUSHED_BUFFER,
         BUFFER_PRODUCER_SET_GLOBALALPHA,
+        BUFFER_PRODUCER_PRE_ALLOC_BUFFERS,
     };
 };
 } // namespace OHOS

@@ -170,6 +170,7 @@ public:
     {
         return SURFACE_ERROR_NOT_SUPPORT;
     };
+    virtual GSError PreAllocBuffers(const BufferRequestConfig &config, uint32_t allocBufferCount) = 0;
 protected:
     IConsumerSurface() = default;
 };
