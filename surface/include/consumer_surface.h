@@ -241,6 +241,10 @@ public:
     GSError SetGlobalAlpha(int32_t alpha) override;
     GSError GetGlobalAlpha(int32_t &alpha) override;
     uint32_t GetAvailableBufferCount() const override;
+    GSError PreAllocBuffers(const BufferRequestConfig &config, uint32_t allocBufferCount) override
+    {
+        return GSERROR_NOT_SUPPORT;
+    }
 private:
     std::map<std::string, std::string> userData_;
     sptr<BufferQueueProducer> producer_ = nullptr;

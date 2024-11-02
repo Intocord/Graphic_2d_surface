@@ -70,6 +70,7 @@ using BufferElement = struct BufferElement {
      * The desiredPresentTimestamp is manually set by the producer, isAutoTimestamp is false.
      */
     bool isAutoTimestamp;
+    bool isPreAllocBuffer = false;
 };
 
 class BufferQueue : public RefBase {
@@ -196,6 +197,7 @@ public:
     GSError SetGlobalAlpha(int32_t alpha);
     GSError GetGlobalAlpha(int32_t &alpha);
     uint32_t GetAvailableBufferCount();
+    GSError PreAllocBuffers(const BufferRequestConfig &config, uint32_t allocBufferCount);
 
 private:
     GSError AllocBuffer(sptr<SurfaceBuffer>& buffer, const BufferRequestConfig &config);
@@ -237,6 +239,9 @@ private:
                               int64_t &frontDesiredPresentTimestamp, bool &frontIsAutoTimestamp,
                               std::vector<BufferElement*> &dropBufferElements);
     void ReleaseDropBuffers(const std::vector<BufferElement*> &dropBufferElements);
+    void AllocBuffers(const BufferRequestConfig &config, uint32_t allocBufferCount,
+        std::map<uint32_t, sptr<SurfaceBuffer>> &surfaceBufferCache);
+    void DeleteFreeListCacheLocked(uint32_t sequence);
 
     int32_t defaultWidth_ = 0;
     int32_t defaultHeight_ = 0;

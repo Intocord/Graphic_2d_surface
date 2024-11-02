@@ -1017,4 +1017,12 @@ GSError ProducerSurface::SetGlobalAlpha(int32_t alpha)
     }
     return producer_->SetGlobalAlpha(alpha);
 }
+
+GSError ProducerSurface::PreAllocBuffers(const BufferRequestConfig &config, uint32_t allocBufferCount)
+{
+    if (producer_ == nullptr) {
+        return GSERROR_INVALID_ARGUMENTS;
+    }
+    return producer_->PreAllocBuffers(config, allocBufferCount);
+}
 } // namespace OHOS
