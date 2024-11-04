@@ -408,12 +408,12 @@ void ConsumerSurface::Dump(std::string& result) const
 }
 
 
-void ConsumerSurface::DumpCurrentFrameLayers() const
+void ConsumerSurface::DumpCurrentFrameLayer(std::string& result) const
 {
     if (consumer_ == nullptr) {
         return;
     }
-    return consumer_->DumpCurrentFrameLayers();
+    return consumer_->DumpCurrentFrameLayer(result);
 }
 
 GSError ConsumerSurface::SetTransform(GraphicTransformType transform)

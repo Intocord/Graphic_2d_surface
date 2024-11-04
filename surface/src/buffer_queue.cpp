@@ -2025,14 +2025,15 @@ void BufferQueue::Dump(std::string &result)
     DumpCache(result);
 }
 
-void BufferQueue::DumpCurrentFrameLayers()
+void BufferQueue::DumpCurrentFrameLayer(std::string &result)
 {
-    std::lock_guard<std::mutex> lockGuard(mutex_);
-    bool dumpCurrentFrameLayersEnabled = GetBoolParameter("local.dumpcurrentframelayers.enabled", "0");
+    bool dumpCurrentFrameLayersEnabled = GetBoolParameter("debug.graphic.dumpcurrentframelayers.enabled", "0");
     if (!dumpCurrentFrameLayersEnabled) {
+        BLOGE("debug.graphic.dumpcurrentframelayers.enabled not exist or not enable!");
         return ;
     }
 
+    std::lock_guard<std::mutex> lockGuard(mutex_);
     for (auto it = bufferQueueCache_.begin(); it != bufferQueueCache_.end(); it++) {
         BufferElement element = it->second;
         if (element.state != BUFFER_STATE_ACQUIRED) {

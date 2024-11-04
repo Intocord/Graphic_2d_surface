@@ -136,7 +136,7 @@ public:
     uint64_t GetUniqueId() const;
 
     void Dump(std::string &result);
-    void DumpCurrentFrameLayers();
+    void DumpCurrentFrameLayer(std::string &result);
 
     GSError SetTransform(GraphicTransformType transform);
     GraphicTransformType GetTransform() const;
