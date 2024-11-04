@@ -56,6 +56,10 @@ const ns_sec_t SyncFence::FENCE_PENDING_TIMESTAMP = INT64_MAX;
 
 SyncFence::SyncFence(int32_t fenceFd) : fenceFd_(fenceFd)
 {
+    static const int FD_THRESHOLD = 30000;
+    if (fenceFd_ > FD_THRESHOLD) {
+        abort();
+    }
 }
 
 SyncFence::~SyncFence()
