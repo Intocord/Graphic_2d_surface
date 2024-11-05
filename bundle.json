@@ -46,6 +46,9 @@
             "header": {
               "header_files": [
                 "buffer_extra_data.h",
+                "buffer_handle.h",
+                "buffer_handle_parcel.h",
+                "buffer_handle_utils.h",
                 "common_types.h",
                 "external_window.h",
                 "native_buffer.h",
