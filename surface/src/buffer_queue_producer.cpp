@@ -92,6 +92,7 @@ BufferQueueProducer::BufferQueueProducer(sptr<BufferQueue> bufferQueue)
         BUFFER_PRODUCER_API_FUNC_PAIR(BUFFER_PRODUCER_ACQUIRE_LAST_FLUSHED_BUFFER, AcquireLastFlushedBufferRemote),
         BUFFER_PRODUCER_API_FUNC_PAIR(BUFFER_PRODUCER_RELEASE_LAST_FLUSHED_BUFFER, ReleaseLastFlushedBufferRemote),
         BUFFER_PRODUCER_API_FUNC_PAIR(BUFFER_PRODUCER_SET_GLOBALALPHA, SetGlobalAlphaRemote),
+        BUFFER_PRODUCER_API_FUNC_PAIR(BUFFER_PRODUCER_PRE_ALLOC_BUFFERS, PreAllocBuffersRemote),
     };
 }
 
@@ -876,6 +877,21 @@ int32_t BufferQueueProducer::SetGlobalAlphaRemote(MessageParcel &arguments, Mess
     return ERR_NONE;
 }
 
+int32_t BufferQueueProducer::PreAllocBuffersRemote(MessageParcel &arguments,
+    MessageParcel &reply, MessageOption &option)
+{
+    BufferRequestConfig config = {};
+    ReadRequestConfig(arguments, config);
+    uint32_t allocBufferCount = arguments.ReadUint32();
+    GSError sRet = PreAllocBuffers(config, allocBufferCount);
+    if (sRet != GSERROR_OK) {
+        BLOGE("PreAllocBuffers failed, width: %{public}d, height: %{public}d, format: %{public}d, usage: \
+            %{public}llu, allocBufferCount: %{public}u, sRet: %{public}d, uniqueId: %{public}" PRIu64,
+            config.width, config.height, config.format, config.usage, allocBufferCount, sRet, uniqueId_);
+    }
+    return ERR_NONE;
+}
+
 GSError BufferQueueProducer::AcquireLastFlushedBuffer(sptr<SurfaceBuffer> &buffer,
     sptr<SyncFence> &fence, float matrix[16], uint32_t matrixSize, bool isUseNewMatrix)
 {
@@ -1379,6 +1395,14 @@ GSError BufferQueueProducer::SetGlobalAlpha(int32_t alpha)
         return SURFACE_ERROR_UNKOWN;
     }
     return bufferQueue_->SetGlobalAlpha(alpha);
+}
+
+GSError BufferQueueProducer::PreAllocBuffers(const BufferRequestConfig &config, uint32_t allocBufferCount)
+{
+    if (bufferQueue_ == nullptr) {
+        return SURFACE_ERROR_UNKOWN;
+    }
+    return bufferQueue_->PreAllocBuffers(config, allocBufferCount);
 }
 
 sptr<NativeSurface> BufferQueueProducer::GetNativeSurface()

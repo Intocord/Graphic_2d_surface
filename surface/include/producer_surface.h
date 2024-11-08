@@ -145,6 +145,7 @@ public:
     {
         return initInfo_.isInHebcList;
     }
+    GSError PreAllocBuffers(const BufferRequestConfig &config, uint32_t allocBufferCount) override;
 private:
     bool IsRemote();
     void CleanAllLocked();
