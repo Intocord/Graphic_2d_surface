@@ -126,6 +126,10 @@ public:
     {
         return SCALING_MODE_SCALE_TO_WINDOW;
     }
+    virtual void RegisterDeleteBufferCallback(const std::function<void(uint32_t)>& callback) const
+    {
+        (void)callback;
+    }
 protected:
     SurfaceBuffer() {}
     SurfaceBuffer(const SurfaceBuffer&) = delete;
@@ -134,7 +138,7 @@ protected:
 };
 
 using OnReleaseFunc = std::function<GSError(sptr<SurfaceBuffer> &)>;
-using OnDeleteBufferFunc = std::function<void(int32_t)>;
+using OnDeleteBufferFunc = std::function<void(uint32_t)>;
 using OnReleaseFuncWithFence = std::function<GSError(const sptr<SurfaceBuffer>&, const sptr<SyncFence>&)>;
 using OnUserDataChangeFunc = std::function<void(const std::string& key, const std::string& value)>;
 } // namespace OHOS

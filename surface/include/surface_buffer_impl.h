@@ -91,6 +91,7 @@ public:
     void SetSurfaceBufferScalingMode(const ScalingMode &scalingMode) override;
     ScalingMode GetSurfaceBufferScalingMode() const override;
 
+    void RegisterDeleteBufferCallback(const std::function<void(uint32_t)>& callback) const override;
 private:
     void FreeBufferHandleLocked();
     bool MetaDataCachedLocked(const uint32_t key, const std::vector<uint8_t>& value);

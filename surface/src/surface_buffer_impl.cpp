@@ -117,6 +117,11 @@ SurfaceBufferImpl::~SurfaceBufferImpl()
     FreeBufferHandleLocked();
 }
 
+void SurfaceBufferImpl::RegisterDeleteBufferCallback(const std::function<void(uint32_t)>& callback) const
+{
+    ImageCacheCleaner::GetInstance().SetCleanupCallback(callback, true);
+}
+
 bool SurfaceBufferImpl::MetaDataCachedLocked(const uint32_t key, const std::vector<uint8_t>& value)
 {
     auto iter = metaDataCache_.find(key);

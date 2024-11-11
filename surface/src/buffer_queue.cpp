@@ -1326,7 +1326,9 @@ GSError BufferQueue::UnRegisterProducerReleaseListener()
 
 GSError BufferQueue::RegisterDeleteBufferListener(OnDeleteBufferFunc func, bool isForUniRedraw)
 {
-    ImageCacheCleaner::GetInstance().SetCleanupCallback(func, isForUniRedraw);
+    (void)func;
+    (void)isForUniRedraw;
+    // ImageCacheCleaner::GetInstance().SetCleanupCallback(func, isForUniRedraw);
     return GSERROR_OK;
 }
 
