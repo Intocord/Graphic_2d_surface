@@ -27,6 +27,7 @@
 #include "buffer_log.h"
 #include "hebc_white_list.h"
 #include "hitrace_meter.h"
+#include "image_cache_cleaner.h"
 #include "metadata_helper.h"
 #include "sandbox_utils.h"
 #include "surface_buffer_impl.h"
@@ -94,14 +95,6 @@ BufferQueue::BufferQueue(const std::string &name)
 BufferQueue::~BufferQueue()
 {
     BLOGD("~BufferQueue dtor, uniqueId: %{public}" PRIu64 ".", uniqueId_);
-    for (auto &[id, _] : bufferQueueCache_) {
-        if (onBufferDeleteForRSMainThread_ != nullptr) {
-            onBufferDeleteForRSMainThread_(id);
-        }
-        if (onBufferDeleteForRSHardwareThread_ != nullptr) {
-            onBufferDeleteForRSHardwareThread_(id);
-        }
-    }
 }
 
 uint32_t BufferQueue::GetUsedSize()
@@ -917,15 +910,6 @@ void BufferQueue::ListenerBufferReleasedCb(sptr<SurfaceBuffer> &buffer, const sp
                 buffer->GetSeqNum(), uniqueId_);
         }
     }
-    std::lock_guard<std::mutex> lockGuard(mutex_);
-    OnBufferDeleteCbForHardwareThreadLocked(buffer);
-}
-
-void BufferQueue::OnBufferDeleteCbForHardwareThreadLocked(const sptr<SurfaceBuffer> &buffer) const
-{
-    if (onBufferDeleteForRSHardwareThread_ != nullptr) {
-        onBufferDeleteForRSHardwareThread_(buffer->GetSeqNum());
-    }
 }
 
 GSError BufferQueue::ReleaseBuffer(sptr<SurfaceBuffer> &buffer, const sptr<SyncFence>& fence)
@@ -935,13 +919,13 @@ GSError BufferQueue::ReleaseBuffer(sptr<SurfaceBuffer> &buffer, const sptr<SyncF
     }
 
     uint32_t sequence = buffer->GetSeqNum();
+    ImageCacheCleaner::GetInstance().SetReleaseFence(sequence, fence);
     SURFACE_TRACE_NAME_FMT("ReleaseBuffer name: %s queueId: %" PRIu64 " seq: %u", name_.c_str(), uniqueId_, sequence);
     {
         std::lock_guard<std::mutex> lockGuard(mutex_);
         if (bufferQueueCache_.find(sequence) == bufferQueueCache_.end()) {
             SURFACE_TRACE_NAME_FMT("buffer not found in cache");
             BLOGE("cache not find the buffer(%{public}u), uniqueId: %{public}" PRIu64 ".", sequence, uniqueId_);
-            OnBufferDeleteCbForHardwareThreadLocked(buffer);
             return SURFACE_ERROR_BUFFER_NOT_INCACHE;
         }
 
@@ -1018,12 +1002,6 @@ void BufferQueue::DeleteBufferInCache(uint32_t sequence)
 {
     auto it = bufferQueueCache_.find(sequence);
     if (it != bufferQueueCache_.end()) {
-        if (onBufferDeleteForRSMainThread_ != nullptr) {
-            onBufferDeleteForRSMainThread_(sequence);
-        }
-        if (onBufferDeleteForRSHardwareThread_ != nullptr) {
-            onBufferDeleteForRSHardwareThread_(sequence);
-        }
         BLOGD("DeleteBufferInCache seq: %{public}u, uniqueId: %{public}" PRIu64 ".", sequence, uniqueId_);
         bufferQueueCache_.erase(it);
         deletingList_.push_back(sequence);
@@ -1244,12 +1222,6 @@ GSError BufferQueue::DetachBuffer(sptr<SurfaceBuffer> &buffer)
             bufferQueueCache_[sequence].state, sequence, uniqueId_);
         return GSERROR_NO_ENTRY;
     }
-    if (onBufferDeleteForRSMainThread_ != nullptr) {
-        onBufferDeleteForRSMainThread_(sequence);
-    }
-    if (onBufferDeleteForRSHardwareThread_ != nullptr) {
-        onBufferDeleteForRSHardwareThread_(sequence);
-    }
     bufferQueueCache_.erase(sequence);
     return GSERROR_OK;
 }
@@ -1354,18 +1326,8 @@ GSError BufferQueue::UnRegisterProducerReleaseListener()
 
 GSError BufferQueue::RegisterDeleteBufferListener(OnDeleteBufferFunc func, bool isForUniRedraw)
 {
-    std::lock_guard<std::mutex> lockGuard(mutex_);
-    if (isForUniRedraw) {
-        if (onBufferDeleteForRSHardwareThread_ != nullptr) {
-            return GSERROR_OK;
-        }
-        onBufferDeleteForRSHardwareThread_ = func;
-    } else {
-        if (onBufferDeleteForRSMainThread_ != nullptr) {
-            return GSERROR_OK;
-        }
-        onBufferDeleteForRSMainThread_ = func;
-    }
+    (void)isForUniRedraw;
+    ImageCacheCleaner::GetInstance().SetCleanupCallback(func);
     return GSERROR_OK;
 }
 
@@ -1413,19 +1375,6 @@ uint64_t BufferQueue::GetDefaultUsage()
 
 void BufferQueue::ClearLocked()
 {
-    for (auto &[id, ele] : bufferQueueCache_) {
-        if (onBufferDeleteForRSMainThread_ != nullptr) {
-            onBufferDeleteForRSMainThread_(id);
-        }
-        if (onBufferDeleteForRSHardwareThread_ != nullptr) {
-            onBufferDeleteForRSHardwareThread_(id);
-        }
-
-        if (name_  == "RosenWeb") {
-            BLOGD("ClearLocked, bufferFd: %{public}d, refCount: %{public}d.",
-                ele.buffer->GetBufferHandle()->fd, ele.buffer->GetSptrRefCount());
-        }
-    }
     bufferQueueCache_.clear();
     freeList_.clear();
     dirtyList_.clear();

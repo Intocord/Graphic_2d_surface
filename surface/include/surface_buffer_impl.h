@@ -20,6 +20,7 @@
 #include <buffer_handle_parcel.h>
 #include <buffer_handle_utils.h>
 #include <surface_buffer.h>
+#include "sync_fence.h"
 #include "egl_data.h"
 #include "native_buffer.h"
 #include "stdint.h"
