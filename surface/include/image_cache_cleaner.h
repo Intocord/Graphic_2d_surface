@@ -41,7 +41,7 @@ public:
      * @brief Set callback function for cache cleanup
      * @param callback The callback function to be called when cleaning cache
      */
-    void SetCleanupCallback(std::function<void(uint32_t)> callback);
+    void SetCleanupCallback(std::function<void(uint32_t)> callback, bool isForUniRedraw);
     
     ImageCacheCleaner(const ImageCacheCleaner&) = delete;
     ImageCacheCleaner& operator=(const ImageCacheCleaner&) = delete;
@@ -52,6 +52,7 @@ private:
     
     std::mutex mutex_;
     std::function<void(uint32_t)> cleanupCallback_;
+    std::function<void(uint32_t)> uniCleanupCallback_;
     std::unordered_map<uint32_t, sptr<SyncFence>> releaseFences_;
 };
 } // namespace OHOS

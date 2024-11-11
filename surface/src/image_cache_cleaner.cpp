@@ -40,6 +40,7 @@ void ImageCacheCleaner::CleanCache(uint32_t sequenceNumber)
 {
     sptr<SyncFence> fence;
     std::function<void(uint32_t)> cleanupCopy;
+    std::function<void(uint32_t)> uniCleanupCopy;
     
     {
         std::lock_guard<std::mutex> lock(mutex_);
@@ -49,6 +50,7 @@ void ImageCacheCleaner::CleanCache(uint32_t sequenceNumber)
             releaseFences_.erase(it);
         }
         cleanupCopy = cleanupCallback_;
+        uniCleanupCopy = uniCleanupCallback_;
     }
 
     // Wait for release fence if it exists
@@ -60,12 +62,19 @@ void ImageCacheCleaner::CleanCache(uint32_t sequenceNumber)
     if (cleanupCopy) {
         cleanupCopy(sequenceNumber);
     }
+    if (uniCleanupCopy) {
+        uniCleanupCopy(sequenceNumber);
+    }
 }
 
-void ImageCacheCleaner::SetCleanupCallback(std::function<void(uint32_t)> callback)
+void ImageCacheCleaner::SetCleanupCallback(std::function<void(uint32_t)> callback, bool isForUniRedraw)
 {
     std::lock_guard<std::mutex> lock(mutex_);
-    cleanupCallback_ = std::move(callback);
+    if (isForUniRedraw) {
+        uniCleanupCallback_ = std::move(callback);
+    } else {
+        cleanupCallback_ = std::move(callback);
+    }
 }
 
 } // namespace OHOS
