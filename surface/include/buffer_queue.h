@@ -217,7 +217,6 @@ private:
     GSError AttachBufferUpdateStatus(std::unique_lock<std::mutex> &lock, uint32_t sequence, int32_t timeOut);
     void AttachBufferUpdateBufferInfo(sptr<SurfaceBuffer>& buffer);
     void ListenerBufferReleasedCb(sptr<SurfaceBuffer> &buffer, const sptr<SyncFence> &fence);
-    void OnBufferDeleteCbForHardwareThreadLocked(const sptr<SurfaceBuffer> &buffer) const;
     GSError CheckBufferQueueCache(uint32_t sequence);
     GSError ReallocBufferLocked(const BufferRequestConfig &config,
         struct IBufferProducer::RequestBufferReturnValue &retval);
@@ -260,8 +259,6 @@ private:
     OnReleaseFunc onBufferRelease_ = nullptr;
     std::mutex onBufferReleaseMutex_;
     sptr<IProducerListener> producerListener_ = nullptr;
-    OnDeleteBufferFunc onBufferDeleteForRSMainThread_;
-    OnDeleteBufferFunc onBufferDeleteForRSHardwareThread_;
     std::condition_variable waitReqCon_;
     std::condition_variable waitAttachCon_;
     sptr<SurfaceTunnelHandle> tunnelHandle_ = nullptr;

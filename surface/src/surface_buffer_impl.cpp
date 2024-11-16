@@ -23,6 +23,7 @@
 #include <sys/mman.h>
 #include "buffer_log.h"
 #include "buffer_extra_data_impl.h"
+#include "image_cache_cleaner.h"
 #include "v1_1/buffer_handle_meta_key_type.h"
 #include "v1_2/display_buffer_type.h"
 #include "v1_2/include/idisplay_buffer.h"
@@ -112,7 +113,13 @@ SurfaceBufferImpl::SurfaceBufferImpl(uint32_t seqNum)
 SurfaceBufferImpl::~SurfaceBufferImpl()
 {
     BLOGD("~SurfaceBufferImpl dtor, seq: %{public}u", sequenceNumber_);
+    ImageCacheCleaner::GetInstance().CleanCache(sequenceNumber_);
     FreeBufferHandleLocked();
+}
+
+void SurfaceBufferImpl::RegisterDeleteBufferCallback(const std::function<void(uint32_t)>& callback) const
+{
+    ImageCacheCleaner::GetInstance().SetCleanupCallback(callback, true);
 }
 
 bool SurfaceBufferImpl::MetaDataCachedLocked(const uint32_t key, const std::vector<uint8_t>& value)
