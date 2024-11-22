@@ -1641,10 +1641,11 @@ GSError BufferQueue::SetBufferHold(bool hold)
 GSError BufferQueue::SetScalingMode(uint32_t sequence, ScalingMode scalingMode)
 {
     std::lock_guard<std::mutex> lockGuard(mutex_);
-    if (bufferQueueCache_.find(sequence) == bufferQueueCache_.end()) {
+    auto bufferElementIt = bufferQueueCache_.find(sequence);
+    if (bufferElementIt == bufferQueueCache_.end()) {
         return GSERROR_NO_ENTRY;
     }
-    bufferQueueCache_[sequence].buffer->SetSurfaceBufferScalingMode(scalingMode);
+    bufferElementIt->second.buffer->SetSurfaceBufferScalingMode(scalingMode);
     return GSERROR_OK;
 }
 
@@ -1661,10 +1662,11 @@ GSError BufferQueue::SetScalingMode(ScalingMode scalingMode)
 GSError BufferQueue::GetScalingMode(uint32_t sequence, ScalingMode &scalingMode)
 {
     std::lock_guard<std::mutex> lockGuard(mutex_);
-    if (bufferQueueCache_.find(sequence) == bufferQueueCache_.end()) {
+    auto bufferElementIt = bufferQueueCache_.find(sequence);
+    if (bufferElementIt == bufferQueueCache_.end()) {
         return GSERROR_NO_ENTRY;
     }
-    scalingMode = bufferQueueCache_.at(sequence).buffer->GetSurfaceBufferScalingMode();
+    scalingMode = bufferElementIt->second.buffer->GetSurfaceBufferScalingMode();
     return GSERROR_OK;
 }
 
