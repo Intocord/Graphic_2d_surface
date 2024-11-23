@@ -158,7 +158,13 @@ GSError BufferQueue::PopFromFreeListLocked(sptr<SurfaceBuffer> &buffer,
 GSError BufferQueue::PopFromDirtyListLocked(sptr<SurfaceBuffer> &buffer)
 {
     if (!dirtyList_.empty()) {
-        buffer = bufferQueueCache_[dirtyList_.front()].buffer;
+        auto bufferElementIt = bufferQueueCache_.find(dirtyList_.front());
+        if (bufferElementIt == bufferQueueCache_.end()) {
+            BLOGE("bufferQueueCache not find sequence:%{public}u, uniqueId: %{public}" PRIu64 ".",
+                sequence, uniqueId_);
+            return SURFACE_ERROR_BUFFER_NOT_INCACHE;
+        }
+        buffer = bufferElementIt->second.buffer;
         dirtyList_.pop_front();
         return GSERROR_OK;
     } else {
@@ -433,15 +439,16 @@ GSError BufferQueue::ReuseBuffer(const BufferRequestConfig &config, sptr<BufferE
         return SURFACE_ERROR_UNKOWN;
     }
     retval.sequence = retval.buffer->GetSeqNum();
-    if (bufferQueueCache_.find(retval.sequence) == bufferQueueCache_.end()) {
+    auto bufferElementIt = bufferQueueCache_.find(retval.sequence);
+    if (bufferElementIt == bufferQueueCache_.end()) {
         BLOGE("cache not find the buffer(%{public}u), uniqueId: %{public}" PRIu64 ".", retval.sequence, uniqueId_);
         return SURFACE_ERROR_UNKOWN;
     }
-    auto &cacheConfig = bufferQueueCache_[retval.sequence].config;
+    auto &cacheConfig = bufferElementIt->second.config;
     SURFACE_TRACE_NAME_FMT("ReuseBuffer config width: %d height: %d usage: %llu format: %d id: %u",
         cacheConfig.width, cacheConfig.height, cacheConfig.usage, cacheConfig.format, retval.sequence);
 
-    bool needRealloc = (config != bufferQueueCache_[retval.sequence].config);
+    bool needRealloc = (config != bufferElementIt->second.config);
     // config, realloc
     if (needRealloc) {
         auto sret = ReallocBufferLocked(config, retval, lock);
@@ -450,8 +457,8 @@ GSError BufferQueue::ReuseBuffer(const BufferRequestConfig &config, sptr<BufferE
         }
     }
 
-    bufferQueueCache_[retval.sequence].state = BUFFER_STATE_REQUESTED;
-    retval.fence = bufferQueueCache_[retval.sequence].fence;
+    bufferElementIt->second.state = BUFFER_STATE_REQUESTED;
+    retval.fence = bufferElementIt->second.fence;
     bedata = retval.buffer->GetExtraData();
     SetSurfaceBufferHebcMetaLocked(retval.buffer);
     SetSurfaceBufferGlobalAlphaUnlocked(retval.buffer);
@@ -486,22 +493,22 @@ GSError BufferQueue::CancelBuffer(uint32_t sequence, sptr<BufferExtraData> bedat
     SURFACE_TRACE_NAME_FMT("CancelBuffer name: %s queueId: %" PRIu64 " sequence: %u",
         name_.c_str(), uniqueId_, sequence);
     std::lock_guard<std::mutex> lockGuard(mutex_);
-
-    if (bufferQueueCache_.find(sequence) == bufferQueueCache_.end()) {
+    auto bufferElementIt = bufferQueueCache_.find(sequence);
+    if (bufferElementIt == bufferQueueCache_.end()) {
         return SURFACE_ERROR_BUFFER_NOT_INCACHE;
     }
 
-    if (bufferQueueCache_[sequence].state != BUFFER_STATE_REQUESTED &&
-        bufferQueueCache_[sequence].state != BUFFER_STATE_ATTACHED) {
+    if (bufferElementIt->second.state != BUFFER_STATE_REQUESTED &&
+        bufferElementIt->second.state != BUFFER_STATE_ATTACHED) {
         return SURFACE_ERROR_BUFFER_STATE_INVALID;
     }
-    bufferQueueCache_[sequence].state = BUFFER_STATE_RELEASED;
+    bufferElementIt->second.state = BUFFER_STATE_RELEASED;
     freeList_.push_back(sequence);
-    if (bufferQueueCache_[sequence].buffer == nullptr) {
+    if (bufferElementIt->second.buffer == nullptr) {
         BLOGE("cache buffer is nullptr, sequence:%{public}u, uniqueId: %{public}" PRIu64 ".", sequence, uniqueId_);
         return SURFACE_ERROR_UNKOWN;
     }
-    bufferQueueCache_[sequence].buffer->SetExtraData(bedata);
+    bufferElementIt->second.buffer->SetExtraData(bedata);
 
     waitReqCon_.notify_all();
     waitAttachCon_.notify_all();
@@ -512,12 +519,13 @@ GSError BufferQueue::CancelBuffer(uint32_t sequence, sptr<BufferExtraData> bedat
 GSError BufferQueue::CheckBufferQueueCache(uint32_t sequence)
 {
     std::lock_guard<std::mutex> lockGuard(mutex_);
-    if (bufferQueueCache_.find(sequence) == bufferQueueCache_.end()) {
+    auto bufferElementIt = bufferQueueCache_.find(sequence);
+    if (bufferElementIt == bufferQueueCache_.end()) {
         BLOGE("no find seq: %{public}u, uniqueId: %{public}" PRIu64 ".", sequence, uniqueId_);
         return SURFACE_ERROR_BUFFER_NOT_INCACHE;
     }
 
-    auto &state = bufferQueueCache_[sequence].state;
+    auto &state = bufferElementIt->second.state;
     if (state != BUFFER_STATE_REQUESTED && state != BUFFER_STATE_ATTACHED) {
         BLOGE("seq: %{public}u, invalid state %{public}d, uniqueId: %{public}" PRIu64 ".",
             sequence, state, uniqueId_);
@@ -536,11 +544,12 @@ GSError BufferQueue::DelegatorQueueBuffer(uint32_t sequence, sptr<SyncFence> fen
     sptr<SurfaceBuffer> buffer = nullptr;
     {
         std::lock_guard<std::mutex> lockGuard(mutex_);
-        if (bufferQueueCache_.find(sequence) == bufferQueueCache_.end()) {
+        auto bufferElementIt = bufferQueueCache_.find(sequence);
+        if (bufferElementIt == bufferQueueCache_.end()) {
             return GSERROR_NO_ENTRY;
         }
-        bufferQueueCache_[sequence].state = BUFFER_STATE_ACQUIRED;
-        buffer = bufferQueueCache_[sequence].buffer;
+        bufferElementIt->second.state = BUFFER_STATE_ACQUIRED;
+        buffer = bufferElementIt->second.buffer;
     }
     GSError ret = consumerDelegator->QueueBuffer(buffer, fence->Get());
     if (ret != GSERROR_OK) {
@@ -625,17 +634,18 @@ GSError BufferQueue::GetLastFlushedBuffer(sptr<SurfaceBuffer>& buffer,
             acquireLastFlushedBufSequence_, uniqueId_);
         return SURFACE_ERROR_BUFFER_STATE_INVALID;
     }
-    if (bufferQueueCache_.find(lastFlusedSequence_) == bufferQueueCache_.end()) {
+    auto bufferElementIt = bufferQueueCache_.find(lastFlusedSequence_);
+    if (bufferElementIt == bufferQueueCache_.end()) {
         BLOGE("cache ont find the buffer(%{public}u), uniqueId: %{public}" PRIu64 ".", lastFlusedSequence_, uniqueId_);
         return SURFACE_ERROR_UNKOWN;
     }
-    auto &state = bufferQueueCache_[lastFlusedSequence_].state;
+    auto &state = bufferElementIt->second.state;
     if (state == BUFFER_STATE_REQUESTED) {
         BLOGE("seq: %{public}u, invalid state %{public}d, uniqueId: %{public}" PRIu64 ".",
             lastFlusedSequence_, state, uniqueId_);
         return SURFACE_ERROR_BUFFER_STATE_INVALID;
     }
-    buffer = bufferQueueCache_[lastFlusedSequence_].buffer;
+    buffer = bufferElementIt->second.buffer;
     auto usage = buffer->GetUsage();
     if (usage & BUFFER_USAGE_PROTECTED) {
         BLOGE("lastFlusedSeq: %{public}u, usage: %{public}" PRIu64 ", uniqueId: %{public}" PRIu64 ".",
@@ -690,31 +700,32 @@ GSError BufferQueue::DoFlushBuffer(uint32_t sequence, sptr<BufferExtraData> beda
     SURFACE_TRACE_NAME_FMT("DoFlushBuffer name: %s queueId: %" PRIu64 " seq: %u",
         name_.c_str(), uniqueId_, sequence);
     std::unique_lock<std::mutex> lock(mutex_);
-    if (bufferQueueCache_.find(sequence) == bufferQueueCache_.end()) {
+    auto bufferElementIt = bufferQueueCache_.find(sequence);
+    if (bufferElementIt == bufferQueueCache_.end()) {
         BLOGE("bufferQueueCache not find sequence:%{public}u, uniqueId: %{public}" PRIu64 ".", sequence, uniqueId_);
         return SURFACE_ERROR_BUFFER_NOT_INCACHE;
     }
-    if (bufferQueueCache_[sequence].isDeleting) {
+    if (bufferElementIt->second.isDeleting) {
         DeleteBufferInCache(sequence);
         BLOGD("DoFlushBuffer delete seq: %{public}d, uniqueId: %{public}" PRIu64 ".", sequence, uniqueId_);
         CountTrace(HITRACE_TAG_GRAPHIC_AGP, name_, static_cast<int32_t>(dirtyList_.size()));
         return GSERROR_OK;
     }
 
-    bufferQueueCache_[sequence].state = BUFFER_STATE_FLUSHED;
+    bufferElementIt->second.state = BUFFER_STATE_FLUSHED;
     dirtyList_.push_back(sequence);
-    bufferQueueCache_[sequence].buffer->SetExtraData(bedata);
-    bufferQueueCache_[sequence].fence = fence;
-    bufferQueueCache_[sequence].damages = config.damages;
+    bufferElementIt->second.buffer->SetExtraData(bedata);
+    bufferElementIt->second.fence = fence;
+    bufferElementIt->second.damages = config.damages;
     lastFlusedSequence_ = sequence;
     lastFlusedFence_ = fence;
     lastFlushedTransform_ = transform_;
-    bufferQueueCache_[sequence].buffer->SetSurfaceBufferTransform(transform_);
+    bufferElementIt->second.buffer->SetSurfaceBufferTransform(transform_);
 
-    uint64_t usage = static_cast<uint32_t>(bufferQueueCache_[sequence].config.usage);
+    uint64_t usage = static_cast<uint32_t>(bufferElementIt->second.config.usage);
     if (usage & BUFFER_USAGE_CPU_WRITE) {
         // api flush
-        auto sret = bufferQueueCache_[sequence].buffer->FlushCache();
+        auto sret = bufferElementIt->second.buffer->FlushCache();
         if (sret != GSERROR_OK) {
             BLOGE("FlushCache ret: %{public}d, seq: %{public}u, uniqueId: %{public}" PRIu64 ".",
                 sret, sequence, uniqueId_);
@@ -732,30 +743,31 @@ GSError BufferQueue::DoFlushBuffer(uint32_t sequence, sptr<BufferExtraData> beda
     if (dumpBufferEnabled) {
         // Wait for the status of the fence to change to SIGNALED.
         fence->Wait(-1);
-        DumpToFileAsync(GetRealPid(), name_, bufferQueueCache_[sequence].buffer);
+        DumpToFileAsync(GetRealPid(), name_, bufferElementIt->second.buffer);
     }
 
     CountTrace(HITRACE_TAG_GRAPHIC_AGP, name_, static_cast<int32_t>(dirtyList_.size()));
     return GSERROR_OK;
 }
 
-void BufferQueue::SetDesiredPresentTimestampAndUiTimestamp(uint32_t sequence, int64_t desiredPresentTimestamp,
+void BufferQueue::SetDesiredPresentTimestampAndUiTimestamp(uint32_t sequenceInCache, int64_t desiredPresentTimestamp,
                                                            uint64_t uiTimestamp)
 {
-    bufferQueueCache_[sequence].isAutoTimestamp = false;
+    auto bufferElementIt = bufferQueueCache_.find(sequenceInCache);
+    bufferElementIt->second.isAutoTimestamp = false;
     if (desiredPresentTimestamp <= 0) {
         if (desiredPresentTimestamp == 0 && uiTimestamp != 0
             && uiTimestamp <= static_cast<uint64_t>(std::numeric_limits<int64_t>::max())) {
-            bufferQueueCache_[sequence].desiredPresentTimestamp = static_cast<int64_t>(uiTimestamp);
+            bufferElementIt->second.desiredPresentTimestamp = static_cast<int64_t>(uiTimestamp);
         } else {
-            bufferQueueCache_[sequence].desiredPresentTimestamp = std::chrono::duration_cast<std::chrono::nanoseconds>(
+            bufferElementIt->second.desiredPresentTimestamp = std::chrono::duration_cast<std::chrono::nanoseconds>(
                 std::chrono::steady_clock::now().time_since_epoch()).count();
-            bufferQueueCache_[sequence].isAutoTimestamp = true;
+            bufferElementIt->second.isAutoTimestamp = true;
         }
     } else {
-        bufferQueueCache_[sequence].desiredPresentTimestamp = desiredPresentTimestamp;
+        bufferElementIt->second.desiredPresentTimestamp = desiredPresentTimestamp;
     }
-    bufferQueueCache_[sequence].timestamp = static_cast<int64_t>(uiTimestamp);
+    bufferElementIt->second.timestamp = static_cast<int64_t>(uiTimestamp);
 }
 
 void BufferQueue::LogAndTraceAllBufferInBufferQueueCache()
@@ -786,14 +798,14 @@ GSError BufferQueue::AcquireBuffer(sptr<SurfaceBuffer> &buffer,
     GSError ret = PopFromDirtyListLocked(buffer);
     if (ret == GSERROR_OK) {
         uint32_t sequence = buffer->GetSeqNum();
-        bufferQueueCache_[sequence].state = BUFFER_STATE_ACQUIRED;
+        auto bufferElementIt = bufferQueueCache_.find(sequence);
+        bufferElementIt->second.state = BUFFER_STATE_ACQUIRED;
 
-        fence = bufferQueueCache_[sequence].fence;
-        timestamp = bufferQueueCache_[sequence].timestamp;
-        damages = bufferQueueCache_[sequence].damages;
+        fence = bufferElementIt->second.fence;
+        timestamp = bufferElementIt->second.timestamp;
+        damages = bufferElementIt->second.damages;
         SURFACE_TRACE_NAME_FMT("acquire buffer sequence: %u desiredPresentTimestamp: %" PRId64 " isAotuTimestamp: %d",
-            sequence, bufferQueueCache_[sequence].desiredPresentTimestamp,
-            bufferQueueCache_[sequence].isAutoTimestamp);
+            sequence, bufferElementIt->second.desiredPresentTimestamp, bufferElementIt->second.isAutoTimestamp);
     } else if (ret == GSERROR_NO_BUFFER) {
         LogAndTraceAllBufferInBufferQueueCache();
     }
@@ -939,24 +951,25 @@ GSError BufferQueue::ReleaseBuffer(sptr<SurfaceBuffer> &buffer, const sptr<SyncF
     SURFACE_TRACE_NAME_FMT("ReleaseBuffer name: %s queueId: %" PRIu64 " seq: %u", name_.c_str(), uniqueId_, sequence);
     {
         std::unique_lock<std::mutex> lock(mutex_);
-        if (bufferQueueCache_.find(sequence) == bufferQueueCache_.end()) {
+        auto bufferElementIt = bufferQueueCache_.find(sequence);
+        if (bufferElementIt == bufferQueueCache_.end()) {
             SURFACE_TRACE_NAME_FMT("buffer not found in cache");
             BLOGE("cache not find the buffer(%{public}u), uniqueId: %{public}" PRIu64 ".", sequence, uniqueId_);
             OnBufferDeleteCbForHardwareThreadLocked(buffer);
             return SURFACE_ERROR_BUFFER_NOT_INCACHE;
         }
 
-        const auto &state = bufferQueueCache_[sequence].state;
+        const auto &state = bufferElementIt->second.state;
         if (state != BUFFER_STATE_ACQUIRED && state != BUFFER_STATE_ATTACHED) {
             SURFACE_TRACE_NAME_FMT("invalid state: %u", state);
             BLOGD("invalid state: %{public}d, uniqueId: %{public}" PRIu64 ".", state, uniqueId_);
             return SURFACE_ERROR_BUFFER_STATE_INVALID;
         }
 
-        bufferQueueCache_[sequence].state = BUFFER_STATE_RELEASED;
-        bufferQueueCache_[sequence].fence = fence;
+        bufferElementIt->second.state = BUFFER_STATE_RELEASED;
+        bufferElementIt->second.fence = fence;
 
-        if (bufferQueueCache_[sequence].isDeleting) {
+        if (bufferElementIt->second.isDeleting) {
             DeleteBufferInCache(sequence);
         } else {
             freeList_.push_back(sequence);
@@ -1085,16 +1098,17 @@ void BufferQueue::DeleteBuffersLocked(int32_t count, std::unique_lock<std::mutex
     }
 }
 
-GSError BufferQueue::AttachBufferUpdateStatus(std::unique_lock<std::mutex> &lock, uint32_t sequence, int32_t timeOut)
+GSError BufferQueue::AttachBufferUpdateStatus(std::unique_lock<std::mutex> &lock, uint32_t sequenceInCache, int32_t timeOut)
 {
-    BufferState state = bufferQueueCache_[sequence].state;
+    auto bufferElementIt = bufferQueueCache_.find(sequenceInCache);
+    BufferState state = bufferElementIt->second.state;
     if (state == BUFFER_STATE_RELEASED) {
-        bufferQueueCache_[sequence].state = BUFFER_STATE_ATTACHED;
+        bufferElementIt->second.state = BUFFER_STATE_ATTACHED;
     } else {
         waitAttachCon_.wait_for(lock, std::chrono::milliseconds(timeOut),
-            [this, sequence]() { return (bufferQueueCache_[sequence].state == BUFFER_STATE_RELEASED); });
-        if (bufferQueueCache_[sequence].state == BUFFER_STATE_RELEASED) {
-            bufferQueueCache_[sequence].state = BUFFER_STATE_ATTACHED;
+            [this, sequence]() { return (bufferElementIt->second.state == BUFFER_STATE_RELEASED); });
+        if (bufferElementIt->second.state == BUFFER_STATE_RELEASED) {
+            bufferElementIt->second.state = BUFFER_STATE_ATTACHED;
         } else {
             BLOGN_FAILURE_RET(SURFACE_ERROR_BUFFER_STATE_INVALID);
         }
@@ -1159,21 +1173,22 @@ GSError BufferQueue::DetachBufferFromQueue(sptr<SurfaceBuffer> buffer, InvokerTy
     {
         std::lock_guard<std::mutex> lockGuard(mutex_);
         uint32_t sequence = buffer->GetSeqNum();
-        if (bufferQueueCache_.find(sequence) == bufferQueueCache_.end()) {
+        auto bufferElementIt = bufferQueueCache_.find(sequence);
+        if (bufferElementIt == bufferQueueCache_.end()) {
             BLOGE("seq: %{public}u, not find in cache, uniqueId: %{public}" PRIu64 ".",
                 sequence, uniqueId_);
             return SURFACE_ERROR_BUFFER_NOT_INCACHE;
         }
         if (invokerType == InvokerType::PRODUCER_INVOKER) {
-            if (bufferQueueCache_[sequence].state != BUFFER_STATE_REQUESTED) {
+            if (bufferElementIt->second.state != BUFFER_STATE_REQUESTED) {
                 BLOGE("seq: %{public}u, state: %{public}d, uniqueId: %{public}" PRIu64 ".",
-                    sequence, bufferQueueCache_[sequence].state, uniqueId_);
+                    sequence, bufferElementIt->second.state, uniqueId_);
                 return SURFACE_ERROR_BUFFER_STATE_INVALID;
             }
         } else {
-            if (bufferQueueCache_[sequence].state != BUFFER_STATE_ACQUIRED) {
+            if (bufferElementIt->second.state != BUFFER_STATE_ACQUIRED) {
                 BLOGE("seq: %{public}u, state: %{public}d, uniqueId: %{public}" PRIu64 ".",
-                    sequence, bufferQueueCache_[sequence].state, uniqueId_);
+                    sequence, bufferElementIt->second.state, uniqueId_);
                 return SURFACE_ERROR_BUFFER_STATE_INVALID;
             }
         }
@@ -1245,17 +1260,18 @@ GSError BufferQueue::DetachBuffer(sptr<SurfaceBuffer> &buffer)
 
     std::lock_guard<std::mutex> lockGuard(mutex_);
     uint32_t sequence = buffer->GetSeqNum();
-    if (bufferQueueCache_.find(sequence) == bufferQueueCache_.end()) {
+    auto bufferElementIt = bufferQueueCache_.find(sequence);
+    if (bufferElementIt == bufferQueueCache_.end()) {
         return GSERROR_NO_ENTRY;
     }
 
-    if (bufferQueueCache_[sequence].state == BUFFER_STATE_REQUESTED) {
+    if (bufferElementIt->second.state == BUFFER_STATE_REQUESTED) {
         BLOGD("DetachBuffer requested seq: %{public}u, uniqueId: %{public}" PRIu64 ".", sequence, uniqueId_);
-    } else if (bufferQueueCache_[sequence].state == BUFFER_STATE_ACQUIRED) {
+    } else if (bufferElementIt->second.state == BUFFER_STATE_ACQUIRED) {
         BLOGD("DetachBuffer acquired seq: %{public}u, uniqueId: %{public}" PRIu64 ".", sequence, uniqueId_);
     } else {
         BLOGE("DetachBuffer invalid state: %{public}d, seq: %{public}u, uniqueId: %{public}" PRIu64 ".",
-            bufferQueueCache_[sequence].state, sequence, uniqueId_);
+            bufferElementIt->second.state, sequence, uniqueId_);
         return GSERROR_NO_ENTRY;
     }
     if (onBufferDeleteForRSMainThread_ != nullptr) {
@@ -1677,12 +1693,13 @@ GSError BufferQueue::SetMetaData(uint32_t sequence, const std::vector<GraphicHDR
         BLOGW("metaData size is 0, uniqueId: %{public}" PRIu64 ".", uniqueId_);
         return GSERROR_INVALID_ARGUMENTS;
     }
-    if (bufferQueueCache_.find(sequence) == bufferQueueCache_.end()) {
+    auto bufferElementIt = bufferQueueCache_.find(sequence);
+    if (bufferElementIt->second == bufferQueueCache_.end()) {
         return GSERROR_NO_ENTRY;
     }
-    bufferQueueCache_[sequence].metaData.clear();
-    bufferQueueCache_[sequence].metaData = metaData;
-    bufferQueueCache_[sequence].hdrMetaDataType = HDRMetaDataType::HDR_META_DATA;
+    bufferElementIt->second.metaData.clear();
+    bufferElementIt->second.metaData = metaData;
+    bufferElementIt->second.hdrMetaDataType = HDRMetaDataType::HDR_META_DATA;
     return GSERROR_OK;
 }
 
@@ -1699,34 +1716,37 @@ GSError BufferQueue::SetMetaDataSet(uint32_t sequence, GraphicHDRMetadataKey key
         BLOGW("metaData size is 0, uniqueId: %{public}" PRIu64 ".", uniqueId_);
         return GSERROR_INVALID_ARGUMENTS;
     }
+    auto bufferElementIt = bufferQueueCache_.find(sequence);
     if (bufferQueueCache_.find(sequence) == bufferQueueCache_.end()) {
         return GSERROR_NO_ENTRY;
     }
-    bufferQueueCache_[sequence].metaDataSet.clear();
-    bufferQueueCache_[sequence].key = key;
-    bufferQueueCache_[sequence].metaDataSet = metaData;
-    bufferQueueCache_[sequence].hdrMetaDataType = HDRMetaDataType::HDR_META_DATA_SET;
+    bufferElementIt->second.metaDataSet.clear();
+    bufferElementIt->second.key = key;
+    bufferElementIt->second.metaDataSet = metaData;
+    bufferElementIt->second.hdrMetaDataType = HDRMetaDataType::HDR_META_DATA_SET;
     return GSERROR_OK;
 }
 
 GSError BufferQueue::QueryMetaDataType(uint32_t sequence, HDRMetaDataType &type)
 {
     std::lock_guard<std::mutex> lockGuard(mutex_);
-    if (bufferQueueCache_.find(sequence) == bufferQueueCache_.end()) {
+    auto bufferElementIt = bufferQueueCache_.find(sequence);
+    if (bufferElementIt == bufferQueueCache_.end()) {
         return GSERROR_NO_ENTRY;
     }
-    type = bufferQueueCache_.at(sequence).hdrMetaDataType;
+    type = bufferElementIt->second.hdrMetaDataType;
     return GSERROR_OK;
 }
 
 GSError BufferQueue::GetMetaData(uint32_t sequence, std::vector<GraphicHDRMetaData> &metaData)
 {
     std::lock_guard<std::mutex> lockGuard(mutex_);
-    if (bufferQueueCache_.find(sequence) == bufferQueueCache_.end()) {
+    auto bufferElementIt = bufferQueueCache_.find(sequence);
+    if (bufferElementIt == bufferQueueCache_.end()) {
         return GSERROR_NO_ENTRY;
     }
     metaData.clear();
-    metaData = bufferQueueCache_.at(sequence).metaData;
+    metaData = bufferElementIt->second.metaData;
     return GSERROR_OK;
 }
 
@@ -1734,12 +1754,13 @@ GSError BufferQueue::GetMetaDataSet(uint32_t sequence, GraphicHDRMetadataKey &ke
                                     std::vector<uint8_t> &metaData)
 {
     std::lock_guard<std::mutex> lockGuard(mutex_);
-    if (bufferQueueCache_.find(sequence) == bufferQueueCache_.end()) {
+    auto bufferElementIt = bufferQueueCache_.find(sequence);
+    if (bufferElementIt == bufferQueueCache_.end()) {
         return GSERROR_NO_ENTRY;
     }
     metaData.clear();
-    key = bufferQueueCache_.at(sequence).key;
-    metaData = bufferQueueCache_.at(sequence).metaDataSet;
+    key = bufferElementIt->second.key;
+    metaData = bufferElementIt->second.metaDataSet;
     return GSERROR_OK;
 }
 
@@ -1789,32 +1810,34 @@ sptr<SurfaceTunnelHandle> BufferQueue::GetTunnelHandle()
 GSError BufferQueue::SetPresentTimestamp(uint32_t sequence, const GraphicPresentTimestamp &timestamp)
 {
     std::lock_guard<std::mutex> lockGuard(mutex_);
-    if (bufferQueueCache_.find(sequence) == bufferQueueCache_.end()) {
+    auto bufferElementIt = bufferQueueCache_.find(sequence);
+    if (bufferElementIt == bufferQueueCache_.end()) {
         return GSERROR_NO_ENTRY;
     }
-    bufferQueueCache_[sequence].presentTimestamp = timestamp;
+    bufferElementIt->second.presentTimestamp = timestamp;
     return GSERROR_OK;
 }
 
 GSError BufferQueue::GetPresentTimestamp(uint32_t sequence, GraphicPresentTimestampType type, int64_t &time)
 {
     std::lock_guard<std::mutex> lockGuard(mutex_);
-    if (bufferQueueCache_.find(sequence) == bufferQueueCache_.end()) {
+    auto bufferElementIt = bufferQueueCache_.find(sequence);
+    if (bufferElementIt == bufferQueueCache_.end()) {
         return GSERROR_NO_ENTRY;
     }
-    if (type != bufferQueueCache_.at(sequence).presentTimestamp.type) {
+    if (type != bufferElementIt->second.presentTimestamp.type) {
         BLOGE("seq: %{public}u, PresentTimestampType [%{public}d] is not supported, the supported type is [%{public}d],"
             "uniqueId: %{public}" PRIu64 ".", sequence, type,
-            bufferQueueCache_.at(sequence).presentTimestamp.type, uniqueId_);
+            bufferElementIt->second.presentTimestamp.type, uniqueId_);
         return GSERROR_NO_ENTRY;
     }
     switch (type) {
         case GraphicPresentTimestampType::GRAPHIC_DISPLAY_PTS_DELAY: {
-            time = bufferQueueCache_.at(sequence).presentTimestamp.time;
+            time = bufferElementIt->second.presentTimestamp.time;
             return GSERROR_OK;
         }
         case GraphicPresentTimestampType::GRAPHIC_DISPLAY_PTS_TIMESTAMP: {
-            time = bufferQueueCache_.at(sequence).presentTimestamp.time - bufferQueueCache_.at(sequence).timestamp;
+            time = bufferElementIt->second.presentTimestamp.time - bufferElementIt->second.timestamp;
             return GSERROR_OK;
         }
         default: {

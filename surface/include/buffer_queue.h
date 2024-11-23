@@ -217,7 +217,7 @@ private:
     void ClearLocked(std::unique_lock<std::mutex> &lock);
     bool CheckProducerCacheListLocked();
     GSError SetProducerCacheCleanFlagLocked(bool flag, std::unique_lock<std::mutex> &lock);
-    GSError AttachBufferUpdateStatus(std::unique_lock<std::mutex> &lock, uint32_t sequence, int32_t timeOut);
+    GSError AttachBufferUpdateStatus(std::unique_lock<std::mutex> &lock, uint32_t sequenceInCache, int32_t timeOut);
     void AttachBufferUpdateBufferInfo(sptr<SurfaceBuffer>& buffer);
     void ListenerBufferReleasedCb(sptr<SurfaceBuffer> &buffer, const sptr<SyncFence> &fence);
     void OnBufferDeleteCbForHardwareThreadLocked(const sptr<SurfaceBuffer> &buffer) const;
@@ -234,7 +234,7 @@ private:
     void SetSurfaceBufferGlobalAlphaUnlocked(sptr<SurfaceBuffer> buffer);
     bool IsPresentTimestampReady(int64_t desiredPresentTimestamp, int64_t expectPresentTimestamp);
     void LogAndTraceAllBufferInBufferQueueCache();
-    void SetDesiredPresentTimestampAndUiTimestamp(uint32_t sequence, int64_t desiredPresentTimestamp,
+    void SetDesiredPresentTimestampAndUiTimestamp(uint32_t sequenceInCache, int64_t desiredPresentTimestamp,
                                                  uint64_t uiTimestamp);
     void DropFirstDirtyBuffer(BufferElement &frontBufferElement, BufferElement &secondBufferElement,
                               int64_t &frontDesiredPresentTimestamp, bool &frontIsAutoTimestamp,
