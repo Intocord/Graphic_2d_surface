@@ -25,9 +25,6 @@ namespace OHOS {
 #define SURFACE_MAX_USER_DATA_COUNT 1000
 #define SURFACE_MAX_QUEUE_SIZE 64
 #define SURFACE_DEFAULT_QUEUE_SIZE 3
-#define SURFACE_MAX_STRIDE_ALIGNMENT 32
-#define SURFACE_MIN_STRIDE_ALIGNMENT 4
-#define SURFACE_DEFAULT_STRIDE_ALIGNMENT 4
 #define SURFACE_MAX_SIZE 58982400 // 8K * 8K
 
 #define SURFACE_HIDDEN __attribute__((visibility("hidden")))
@@ -294,6 +291,7 @@ using SurfaceBufferUsage = enum {
     BUFFER_USAGE_CPU_READ_OFTEN = (1ULL << 16), /**< CPU read often buffer */
     BUFFER_USAGE_CPU_HW_BOTH = (1ULL << 17),    /**< CPU read often buffer */
     BUFFER_USAGE_ALIGNMENT_512 = (1ULL << 18),  /**< 512 bytes alignment */
+    BUFFER_USAGE_DRM_REDRAW = (1ULL<<24),       /**< For drm redraw framebuffer allocate */
     BUFFER_USAGE_VENDOR_PRI0 = (1ULL << 44),    /**< Reserverd for vendor */
     BUFFER_USAGE_VENDOR_PRI1 = (1ULL << 45),    /**< Reserverd for vendor */
     BUFFER_USAGE_VENDOR_PRI2 = (1ULL << 46),    /**< Reserverd for vendor */
