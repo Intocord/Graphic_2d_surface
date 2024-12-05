@@ -96,14 +96,12 @@ SurfaceBufferImpl::SurfaceBufferImpl()
 
         mutex.unlock();
     }
-    metaDataCache_.clear();
     bedata_ = new BufferExtraDataImpl;
     BLOGD("SurfaceBufferImpl ctor, seq: %{public}u", sequenceNumber_);
 }
 
 SurfaceBufferImpl::SurfaceBufferImpl(uint32_t seqNum)
 {
-    metaDataCache_.clear();
     sequenceNumber_ = seqNum;
     bedata_ = new BufferExtraDataImpl;
     BLOGD("SurfaceBufferImpl ctor, seq: %{public}u", sequenceNumber_);
@@ -113,15 +111,6 @@ SurfaceBufferImpl::~SurfaceBufferImpl()
 {
     BLOGD("~SurfaceBufferImpl dtor, seq: %{public}u", sequenceNumber_);
     FreeBufferHandleLocked();
-}
-
-bool SurfaceBufferImpl::MetaDataCachedLocked(const uint32_t key, const std::vector<uint8_t>& value)
-{
-    auto iter = metaDataCache_.find(key);
-    if (iter != metaDataCache_.end() && (*iter).second == value) {
-        return true;
-    }
-    return false;
 }
 
 GSError SurfaceBufferImpl::Alloc(const BufferRequestConfig& config)
@@ -269,7 +258,6 @@ GSError SurfaceBufferImpl::InvalidateCache()
 
 void SurfaceBufferImpl::FreeBufferHandleLocked()
 {
-    metaDataCache_.clear();
     if (handle_) {
         IDisplayBufferSptr displayBuffer = GetDisplayBuffer();
         if (displayBuffer == nullptr) {
@@ -590,14 +578,9 @@ GSError SurfaceBufferImpl::SetMetadata(uint32_t key, const std::vector<uint8_t>&
         return GSERROR_NOT_INIT;
     }
 
-    if (MetaDataCachedLocked(key, value)) {
-        return GSERROR_OK;
-    }
-
     auto dRet = displayBuffer->SetMetadata(*handle_, key, value);
     if (dRet == GRAPHIC_DISPLAY_SUCCESS) {
         // cache metaData
-        metaDataCache_[key] = value;
         return GSERROR_OK;
     }
     BLOGE("SetMetadata Failed with %{public}d", dRet);
@@ -660,7 +643,6 @@ GSError SurfaceBufferImpl::EraseMetadataKey(uint32_t key)
     }
     auto dRet = displayBuffer->EraseMetadataKey(*handle_, key);
     if (dRet == GRAPHIC_DISPLAY_SUCCESS) {
-        metaDataCache_.erase(key);
         return GSERROR_OK;
     }
     BLOGE("EraseMetadataKey Failed with %{public}d", dRet);
