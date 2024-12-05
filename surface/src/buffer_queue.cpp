@@ -1202,7 +1202,7 @@ GSError BufferQueue::DetachBufferFromQueue(sptr<SurfaceBuffer> buffer, InvokerTy
                     sequence, bufferQueueCache_[sequence].state, uniqueId_);
                 return SURFACE_ERROR_BUFFER_STATE_INVALID;
             }
-            DeleteBufferInCache(sequence, lock);
+            DeleteBufferInCache(sequence);
         }
     }
     return GSERROR_OK;
