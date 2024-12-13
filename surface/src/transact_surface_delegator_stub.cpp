@@ -50,4 +50,11 @@ NativeHandleT *TransactSurfaceDelegatorStub::ReadNativeHandleWithoutVersion(Mess
 {
     return nullptr;
 }
+
+int32_t TransactSurfaceDelegatorStub::SaveMessageWhenAncoFreeze(int32_t code, MessageParcel& data)
+{
+    (void)code;
+    (void)data;
+    return 0;
+}
 } // namespace OHOS

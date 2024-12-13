@@ -40,6 +40,7 @@ protected:
     NativeHandleT *ReadNativeHandle(MessageParcel &input);
     NativeHandleT *ReadNativeHandleWithoutVersion(MessageParcel &input);
     int32_t SendMessage(int32_t code, MessageParcel &data, MessageParcel &reply, MessageOption &option);
+    int32_t SaveMessageWhenAncoFreeze(int32_t code, MessageParcel& data);
     sptr<Surface> surface_ = nullptr;
 
 private:
