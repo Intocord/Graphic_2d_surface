@@ -241,6 +241,10 @@ using Rect = struct Rect {
     {
         return !(*this == other);
     }
+    static Rect ZERO()
+    {
+        return {0, 0, 0, 0};
+    }
 };
 
 using ScalingMode = enum {
