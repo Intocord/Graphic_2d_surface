@@ -28,7 +28,7 @@ config("buffer_handle_config") {
 }
 
 config("buffer_handle_public_config") {
-  include_dirs = [ "$graphic_surface_root/interfaces/inner_api/utils" ]
+  include_dirs = [ "$graphic_surface_root/interfaces/inner_api/buffer_handle" ]
 }
 
 ohos_shared_library("buffer_handle") {
