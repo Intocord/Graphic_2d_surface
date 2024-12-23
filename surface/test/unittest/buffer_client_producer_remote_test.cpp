@@ -29,6 +29,7 @@
 #include "accesstoken_kit.h"
 #include "nativetoken_kit.h"
 #include "token_setproc.h"
+#include <buffer_producer_listener.h>
 
 using namespace testing;
 using namespace testing::ext;
@@ -46,6 +47,8 @@ public:
         .format = GRAPHIC_PIXEL_FMT_RGBA_8888,
         .usage = BUFFER_USAGE_CPU_READ | BUFFER_USAGE_CPU_WRITE | BUFFER_USAGE_MEM_DMA,
         .timeout = 0,
+        .transform = GraphicTransformType::GRAPHIC_ROTATE_90,
+        .colorGamut = GraphicColorGamut::GRAPHIC_COLOR_GAMUT_NATIVE,
     };
     static inline BufferFlushConfigWithDamages flushConfig = {
         .damages = {
@@ -302,6 +305,16 @@ HWTEST_F(BufferClientProducerRemoteTest, ReqFlu001, Function | MediumTest | Leve
     sptr<SyncFence> acquireFence = SyncFence::INVALID_FENCE;
     ret = bp->FlushBuffer(retval.sequence, bedata, acquireFence, flushConfig);
     ASSERT_EQ(ret, OHOS::GSERROR_OK);
+
+    sptr<SurfaceBuffer> bufferTmp;
+    float matrix[16];
+    bool isUseNewMatrix = false;
+    ret = bp->GetLastFlushedBuffer(bufferTmp, acquireFence, matrix, isUseNewMatrix);
+    ASSERT_EQ(ret, OHOS::GSERROR_OK);
+    ASSERT_EQ(bufferTmp->GetSurfaceBufferColorGamut(), GraphicColorGamut::GRAPHIC_COLOR_GAMUT_NATIVE);
+    ASSERT_EQ(bufferTmp->GetSurfaceBufferTransform(), GraphicTransformType::GRAPHIC_ROTATE_90);
+    ASSERT_EQ(bufferTmp->GetSurfaceBufferWidth(), 0x100);
+    ASSERT_EQ(bufferTmp->GetSurfaceBufferHeight(), 0x100);
 }
 
 /*
@@ -360,6 +373,21 @@ HWTEST_F(BufferClientProducerRemoteTest, RegisterReleaseListener001, Function | 
 }
 
 /*
+* Function: RegisterReleaseListenerWithFence
+* Type: Function
+* Rank: Important(2)
+* EnvConditions: N/A
+* CaseDescription: 1. call RegisterReleaseListenerWithFence
+*/
+HWTEST_F(BufferClientProducerRemoteTest, RegisterReleaseListenerWithFence001, Function | MediumTest | Level2)
+{
+    OnReleaseFuncWithFence onBufferReleaseWithFence = nullptr;
+    sptr<IProducerListener> listener = new BufferReleaseProducerListener(nullptr, onBufferReleaseWithFence);
+    GSError ret = bp->RegisterReleaseListenerWithFence(listener);
+    ASSERT_EQ(ret, OHOS::GSERROR_OK);
+}
+
+/*
 * Function: UnRegisterReleaseListener
 * Type: Function
 * Rank: Important(2)
@@ -369,6 +397,19 @@ HWTEST_F(BufferClientProducerRemoteTest, RegisterReleaseListener001, Function | 
 HWTEST_F(BufferClientProducerRemoteTest, UnRegisterReleaseListener001, Function | MediumTest | Level2)
 {
     GSError ret = bp->UnRegisterReleaseListener();
+    ASSERT_EQ(ret, OHOS::GSERROR_OK);
+}
+
+/*
+* Function: UnRegisterReleaseListenerWithFence
+* Type: Function
+* Rank: Important(2)
+* EnvConditions: N/A
+* CaseDescription: 1. call UnRegisterReleaseListenerWithFence
+*/
+HWTEST_F(BufferClientProducerRemoteTest, UnRegisterReleaseListenerWithFence001, Function | MediumTest | Level2)
+{
+    GSError ret = bp->UnRegisterReleaseListenerWithFence();
     ASSERT_EQ(ret, OHOS::GSERROR_OK);
 }
 
@@ -432,51 +473,6 @@ HWTEST_F(BufferClientProducerRemoteTest, SetTransform001, Function | MediumTest 
     GraphicTransformType transform2 = GraphicTransformType::GRAPHIC_ROTATE_NONE;
     ASSERT_EQ(bp->GetTransform(transform2), OHOS::GSERROR_OK);
     ASSERT_EQ(transform, transform2);
-}
-
-/*
-* Function: IsSupportedAlloc
-* Type: Function
-* Rank: Important(2)
-* EnvConditions: N/A
-* CaseDescription: 1. call IsSupportedAlloc with abnormal parameters and check ret
-*/
-HWTEST_F(BufferClientProducerRemoteTest, isSupportedAlloc001, Function | MediumTest | Level2)
-{
-    std::vector<BufferVerifyAllocInfo> infos;
-    std::vector<bool> supporteds;
-    GSError ret = bp->IsSupportedAlloc(infos, supporteds);
-    ASSERT_EQ(ret, OHOS::GSERROR_OK);
-}
-
-/*
-* Function: IsSupportedAlloc
-* Type: Function
-* Rank: Important(2)
-* EnvConditions: N/A
-* CaseDescription: 1. call IsSupportedAlloc with abnormal parameters and check ret
-*/
-HWTEST_F(BufferClientProducerRemoteTest, isSupportedAlloc002, Function | MediumTest | Level2)
-{
-    std::vector<BufferVerifyAllocInfo> infos;
-    std::vector<bool> supporteds;
-    GSError ret = bp->IsSupportedAlloc(infos, supporteds);
-    ASSERT_EQ(ret, OHOS::GSERROR_OK);
-
-    BufferVerifyAllocInfo info = {
-        .width = 0x100,
-        .height = 0x100,
-        .usage = BUFFER_USAGE_CPU_READ | BUFFER_USAGE_CPU_WRITE | BUFFER_USAGE_MEM_DMA,
-        .format = GRAPHIC_PIXEL_FMT_RGBA_8888,
-    };
-    infos.push_back(info);
-    info.format = GRAPHIC_PIXEL_FMT_YCRCB_420_SP;
-    infos.push_back(info);
-    info.format = GRAPHIC_PIXEL_FMT_YUV_422_I;
-    infos.push_back(info);
-
-    ret = bp->IsSupportedAlloc(infos, supporteds);
-    ASSERT_EQ(ret, OHOS::GSERROR_OK);
 }
 
 /*
@@ -661,6 +657,26 @@ HWTEST_F(BufferClientProducerRemoteTest, RequestBuffersAndFlushBuffers, Function
 }
 
 /*
+* Function: AcquireAndReleaseLastFlushedBuffer
+* Type: Function
+* Rank: Important(1)
+* EnvConditions: N/A
+* CaseDescription: 1. call AcquireLastFlushedBuffer and check the ret
+*                  2. call ReleaseLastFlushedBuffer and check the ret
+ */
+HWTEST_F(BufferClientProducerRemoteTest, AcquireAndReleaseLastFlushedBuffer001, Function | MediumTest | Level2)
+{
+    sptr<SurfaceBuffer> buffer;
+    sptr<SyncFence> fence;
+    float matrix[16];
+    GSError ret = bp->AcquireLastFlushedBuffer(buffer, fence, matrix, 16, false);
+    EXPECT_EQ(ret, OHOS::GSERROR_OK);
+    EXPECT_NE(buffer, nullptr);
+    ret = bp->ReleaseLastFlushedBuffer(buffer->GetSeqNum());
+    EXPECT_EQ(ret, OHOS::GSERROR_OK);
+}
+
+/*
 * Function: SetBufferhold
 * Type: Function
 * Rank: Important(1)
@@ -689,26 +705,6 @@ HWTEST_F(BufferClientProducerRemoteTest, SetWhitePointBrightness001, Function | 
 }
 
 /*
-* Function: AcquireAndReleaseLastFlushedBuffer
-* Type: Function
-* Rank: Important(1)
-* EnvConditions: N/A
-* CaseDescription: 1. call AcquireLastFlushedBuffer and check the ret
-*                  2. call ReleaseLastFlushedBuffer and check the ret
- */
-HWTEST_F(BufferClientProducerRemoteTest, AcquireAndReleaseLastFlushedBuffer001, Function | MediumTest | Level2)
-{
-    sptr<SurfaceBuffer> buffer;
-    sptr<SyncFence> fence;
-    float matrix[16];
-    GSError ret = bp->AcquireLastFlushedBuffer(buffer, fence, matrix, 16, false);
-    EXPECT_EQ(ret, OHOS::GSERROR_OK);
-    EXPECT_NE(buffer, nullptr);
-    ret = bp->ReleaseLastFlushedBuffer(buffer->GetSeqNum());
-    EXPECT_EQ(ret, OHOS::GSERROR_OK);
-}
-
-/*
 * Function: AttachAndDetachBuffer
 * Type: Function
 * Rank: Important(1)
@@ -731,7 +727,6 @@ HWTEST_F(BufferClientProducerRemoteTest, AcquireLastFlushedBuffer001, Function |
 * Rank: Important(1)
 * EnvConditions: N/A
 * CaseDescription: 1. call SetGlobalAlpha and check the ret
-*                  2. call DetachBufferFromQueue and check the ret
  */
 HWTEST_F(BufferClientProducerRemoteTest, SetGlobalAlpha001, Function | MediumTest | Level2)
 {

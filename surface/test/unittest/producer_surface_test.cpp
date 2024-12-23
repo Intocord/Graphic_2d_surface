@@ -16,14 +16,18 @@
 #include <gtest/gtest.h>
 #include <surface.h>
 #include <consumer_surface.h>
+#include <sys/time.h>
 #include <producer_surface.h>
 #include "buffer_consumer_listener.h"
 #include <native_window.h>
 #include "sync_fence.h"
 #include "producer_surface_delegator.h"
+#include "metadata_helper.h"
+#include "surface_buffer_impl.h"
 
 using namespace testing;
 using namespace testing::ext;
+using namespace OHOS::HDI::Display::Graphic::Common::V1_0;
 
 namespace OHOS::Rosen {
 class ProducerSurfaceTest : public testing::Test {
@@ -59,7 +63,12 @@ public:
     {
         return GSERROR_OK;
     }
+    static inline GSError OnBufferReleaseWithFence(const sptr<SurfaceBuffer> &buffer, const sptr<SyncFence> &fence)
+    {
+        return GSERROR_OK;
+    }
     sptr<ProducerSurface> surface_ = nullptr;
+    sptr<ProducerSurface> surfaceMd_ = nullptr;
 };
 
 void ProducerSurfaceTest::SetUpTestCase()
@@ -85,6 +94,10 @@ void ProducerSurfaceTest::SetUp()
     surface_ = new ProducerSurface(producer);
     ASSERT_NE(surface_, nullptr);
     surface_->producer_ = nullptr;
+    
+    surfaceMd_ = new ProducerSurface(producer);
+    ASSERT_NE(surfaceMd_, nullptr);
+    surfaceMd_->producer_ = nullptr;
 }
 
 void ProducerSurfaceTest::TearDown()
@@ -847,100 +860,6 @@ HWTEST_F(ProducerSurfaceTest, transform005, Function | MediumTest | Level1)
 }
 
 /*
-* Function: IsSupportedAlloc
-* Type: Function
-* Rank: Important(2)
-* EnvConditions: N/A
-* CaseDescription: 1. call IsSupportedAlloc with abnormal parameters and check ret
- */
-HWTEST_F(ProducerSurfaceTest, isSupportedAlloc001, Function | MediumTest | Level2)
-{
-    std::vector<BufferVerifyAllocInfo> infos;
-    std::vector<bool> supporteds;
-    GSError ret = pSurface->IsSupportedAlloc(infos, supporteds);
-    ASSERT_EQ(ret, OHOS::GSERROR_INVALID_ARGUMENTS);
-}
-
-/*
-* Function: IsSupportedAlloc
-* Type: Function
-* Rank: Important(2)
-* EnvConditions: N/A
-* CaseDescription: 1. call IsSupportedAlloc with abnormal parameters and check ret
- */
-HWTEST_F(ProducerSurfaceTest, isSupportedAlloc002, Function | MediumTest | Level2)
-{
-    std::vector<BufferVerifyAllocInfo> infos;
-    std::vector<bool> supporteds;
-    GSError ret = pSurface->IsSupportedAlloc(infos, supporteds);
-    ASSERT_EQ(ret, OHOS::GSERROR_INVALID_ARGUMENTS);
-
-    BufferVerifyAllocInfo info = {
-        .width = 0x100,
-        .height = 0x100,
-        .usage = BUFFER_USAGE_CPU_READ | BUFFER_USAGE_CPU_WRITE | BUFFER_USAGE_MEM_DMA,
-        .format = GRAPHIC_PIXEL_FMT_RGBA_8888,
-    };
-    infos.push_back(info);
-    info.format = GRAPHIC_PIXEL_FMT_YCRCB_420_SP;
-    infos.push_back(info);
-    info.format = GRAPHIC_PIXEL_FMT_YUV_422_I;
-    infos.push_back(info);
-
-    ret = pSurface->IsSupportedAlloc(infos, supporteds);
-    ASSERT_EQ(ret, OHOS::GSERROR_INVALID_ARGUMENTS);
-}
-
-/*
-* Function: IsSupportedAlloc
-* Type: Function
-* Rank: Important(1)
-* EnvConditions: N/A
-* CaseDescription: 1. call IsSupportedAlloc with normal parameters and check ret
- */
-HWTEST_F(ProducerSurfaceTest, isSupportedAlloc003, Function | MediumTest | Level1)
-{
-    std::vector<BufferVerifyAllocInfo> infos;
-    std::vector<bool> supporteds;
-    BufferVerifyAllocInfo info = {
-        .width = 0x100,
-        .height = 0x100,
-        .usage = BUFFER_USAGE_CPU_READ | BUFFER_USAGE_CPU_WRITE | BUFFER_USAGE_MEM_DMA,
-        .format = GRAPHIC_PIXEL_FMT_RGBA_8888,
-    };
-    infos.push_back(info);
-    info.format = GRAPHIC_PIXEL_FMT_YCRCB_420_SP;
-    infos.push_back(info);
-    info.format = GRAPHIC_PIXEL_FMT_YUV_422_I;
-    infos.push_back(info);
-
-    supporteds.push_back(false);
-    supporteds.push_back(false);
-    supporteds.push_back(false);
-
-    GSError ret = pSurface->IsSupportedAlloc(infos, supporteds);
-    ASSERT_EQ(ret, OHOS::GSERROR_OK);  // mock data result
-    ASSERT_EQ(supporteds[0], true);  // mock data result
-    ASSERT_EQ(supporteds[1], true);  // mock data result
-    ASSERT_EQ(supporteds[2], false);  // mock data result
-}
-
-/*
-* Function: IsSupportedAlloc
-* Type: Function
-* Rank: Important(2)
-* EnvConditions: N/A
-* CaseDescription: 1. call IsSupportedAlloc with producer_ is nullptr and check ret
- */
-HWTEST_F(ProducerSurfaceTest, isSupportedAlloc004, Function | MediumTest | Level2)
-{
-    std::vector<BufferVerifyAllocInfo> infos;
-    std::vector<bool> supporteds;
-    GSError ret = surface_->IsSupportedAlloc(infos, supporteds);
-    ASSERT_EQ(ret, OHOS::GSERROR_INVALID_ARGUMENTS);
-}
-
-/*
 * Function: SetScalingMode and GetScalingMode
 * Type: Function
 * Rank: Important(2)
@@ -1097,6 +1016,57 @@ HWTEST_F(ProducerSurfaceTest, metaData004, Function | MediumTest | Level2)
     ASSERT_EQ(ret, OHOS::GSERROR_INVALID_ARGUMENTS);
     ret = surface_->GetMetaData(0, metaData);
     ASSERT_EQ(ret, OHOS::GSERROR_NOT_SUPPORT);
+}
+
+/*
+* Function: SetMetadataValue
+* Type: Function
+* Rank: Important(2)
+* EnvConditions:
+* CaseDescription: 1. call SetUserData then SetMetadataValue and check ret
+*                  2. call get functions and compare
+ */
+HWTEST_F(ProducerSurfaceTest, SetMetadataValue001, Function | MediumTest | Level2)
+{
+    GSError ret;
+    sptr<SurfaceBuffer> buffer_;
+    int releaseFence = -1;
+    ret = pSurface->RequestBuffer(buffer_, releaseFence, requestConfig);
+ 
+    std::string valueInfo = "mockInfo";
+    std::string valueDynamic = "mockDynamic";
+    std::string valueStatic = "mockStatic";
+    std::string valueType = "mockType";
+ 
+    surfaceMd_->SetUserData("ATTRKEY_COLORSPACE_INFO", valueInfo);
+    surfaceMd_->SetUserData("OH_HDR_DYNAMIC_METADATA", valueDynamic);
+    surfaceMd_->SetUserData("OH_HDR_STATIC_METADATA", valueStatic);
+    surfaceMd_->SetUserData("OH_HDR_METADATA_TYPE", valueType);
+ 
+    ret = surfaceMd_->SetMetadataValue(buffer_);
+    if (ret == OHOS::GSERROR_OK) {
+        CM_ColorSpaceType colorSpaceType;
+        MetadataHelper::GetColorSpaceType(buffer_, colorSpaceType);
+        EXPECT_EQ(static_cast<CM_ColorSpaceType>(atoi(valueInfo.c_str())), colorSpaceType);
+        
+        std::vector<uint8_t> setDynamicMetadata, getDynamicMetadata;
+        setDynamicMetadata.resize(valueDynamic.size());
+        setDynamicMetadata.assign(valueDynamic.begin(), valueDynamic.end());
+        MetadataHelper::GetHDRDynamicMetadata(buffer_, getDynamicMetadata);
+        EXPECT_EQ(setDynamicMetadata, getDynamicMetadata);
+ 
+        std::vector<uint8_t> setStaticMetadata, getStaticMetadata;
+        setStaticMetadata.resize(valueStatic.size());
+        setStaticMetadata.assign(valueStatic.begin(), valueStatic.end());
+        MetadataHelper::GetHDRStaticMetadata(buffer_, getStaticMetadata);
+        EXPECT_EQ(setStaticMetadata, getStaticMetadata);
+ 
+        CM_HDR_Metadata_Type hdrMetadataType;
+        MetadataHelper::GetHDRMetadataType(buffer_, hdrMetadataType);
+        EXPECT_EQ(static_cast<CM_HDR_Metadata_Type>(atoi(valueType.c_str())), hdrMetadataType);
+    } else {
+        EXPECT_EQ(ret, OHOS::GSERROR_HDI_ERROR);
+    }
 }
 
 /*
@@ -1559,7 +1529,7 @@ HWTEST_F(ProducerSurfaceTest, GoBackground001, Function | MediumTest | Level2)
 * EnvConditions: N/A
 * CaseDescription: 1. call SetSurfaceSourceType and check ret
 *                  2. call GetSurfaceSourceType and check ret
-*/
+ */
 HWTEST_F(ProducerSurfaceTest, SurfaceSourceType001, Function | MediumTest | Level2)
 {
     OHSurfaceSource sourceType = OHSurfaceSource::OH_SURFACE_SOURCE_VIDEO;
@@ -1632,6 +1602,23 @@ HWTEST_F(ProducerSurfaceTest, ReleaseListener001, Function | MediumTest | Level2
     ret = surface_->RegisterReleaseListener(releaseFuncWithFence);
     ASSERT_EQ(ret, OHOS::GSERROR_INVALID_ARGUMENTS);
     ret = surface_->UnRegisterReleaseListener();
+    ASSERT_EQ(ret, OHOS::GSERROR_INVALID_ARGUMENTS);
+}
+
+/*
+* Function: RegisterReleaseListenerWithFence and UnRegisterReleaseListenerWithFence
+* Type: Function
+* Rank: Important(2)
+* EnvConditions: N/A
+* CaseDescription: 1. call RegisterReleaseListenerWithFence with producer_ is nullptr and check ret
+*                  2. call UnRegisterReleaseListenerWithFence with producer_ is nullptr and check ret
+*/
+HWTEST_F(ProducerSurfaceTest, ReleaseListenerWithFence001, Function | MediumTest | Level2)
+{
+    OnReleaseFuncWithFence releaseFuncWithFence;
+    GSError ret = surface_->RegisterReleaseListenerWithFence(releaseFuncWithFence);
+    ASSERT_EQ(ret, OHOS::GSERROR_INVALID_ARGUMENTS);
+    ret = surface_->UnRegisterReleaseListenerWithFence();
     ASSERT_EQ(ret, OHOS::GSERROR_INVALID_ARGUMENTS);
 }
 
@@ -1864,6 +1851,252 @@ HWTEST_F(ProducerSurfaceTest, IsInHebcWhiletList001, Function | MediumTest | Lev
 }
 
 /*
+* Function: RequestBufferConcurrence
+* Type: Function
+* Rank: Important(2)
+* EnvConditions: N/A
+* CaseDescription: 1. call RequestBuffer and check ret
+*/
+HWTEST_F(ProducerSurfaceTest, RequestBufferConcurrence, Function | MediumTest | Level2)
+{
+    sptr<IConsumerSurface> cSurfTmp = IConsumerSurface::Create();
+    sptr<IBufferConsumerListener> listenerTmp = new BufferConsumerListener();
+    cSurfTmp->RegisterConsumerListener(listenerTmp);
+    sptr<IBufferProducer> producerTmp = cSurfTmp->GetProducer();
+    sptr<Surface> pSurfaceTmp = Surface::CreateSurfaceAsProducer(producerTmp);
+
+    GSError ret = pSurfaceTmp->SetQueueSize(3);
+    EXPECT_EQ(ret, OHOS::GSERROR_OK);
+
+    BufferRequestConfig requestConfigTmp = {
+        .width = 0x100,
+        .height = 0x100,
+        .strideAlignment = 0x8,
+        .format = GRAPHIC_PIXEL_FMT_RGBA_8888,
+        .usage = BUFFER_USAGE_CPU_READ | BUFFER_USAGE_CPU_WRITE | BUFFER_USAGE_MEM_DMA,
+        .timeout = 3000,
+    };
+    sptr<SurfaceBuffer> buffer = nullptr;
+    int releaseFence = -1;
+    for (uint32_t i = 0; i < 3; i++) {
+        ret = pSurfaceTmp->RequestBuffer(buffer, releaseFence, requestConfigTmp);
+        EXPECT_EQ(ret, OHOS::GSERROR_OK);
+    }
+
+    auto func = [&pSurfaceTmp](const std::string& FuncName) {
+        usleep(1000);
+        clock_t start = clock();
+        pSurfaceTmp->GetSurfaceSourceType();
+        clock_t end = clock();
+        int32_t time = (end - start) / CLOCKS_PER_SEC;
+        EXPECT_EQ(time < 1, true);
+    };
+    std::thread t1(func, "thread1");
+
+    ret = pSurfaceTmp->RequestBuffer(buffer, releaseFence, requestConfigTmp);
+    EXPECT_EQ(ret, OHOS::SURFACE_ERROR_NO_BUFFER);
+    t1.join();
+    pSurfaceTmp = nullptr;
+    producerTmp = nullptr;
+    cSurfTmp = nullptr;
+}
+
+/*
+* Function: RequestBufferConcurrence002
+* Type: Function
+* Rank: Important(2)
+* EnvConditions: N/A
+* CaseDescription: 1. call RequestBuffer and check ret
+*/
+HWTEST_F(ProducerSurfaceTest, RequestBufferConcurrence002, Function | MediumTest | Level2)
+{
+    sptr<IConsumerSurface> cSurfTmp = IConsumerSurface::Create();
+    sptr<IBufferConsumerListener> listenerTmp = new BufferConsumerListener();
+    cSurfTmp->RegisterConsumerListener(listenerTmp);
+    sptr<IBufferProducer> producerTmp = cSurfTmp->GetProducer();
+    sptr<Surface> pSurfaceTmp = Surface::CreateSurfaceAsProducer(producerTmp);
+
+    GSError ret = pSurfaceTmp->SetQueueSize(3);
+    EXPECT_EQ(ret, OHOS::GSERROR_OK);
+
+    BufferRequestConfig requestConfigTmp = {
+        .width = 0x100,
+        .height = 0x100,
+        .strideAlignment = 0x8,
+        .format = GRAPHIC_PIXEL_FMT_RGBA_8888,
+        .usage = BUFFER_USAGE_CPU_READ | BUFFER_USAGE_CPU_WRITE | BUFFER_USAGE_MEM_DMA,
+        .timeout = 1000,
+    };
+    sptr<SurfaceBuffer> buffer = nullptr;
+    int releaseFence = -1;
+
+    auto func = [&pSurfaceTmp](const std::string& FuncName) {
+        for (uint32_t i = 0; i < 300000; i++) {
+            usleep(5);
+            pSurfaceTmp->SetScalingMode(ScalingMode::SCALING_MODE_SCALE_TO_WINDOW);
+            pSurfaceTmp->SetSurfaceSourceType(OHSurfaceSource::OH_SURFACE_SOURCE_UI);
+            pSurfaceTmp->GetSurfaceSourceType();
+            pSurfaceTmp->CleanCache(true);
+        }
+    };
+    std::thread t1(func, "thread1");
+    for (uint32_t i = 0; i < 300000; i++) {
+        ret = pSurfaceTmp->RequestBuffer(buffer, releaseFence, requestConfigTmp);
+        if (ret == SURFACE_ERROR_NO_BUFFER) {
+            break;
+        } else {
+            EXPECT_EQ(ret, OHOS::GSERROR_OK);
+        }
+    }
+
+    t1.join();
+    pSurfaceTmp = nullptr;
+    producerTmp = nullptr;
+    cSurfTmp = nullptr;
+}
+
+/*
+* Function: RequestBufferConcurrence003
+* Type: Function
+* Rank: Important(2)
+* EnvConditions: N/A
+* CaseDescription: 1. call RequestBuffer and check ret
+*/
+HWTEST_F(ProducerSurfaceTest, RequestBufferConcurrence003, Function | MediumTest | Level2)
+{
+    sptr<IConsumerSurface> cSurfTmp = IConsumerSurface::Create();
+    sptr<IBufferConsumerListener> listenerTmp = new BufferConsumerListener();
+    cSurfTmp->RegisterConsumerListener(listenerTmp);
+    sptr<IBufferProducer> producerTmp = cSurfTmp->GetProducer();
+    sptr<Surface> pSurfaceTmp = Surface::CreateSurfaceAsProducer(producerTmp);
+
+    GSError ret = pSurfaceTmp->SetQueueSize(3);
+    EXPECT_EQ(ret, OHOS::GSERROR_OK);
+
+    BufferRequestConfig requestConfigTmp = {
+        .width = 0x100,
+        .height = 0x100,
+        .strideAlignment = 0x8,
+        .format = GRAPHIC_PIXEL_FMT_RGBA_8888,
+        .usage = BUFFER_USAGE_CPU_READ | BUFFER_USAGE_CPU_WRITE | BUFFER_USAGE_MEM_DMA,
+        .timeout = 1000,
+    };
+    sptr<SurfaceBuffer> buffer = nullptr;
+    int releaseFence = -1;
+
+    auto func = [&pSurfaceTmp, &cSurfTmp](const std::string& FuncName) {
+        sptr<SurfaceBuffer> buffer;
+        int32_t flushFence;
+        int64_t timestamp;
+        OHOS::Rect damage;
+        GSError ret;
+        for (uint32_t i = 0; i < 100000; i++) {
+            usleep(5);
+            ret = cSurfTmp->AcquireBuffer(buffer, flushFence, timestamp, damage);
+            if (ret != SURFACE_ERROR_NO_BUFFER) {
+                EXPECT_EQ(ret, OHOS::GSERROR_OK);
+                ret = cSurfTmp->ReleaseBuffer(buffer, -1);
+                if (ret != SURFACE_ERROR_BUFFER_NOT_INCACHE) {
+                    EXPECT_EQ(ret, OHOS::GSERROR_OK);
+                }
+            }
+            pSurfaceTmp->CleanCache(true);
+        }
+    };
+    std::thread t1(func, "thread1");
+    BufferFlushConfig flushConfig = {
+        .damage = {
+            .w = 0x100,
+            .h = 0x100,
+        },
+    };
+    for (uint32_t i = 0; i < 100000; i++) {
+        ret = pSurfaceTmp->RequestBuffer(buffer, releaseFence, requestConfigTmp);
+        if (ret == SURFACE_ERROR_NO_BUFFER) {
+            break;
+        } else {
+            EXPECT_EQ(ret, OHOS::GSERROR_OK);
+        }
+        ret = pSurfaceTmp->FlushBuffer(buffer, -1, flushConfig);
+        if (ret == SURFACE_ERROR_BUFFER_NOT_INCACHE) {
+            continue;
+        } else {
+            EXPECT_EQ(ret, OHOS::GSERROR_OK);
+        }
+    }
+
+    t1.join();
+    pSurfaceTmp = nullptr;
+    producerTmp = nullptr;
+    cSurfTmp = nullptr;
+}
+
+/*
+* Function: RequestBufferConcurrence004
+* Type: Function
+* Rank: Important(2)
+* EnvConditions: N/A
+* CaseDescription: 1. call RequestBuffer and check ret
+*/
+HWTEST_F(ProducerSurfaceTest, RequestBufferConcurrence004, Function | MediumTest | Level2)
+{
+    sptr<IConsumerSurface> cSurfTmp = IConsumerSurface::Create();
+    sptr<IBufferConsumerListener> listenerTmp = new BufferConsumerListener();
+    cSurfTmp->RegisterConsumerListener(listenerTmp);
+    sptr<IBufferProducer> producerTmp = cSurfTmp->GetProducer();
+    sptr<Surface> pSurfaceTmp = Surface::CreateSurfaceAsProducer(producerTmp);
+
+    GSError ret = pSurfaceTmp->SetQueueSize(10);
+    EXPECT_EQ(ret, OHOS::GSERROR_OK);
+
+    BufferRequestConfig requestConfigTmp = {
+        .width = 0x100,
+        .height = 0x100,
+        .strideAlignment = 0x8,
+        .format = GRAPHIC_PIXEL_FMT_RGBA_8888,
+        .usage = BUFFER_USAGE_CPU_READ | BUFFER_USAGE_CPU_WRITE | BUFFER_USAGE_MEM_DMA,
+        .timeout = 1000,
+    };
+    sptr<SurfaceBuffer> buffer = nullptr;
+    int releaseFence = -1;
+    BufferFlushConfig flushConfig = {
+        .damage = {
+            .w = 0x100,
+            .h = 0x100,
+        },
+    };
+
+    auto func = [&pSurfaceTmp, &buffer, &requestConfigTmp, &releaseFence, &flushConfig](const std::string& FuncName) {
+        for (uint32_t i = 0; i < 10000; i++) {
+            GSError ret = pSurfaceTmp->RequestBuffer(buffer, releaseFence, requestConfigTmp);
+            if (ret == OHOS::GSERROR_OK) {
+                ret = pSurfaceTmp->FlushBuffer(buffer, -1, flushConfig);
+                if (ret != SURFACE_ERROR_BUFFER_NOT_INCACHE && ret != SURFACE_ERROR_BUFFER_STATE_INVALID) {
+                    EXPECT_EQ(ret, OHOS::GSERROR_OK);
+                }
+            }
+            pSurfaceTmp->CleanCache(true);
+        }
+    };
+    std::thread t1(func, "thread1");
+    for (uint32_t i = 0; i < 10000; i++) {
+        ret = pSurfaceTmp->RequestBuffer(buffer, releaseFence, requestConfigTmp);
+        if (ret == OHOS::GSERROR_OK) {
+            ret = pSurfaceTmp->FlushBuffer(buffer, -1, flushConfig);
+            if (ret != SURFACE_ERROR_BUFFER_NOT_INCACHE && ret != SURFACE_ERROR_BUFFER_STATE_INVALID) {
+                EXPECT_EQ(ret, OHOS::GSERROR_OK);
+            }
+        }
+        pSurfaceTmp->CleanCache(true);
+    }
+
+    t1.join();
+    pSurfaceTmp = nullptr;
+    producerTmp = nullptr;
+    cSurfTmp = nullptr;
+}
+
+/*
 * Function: RequestBufferNoConsumer
 * Type: Function
 * Rank: Important(2)
@@ -1893,6 +2126,337 @@ HWTEST_F(ProducerSurfaceTest, RequestBufferNoConsumer, Function | MediumTest | L
 
     cSurfTmp = nullptr;
     ret = pSurfaceTmp->RequestBuffer(buffer, releaseFence, requestConfigTmp);
+    ASSERT_EQ(ret, OHOS::GSERROR_NO_CONSUMER);
+
+    pSurfaceTmp = nullptr;
+    producerTmp = nullptr;
+}
+
+/*
+* Function: RequestBufferNoListener
+* Type: Function
+* Rank: Important(2)
+* EnvConditions: N/A
+* CaseDescription: 1. call RequestBuffer and check ret
+*/
+HWTEST_F(ProducerSurfaceTest, RequestBufferNoListener, Function | MediumTest | Level2)
+{
+    sptr<IConsumerSurface> cSurfTmp = IConsumerSurface::Create();
+    sptr<IBufferProducer> producerTmp = cSurfTmp->GetProducer();
+    sptr<Surface> pSurfaceTmp = Surface::CreateSurfaceAsProducer(producerTmp);
+
+    BufferRequestConfig requestConfigTmp = {
+        .width = 0x100,
+        .height = 0x100,
+        .strideAlignment = 0x8,
+        .format = GRAPHIC_PIXEL_FMT_RGBA_8888,
+        .usage = BUFFER_USAGE_CPU_READ | BUFFER_USAGE_CPU_WRITE | BUFFER_USAGE_MEM_DMA,
+        .timeout = 0,
+    };
+    sptr<SurfaceBuffer> buffer = nullptr;
+    int releaseFence = -1;
+    GSError ret = pSurfaceTmp->RequestBuffer(buffer, releaseFence, requestConfigTmp);
+    ASSERT_EQ(ret, OHOS::SURFACE_ERROR_CONSUMER_UNREGISTER_LISTENER);
+
+    ret = pSurfaceTmp->Disconnect();
+    ASSERT_EQ(ret, OHOS::GSERROR_OK);
+
+    ret = pSurfaceTmp->Connect();
+    ASSERT_EQ(ret, OHOS::GSERROR_OK);
+
+    ret = pSurfaceTmp->Disconnect();
+    ASSERT_EQ(ret, OHOS::GSERROR_OK);
+
+    pSurfaceTmp = nullptr;
+    producerTmp = nullptr;
+    cSurfTmp = nullptr;
+}
+
+/*
+* Function: RequestBuffersNoListener
+* Type: Function
+* Rank: Important(2)
+* EnvConditions: N/A
+* CaseDescription: 1. call RequestBuffer and check ret
+*/
+HWTEST_F(ProducerSurfaceTest, RequestBuffersNoListener, Function | MediumTest | Level2)
+{
+    sptr<IConsumerSurface> cSurfTmp = IConsumerSurface::Create();
+    sptr<IBufferProducer> producerTmp = cSurfTmp->GetProducer();
+    sptr<Surface> pSurfaceTmp = Surface::CreateSurfaceAsProducer(producerTmp);
+
+    BufferRequestConfig requestConfigTmp = {
+        .width = 0x100,
+        .height = 0x100,
+        .strideAlignment = 0x8,
+        .format = GRAPHIC_PIXEL_FMT_RGBA_8888,
+        .usage = BUFFER_USAGE_CPU_READ | BUFFER_USAGE_CPU_WRITE | BUFFER_USAGE_MEM_DMA,
+        .timeout = 0,
+        .transform = GraphicTransformType::GRAPHIC_ROTATE_BUTT,
+    };
+
+    std::vector<sptr<SurfaceBuffer>> sfbuffers;
+    std::vector<sptr<SyncFence>> releaseFences;
+    GSError ret = pSurfaceTmp->RequestBuffers(sfbuffers, releaseFences, requestConfigTmp);
+    ASSERT_EQ(ret, OHOS::SURFACE_ERROR_UNKOWN);
+
+    ret = pSurfaceTmp->Disconnect();
+    ASSERT_EQ(ret, OHOS::GSERROR_OK);
+
+    ret = pSurfaceTmp->Connect();
+    ASSERT_EQ(ret, OHOS::GSERROR_OK);
+
+    ret = pSurfaceTmp->Disconnect();
+    ASSERT_EQ(ret, OHOS::GSERROR_OK);
+
+    pSurfaceTmp = nullptr;
+    producerTmp = nullptr;
+    cSurfTmp = nullptr;
+}
+
+/*
+* Function: ProducerSurfaceParameterNull
+* Type: Function
+* Rank: Important(2)
+* EnvConditions: N/A
+* CaseDescription: 1. call ProducerSurfuce function and check ret
+*/
+HWTEST_F(ProducerSurfaceTest, ProducerSurfaceParameterNull, Function | MediumTest | Level2)
+{
+    sptr<IBufferProducer> producer = nullptr;
+    sptr<ProducerSurface> pSurfaceTmp = new ProducerSurface(producer);
+    ProducerInitInfo info;
+    ASSERT_EQ(pSurfaceTmp->GetProducerInitInfo(info), OHOS::GSERROR_INVALID_ARGUMENTS);
+    sptr<SurfaceBuffer> buffer = SurfaceBuffer::Create();
+    sptr<SyncFence> fence = SyncFence::INVALID_FENCE;
+    BufferRequestConfig config;
+    ASSERT_EQ(pSurfaceTmp->RequestBuffer(buffer, fence, config), OHOS::GSERROR_INVALID_ARGUMENTS);
+    ASSERT_EQ(pSurfaceTmp->RequestAndDetachBuffer(buffer, fence, config), OHOS::GSERROR_INVALID_ARGUMENTS);
+    std::vector<sptr<SurfaceBuffer>> buffers;
+    std::vector<sptr<SyncFence>> fences;
+    ASSERT_EQ(pSurfaceTmp->RequestBuffers(buffers, fences, config), OHOS::GSERROR_INVALID_ARGUMENTS);
+    BufferFlushConfigWithDamages configWithDamage;
+    ASSERT_EQ(pSurfaceTmp->FlushBuffer(buffer, fence, configWithDamage), OHOS::GSERROR_INVALID_ARGUMENTS);
+    BufferFlushConfig flushConfig;
+    ASSERT_EQ(pSurfaceTmp->AttachAndFlushBuffer(buffer, fence, flushConfig, false), OHOS::GSERROR_INVALID_ARGUMENTS);
+    std::vector<BufferFlushConfigWithDamages> configWithDamages;
+    ASSERT_EQ(pSurfaceTmp->FlushBuffers(buffers, fences, configWithDamages), OHOS::GSERROR_INVALID_ARGUMENTS);
+    float matrix[16];
+    bool isUseNewMatrix = false;
+    ASSERT_EQ(pSurfaceTmp->GetLastFlushedBuffer(buffer, fence, matrix, isUseNewMatrix),
+        OHOS::GSERROR_INVALID_ARGUMENTS);
+    ASSERT_EQ(pSurfaceTmp->CancelBuffer(buffer), OHOS::SURFACE_ERROR_UNKOWN);
+    ASSERT_EQ(pSurfaceTmp->AttachBufferToQueue(nullptr), OHOS::SURFACE_ERROR_UNKOWN);
+    ASSERT_EQ(pSurfaceTmp->AttachBufferToQueue(buffer), OHOS::SURFACE_ERROR_UNKOWN);
+    ASSERT_EQ(pSurfaceTmp->DetachBufferFromQueue(nullptr), OHOS::SURFACE_ERROR_UNKOWN);
+    ASSERT_EQ(pSurfaceTmp->DetachBufferFromQueue(buffer), OHOS::SURFACE_ERROR_UNKOWN);
+    sptr<SurfaceBuffer> bufferTmp;
+    ASSERT_EQ(pSurfaceTmp->AttachBuffer(bufferTmp), OHOS::GSERROR_INVALID_ARGUMENTS);
+    ASSERT_EQ(pSurfaceTmp->AttachBuffer(buffer), OHOS::GSERROR_INVALID_ARGUMENTS);
+    ASSERT_EQ(pSurfaceTmp->AttachBuffer(bufferTmp, 0), OHOS::GSERROR_INVALID_ARGUMENTS);
+    ASSERT_EQ(pSurfaceTmp->AttachBuffer(buffer, 0), OHOS::GSERROR_INVALID_ARGUMENTS);
+    ASSERT_EQ(pSurfaceTmp->DetachBuffer(bufferTmp), OHOS::GSERROR_INVALID_ARGUMENTS);
+    ASSERT_EQ(pSurfaceTmp->DetachBuffer(buffer), OHOS::GSERROR_INVALID_ARGUMENTS);
+    ASSERT_EQ(pSurfaceTmp->GetQueueSize(), 0);
+    ASSERT_EQ(pSurfaceTmp->SetQueueSize(0), OHOS::GSERROR_INVALID_ARGUMENTS);
+    pSurfaceTmp->GetName();
+    ASSERT_EQ(pSurfaceTmp->GetDefaultWidth(), -1);
+    ASSERT_EQ(pSurfaceTmp->GetDefaultHeight(), -1);
+    GraphicTransformType transform = GraphicTransformType::GRAPHIC_ROTATE_NONE;
+    ASSERT_EQ(pSurfaceTmp->SetTransformHint(transform), OHOS::GSERROR_INVALID_ARGUMENTS);
+    ASSERT_EQ(pSurfaceTmp->SetDefaultUsage(0), OHOS::GSERROR_INVALID_ARGUMENTS);
+    ASSERT_EQ(pSurfaceTmp->GetDefaultUsage(), 0);
+    OHSurfaceSource sourceType = OHSurfaceSource::OH_SURFACE_SOURCE_VIDEO;
+    ASSERT_EQ(pSurfaceTmp->SetSurfaceSourceType(sourceType), OHOS::GSERROR_INVALID_ARGUMENTS);
+    ASSERT_EQ(pSurfaceTmp->GetSurfaceSourceType(), OHSurfaceSource::OH_SURFACE_SOURCE_DEFAULT);
+    std::string appFrameworkType;
+    ASSERT_EQ(pSurfaceTmp->SetSurfaceAppFrameworkType(appFrameworkType), OHOS::GSERROR_INVALID_ARGUMENTS);
+    ASSERT_EQ(pSurfaceTmp->GetSurfaceAppFrameworkType(), "");
+    OnReleaseFunc func = nullptr;
+    ASSERT_EQ(pSurfaceTmp->RegisterReleaseListener(func), OHOS::GSERROR_INVALID_ARGUMENTS);
+    ASSERT_EQ(pSurfaceTmp->RegisterReleaseListener(OnBufferRelease), OHOS::GSERROR_INVALID_ARGUMENTS);
+    OnReleaseFuncWithFence funcWithFence = nullptr;
+    ASSERT_EQ(pSurfaceTmp->RegisterReleaseListener(funcWithFence), OHOS::GSERROR_INVALID_ARGUMENTS);
+    ASSERT_EQ(pSurfaceTmp->RegisterReleaseListener(OnBufferReleaseWithFence), OHOS::GSERROR_INVALID_ARGUMENTS);
+    ASSERT_EQ(pSurfaceTmp->UnRegisterReleaseListener(), OHOS::GSERROR_INVALID_ARGUMENTS);
+    ASSERT_EQ(pSurfaceTmp->IsRemote(), false);
+    ASSERT_EQ(pSurfaceTmp->CleanCache(true), OHOS::GSERROR_INVALID_ARGUMENTS);
+    ASSERT_EQ(pSurfaceTmp->GoBackground(), OHOS::GSERROR_INVALID_ARGUMENTS);
+    pSurfaceTmp->GetUniqueId();
+    ASSERT_EQ(pSurfaceTmp->SetTransform(transform), OHOS::GSERROR_INVALID_ARGUMENTS);
+    ASSERT_EQ(pSurfaceTmp->GetTransform(), GraphicTransformType::GRAPHIC_ROTATE_BUTT);
+    ASSERT_EQ(pSurfaceTmp->Connect(), OHOS::GSERROR_INVALID_ARGUMENTS);
+    ASSERT_EQ(pSurfaceTmp->Disconnect(), OHOS::GSERROR_INVALID_ARGUMENTS);
+    ScalingMode scalingMode = ScalingMode::SCALING_MODE_FREEZE;
+    ASSERT_EQ(pSurfaceTmp->SetScalingMode(0, scalingMode), OHOS::GSERROR_INVALID_ARGUMENTS);
+    ASSERT_EQ(pSurfaceTmp->SetScalingMode(scalingMode), OHOS::GSERROR_INVALID_ARGUMENTS);
+    pSurfaceTmp->SetBufferHold(false);
+    std::vector<GraphicHDRMetaData> metaData;
+    ASSERT_EQ(pSurfaceTmp->SetMetaData(0, metaData), OHOS::GSERROR_INVALID_ARGUMENTS);
+    GraphicHDRMetadataKey key = GraphicHDRMetadataKey::GRAPHIC_MATAKEY_RED_PRIMARY_X ;
+    std::vector<uint8_t> metaData1;
+    ASSERT_EQ(pSurfaceTmp->SetMetaDataSet(0, key, metaData1), OHOS::GSERROR_INVALID_ARGUMENTS);
+    ASSERT_EQ(pSurfaceTmp->SetTunnelHandle(nullptr), OHOS::GSERROR_INVALID_ARGUMENTS);
+    int64_t time;
+    GraphicPresentTimestampType type = GraphicPresentTimestampType::GRAPHIC_DISPLAY_PTS_TIMESTAMP;
+    ASSERT_EQ(pSurfaceTmp->GetPresentTimestamp(0, type, time), OHOS::GSERROR_INVALID_ARGUMENTS);
+    ASSERT_EQ(pSurfaceTmp->SetWptrNativeWindowToPSurface(nullptr), OHOS::GSERROR_INVALID_ARGUMENTS);
+    ASSERT_EQ(pSurfaceTmp->SetHdrWhitePointBrightness(0.0), OHOS::GSERROR_INVALID_ARGUMENTS);
+    ASSERT_EQ(pSurfaceTmp->SetSdrWhitePointBrightness(0.0), OHOS::GSERROR_INVALID_ARGUMENTS);
+    ASSERT_EQ(pSurfaceTmp->AcquireLastFlushedBuffer(buffer, fence, matrix, 0, 0), OHOS::GSERROR_INVALID_ARGUMENTS);
+    ASSERT_EQ(pSurfaceTmp->ReleaseLastFlushedBuffer(nullptr), OHOS::GSERROR_INVALID_ARGUMENTS);
+    ASSERT_EQ(pSurfaceTmp->ReleaseLastFlushedBuffer(buffer), OHOS::GSERROR_INVALID_ARGUMENTS);
+    ASSERT_EQ(pSurfaceTmp->SetGlobalAlpha(0), OHOS::GSERROR_INVALID_ARGUMENTS);
+
+    pSurfaceTmp = nullptr;
+}
+
+/*
+* Function: RequestAndDetachBuffer001
+* Type: Function
+* Rank: Important(2)
+* EnvConditions: N/A
+* CaseDescription: 1. call RequestAndDetachBuffer function and check ret
+*/
+HWTEST_F(ProducerSurfaceTest, RequestAndDetachBuffer001, Function | MediumTest | Level2)
+{
+    sptr<IConsumerSurface> cSurfTmp = IConsumerSurface::Create();
+    sptr<IBufferConsumerListener> listenerTmp = new BufferConsumerListener();
+    cSurfTmp->RegisterConsumerListener(listenerTmp);
+    sptr<IBufferProducer> producerTmp = cSurfTmp->GetProducer();
+    sptr<Surface> pSurfaceTmp = Surface::CreateSurfaceAsProducer(producerTmp);
+
+    BufferRequestConfig requestConfigTmp = {
+        .width = 0x100,
+        .height = 0x100,
+        .strideAlignment = 0x8,
+        .format = GRAPHIC_PIXEL_FMT_RGBA_8888,
+        .usage = BUFFER_USAGE_CPU_READ | BUFFER_USAGE_CPU_WRITE | BUFFER_USAGE_MEM_DMA,
+        .timeout = 0,
+    };
+    BufferFlushConfig flushConfig = {
+        .damage = {
+            .w = 0x100,
+            .h = 0x100,
+        },
+    };
+    sptr<SurfaceBuffer> buffer = nullptr;
+    sptr<SyncFence> fence = SyncFence::INVALID_FENCE;
+    GSError ret = pSurfaceTmp->AttachAndFlushBuffer(buffer, fence, flushConfig, false);
+    ASSERT_EQ(ret, OHOS::GSERROR_INVALID_ARGUMENTS);
+
+    ret = pSurfaceTmp->RequestAndDetachBuffer(buffer, fence, requestConfigTmp);
+    ASSERT_EQ(ret, OHOS::GSERROR_OK);
+    fence = nullptr;
+    ret = pSurfaceTmp->AttachAndFlushBuffer(buffer, fence, flushConfig, false);
+    ASSERT_EQ(ret, OHOS::GSERROR_INVALID_ARGUMENTS);
+
+    pSurfaceTmp = nullptr;
+    producerTmp = nullptr;
+}
+
+/*
+* Function: RequestAndDetachBuffer002
+* Type: Function
+* Rank: Important(2)
+* EnvConditions: N/A
+* CaseDescription: 1. call RequestAndDetachBuffer function and check ret
+*/
+HWTEST_F(ProducerSurfaceTest, RequestAndDetachBuffer002, Function | MediumTest | Level2)
+{
+    sptr<IConsumerSurface> cSurfTmp = IConsumerSurface::Create();
+    sptr<IBufferConsumerListener> listenerTmp = new BufferConsumerListener();
+    cSurfTmp->RegisterConsumerListener(listenerTmp);
+    sptr<IBufferProducer> producerTmp = cSurfTmp->GetProducer();
+    sptr<Surface> pSurfaceTmp = Surface::CreateSurfaceAsProducer(producerTmp);
+
+    BufferRequestConfig requestConfigTmp = {
+        .width = 0x100,
+        .height = 0x100,
+        .strideAlignment = 0x8,
+        .format = GRAPHIC_PIXEL_FMT_RGBA_8888,
+        .usage = BUFFER_USAGE_CPU_READ | BUFFER_USAGE_CPU_WRITE | BUFFER_USAGE_MEM_DMA,
+        .timeout = 0,
+    };
+    BufferFlushConfig flushConfig = {
+        .damage = {
+            .w = 0x100,
+            .h = 0x100,
+        },
+    };
+    sptr<SurfaceBuffer> buffer = nullptr;
+    sptr<SyncFence> fence = SyncFence::INVALID_FENCE;
+    GSError ret = pSurfaceTmp->RequestAndDetachBuffer(buffer, fence, requestConfigTmp);
+    ASSERT_EQ(ret, OHOS::GSERROR_OK);
+    ret = pSurfaceTmp->AttachAndFlushBuffer(buffer, fence, flushConfig, false);
+    ASSERT_EQ(ret, OHOS::GSERROR_OK);
+    ret = pSurfaceTmp->AttachAndFlushBuffer(buffer, fence, flushConfig, false);
+    ASSERT_EQ(ret, OHOS::SURFACE_ERROR_BUFFER_IS_INCACHE);
+
+    int32_t flushFence;
+    sptr<SurfaceBuffer> acquireBuffer = nullptr;
+    ret = cSurfTmp->AcquireBuffer(acquireBuffer, flushFence, timestamp, damage);
+    ASSERT_EQ(ret, OHOS::GSERROR_OK);
+
+    ret = cSurfTmp->ReleaseBuffer(acquireBuffer, -1);
+    ASSERT_EQ(ret, OHOS::GSERROR_OK);
+    ASSERT_EQ(acquireBuffer->GetSeqNum(), buffer->GetSeqNum());
+
+    pSurfaceTmp = nullptr;
+    producerTmp = nullptr;
+}
+
+/*
+* Function: RequestAndDetachBuffer003
+* Type: Function
+* Rank: Important(2)
+* EnvConditions: N/A
+* CaseDescription: 1. call RequestAndDetachBuffer function and check ret
+*/
+HWTEST_F(ProducerSurfaceTest, RequestAndDetachBuffer003, Function | MediumTest | Level2)
+{
+    sptr<IConsumerSurface> cSurfTmp = IConsumerSurface::Create();
+    sptr<IBufferConsumerListener> listenerTmp = new BufferConsumerListener();
+    cSurfTmp->RegisterConsumerListener(listenerTmp);
+    sptr<IBufferProducer> producerTmp = cSurfTmp->GetProducer();
+    sptr<Surface> pSurfaceTmp = Surface::CreateSurfaceAsProducer(producerTmp);
+
+    BufferRequestConfig requestConfigTmp = {
+        .width = 0x100,
+        .height = 0x100,
+        .strideAlignment = 0x8,
+        .format = GRAPHIC_PIXEL_FMT_RGBA_8888,
+        .usage = BUFFER_USAGE_CPU_READ | BUFFER_USAGE_CPU_WRITE | BUFFER_USAGE_MEM_DMA,
+        .timeout = 0,
+    };
+    BufferFlushConfig flushConfig = {
+        .damage = {
+            .w = 0x100,
+            .h = 0x100,
+        },
+    };
+    BufferFlushConfig flushConfigFail = {
+        .damage = {
+            .w = -1,
+            .h = -1,
+        },
+    };
+    sptr<SurfaceBuffer> buffer = nullptr;
+    sptr<SyncFence> fence = SyncFence::INVALID_FENCE;
+    GSError ret = pSurfaceTmp->RequestAndDetachBuffer(buffer, fence, requestConfigTmp);
+    ASSERT_EQ(ret, OHOS::GSERROR_OK);
+    cSurfTmp->UnregisterConsumerListener();
+    ret = pSurfaceTmp->AttachAndFlushBuffer(buffer, fence, flushConfig, false);
+    ASSERT_EQ(ret, OHOS::SURFACE_ERROR_CONSUMER_UNREGISTER_LISTENER);
+    cSurfTmp->RegisterConsumerListener(listenerTmp);
+    ret = pSurfaceTmp->FlushBuffer(buffer, fence, flushConfig);
+    ASSERT_EQ(ret, OHOS::SURFACE_ERROR_BUFFER_NOT_INCACHE);
+    ret = pSurfaceTmp->AttachAndFlushBuffer(buffer, fence, flushConfigFail, false);
+    ASSERT_EQ(ret, OHOS::GSERROR_INVALID_ARGUMENTS);
+    cSurfTmp = nullptr;
+    ret = pSurfaceTmp->RequestAndDetachBuffer(buffer, fence, requestConfigTmp);
+    ASSERT_EQ(ret, OHOS::GSERROR_NO_CONSUMER);
+    ret = pSurfaceTmp->AttachAndFlushBuffer(buffer, fence, flushConfig, false);
     ASSERT_EQ(ret, OHOS::GSERROR_NO_CONSUMER);
 
     pSurfaceTmp = nullptr;

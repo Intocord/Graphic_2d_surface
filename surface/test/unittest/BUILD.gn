@@ -29,7 +29,6 @@ group("unittest") {
     ":buffer_queue_producer_remote_test",
     ":buffer_queue_producer_test",
     ":buffer_queue_test",
-    ":buffer_shared_test",
     ":buffer_utils_test",
     ":consumer_surface_delegator_test",
     ":consumer_surface_test",
@@ -39,6 +38,7 @@ group("unittest") {
     ":producer_surface_delegator_test",
     ":producer_surface_test",
     ":surface_buffer_impl_test",
+    ":surface_test",
     ":surface_utils_test",
     ":transact_surface_delegator_stub_test",
   ]
@@ -153,17 +153,6 @@ ohos_unittest("buffer_queue_test") {
 
 ## UnitTest buffer_queue_test }}}
 
-## UnitTest buffer_shared_test {{{
-ohos_unittest("buffer_shared_test") {
-  module_out_path = module_out_path
-
-  sources = [ "buffer_shared_test.cpp" ]
-
-  deps = [ ":surface_test_common" ]
-}
-
-## UnitTest buffer_shared_test }}}
-
 ## UnitTest consumer_surface_test {{{
 ohos_unittest("consumer_surface_test") {
   module_out_path = module_out_path
@@ -187,7 +176,10 @@ ohos_unittest("producer_surface_test") {
   sources = [ "producer_surface_test.cpp" ]
 
   deps = [ ":surface_test_common" ]
-  external_deps = [ "bounds_checking_function:libsec_shared" ]
+  external_deps = [
+    "bounds_checking_function:libsec_shared",
+    "drivers_interface_display:display_commontype_idl_headers_1.1",
+  ]
 }
 
 ## UnitTest producer_surface_test }}}
@@ -278,6 +270,22 @@ ohos_unittest("buffer_utils_test") {
 }
 
 ## UnitTest buffer_utils_test }}}
+
+## UnitTest surface_test {{{
+ohos_unittest("surface_test") {
+  module_out_path = module_out_path
+
+  sources = [ "surface_test.cpp" ]
+
+  deps = [ ":surface_test_common" ]
+
+  external_deps = [
+    "c_utils:utils",
+    "hilog:libhilog",
+  ]
+}
+
+## UnitTest surface_test }}}
 
 ## Build surface_test_common.a {{{
 config("surface_test_common_public_config") {

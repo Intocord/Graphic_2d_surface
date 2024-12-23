@@ -123,6 +123,9 @@ HWTEST_F(FrameReportTest, IsActiveGameWithUniqueId001, Function | MediumTest | L
     bool result = Rosen::FrameReport::GetInstance().IsActiveGameWithUniqueId(FRT_GAME_ERROR_UNIQUEID);
     ASSERT_TRUE(!result);
 
+    result = Rosen::FrameReport::GetInstance().IsActiveGameWithUniqueId(FR_DEFAULT_UNIQUEID);
+    ASSERT_TRUE(!result);
+
     result = Rosen::FrameReport::GetInstance().IsActiveGameWithUniqueId(FRT_GAME_UNIQUEID);
     ASSERT_TRUE(!result);
 }
@@ -204,7 +207,7 @@ HWTEST_F(FrameReportTest, Report001, Function | MediumTest | Level2)
 {
     Rosen::FrameReport::GetInstance().Report(FRT_SURFACE_NAME_EMPTY);
     Rosen::FrameReport::GetInstance().Report(FRT_SURFACE_NAME);
-    ASSERT_TRUE(Rosen::FrameReport::GetInstance().notifyFrameInfoFunc_ != nullptr);
+    ASSERT_TRUE(Rosen::FrameReport::GetInstance().pendingBufferNum_.load() == FRT_GAME_BUFFER_TIME);
 }
 
 /*

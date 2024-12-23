@@ -80,6 +80,8 @@ static std::unordered_map<OH_NativeBuffer_MetadataType, CM_HDR_Metadata_Type> NA
 namespace {
     constexpr int32_t INVALID_PARAM = -1;
     constexpr int32_t META_DATA_MAX_SIZE = 3000;
+    constexpr int32_t DAMAGES_MAX_SIZE = 1000;
+    constexpr int32_t MAXIMUM_LENGTH_OF_APP_FRAMEWORK = 64;
 }
 
 OHNativeWindow* CreateNativeWindowFromSurface(void* pSurface)
@@ -212,7 +214,7 @@ int32_t NativeWindowFlushBuffer(OHNativeWindow *window, OHNativeWindowBuffer *bu
     }
 
     OHOS::BufferFlushConfigWithDamages config;
-    if ((region.rectNumber != 0) && (region.rects != nullptr)) {
+    if ((region.rectNumber <= DAMAGES_MAX_SIZE) && (region.rectNumber > 0) && (region.rects != nullptr)) {
         config.damages.reserve(region.rectNumber);
         for (int32_t i = 0; i < region.rectNumber; i++) {
             OHOS::Rect damage = {
@@ -258,7 +260,7 @@ int32_t NativeWindowFlushBuffer(OHNativeWindow *window, OHNativeWindowBuffer *bu
 
 int32_t GetLastFlushedBuffer(OHNativeWindow *window, OHNativeWindowBuffer **buffer, int *fenceFd, float matrix[16])
 {
-    if (window == nullptr || buffer == nullptr || fenceFd == nullptr || window->surface == nullptr) {
+    if (window == nullptr || buffer == nullptr || window->surface == nullptr || fenceFd == nullptr) {
         return OHOS::SURFACE_ERROR_INVALID_PARAM;
     }
     OHNativeWindowBuffer *nwBuffer = new OHNativeWindowBuffer();
@@ -300,7 +302,8 @@ int32_t NativeWindowCancelBuffer(OHNativeWindow *window, OHNativeWindowBuffer *b
         return OHOS::SURFACE_ERROR_INVALID_PARAM;
     }
     BLOGE_CHECK_AND_RETURN_RET(window->surface != nullptr, SURFACE_ERROR_INVALID_PARAM, "window surface is null");
-    return window->surface->CancelBuffer(buffer->sfbuffer);
+    window->surface->CancelBuffer(buffer->sfbuffer);
+    return OHOS::SURFACE_ERROR_OK;
 }
 
 static void HandleNativeWindowSetUsage(OHNativeWindow *window, va_list args)
@@ -459,7 +462,14 @@ static void HandleNativeWindowGetSurfaceAppFrameworkType(OHNativeWindow *window,
     const char **appFrameworkType = va_arg(args, const char**);
     if (appFrameworkType != nullptr) {
         std::string typeStr = window->surface->GetSurfaceAppFrameworkType();
-        *appFrameworkType = typeStr.c_str();
+        std::call_once(window->appFrameworkTypeOnceFlag_, [&]() {
+            window->appFrameworkType_ = new char[MAXIMUM_LENGTH_OF_APP_FRAMEWORK + 1]();
+        });
+        if (strcpy_s(window->appFrameworkType_, typeStr.size() + 1, typeStr.c_str()) != 0) {
+            BLOGE("strcpy app framework type name failed.");
+            return;
+        }
+        *appFrameworkType = window->appFrameworkType_;
     }
 }
 
@@ -600,7 +610,7 @@ int32_t NativeWindowSetMetaData(OHNativeWindow *window, uint32_t sequence, int32
                                 const OHHDRMetaData *metaData)
 {
     if (window == nullptr || window->surface == nullptr ||
-        size <= 0 ||size > META_DATA_MAX_SIZE || metaData == nullptr) {
+        size <= 0 || size > META_DATA_MAX_SIZE || metaData == nullptr) {
         return OHOS::SURFACE_ERROR_INVALID_PARAM;
     }
 
@@ -649,7 +659,6 @@ int32_t CreateNativeWindowFromSurfaceId(uint64_t surfaceId, OHNativeWindow **win
     *window = reinterpret_cast<OHNativeWindow*>(utils->GetNativeWindow(surfaceId));
     if (*window != nullptr) {
         NativeObjectReference(*window);
-        BLOGD("get nativeWindow from cache, uniqueId: %{public}" PRIu64 ".", surfaceId);
         return OHOS::GSERROR_OK;
     }
 
@@ -966,6 +975,11 @@ NativeWindow::~NativeWindow()
     }
     surface = nullptr;
     bufferCache_.clear();
+    std::call_once(appFrameworkTypeOnceFlag_, [] {});
+    if (appFrameworkType_ != nullptr) {
+        delete[] appFrameworkType_;
+        appFrameworkType_ = nullptr;
+    }
 }
 
 NativeWindowBuffer::~NativeWindowBuffer()

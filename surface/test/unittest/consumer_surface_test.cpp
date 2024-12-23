@@ -32,6 +32,7 @@ class ConsumerSurfaceTest : public testing::Test {
 public:
     static void SetUpTestCase();
     static void TearDownTestCase();
+    static void deleteBuffer(int32_t bufferId);
     void SetUp() override;
     void TearDown() override;
 
@@ -84,9 +85,13 @@ void ConsumerSurfaceTest::TearDownTestCase()
     cs = nullptr;
 }
 
+void ConsumerSurfaceTest::deleteBuffer(int32_t bufferId)
+{
+}
+
 void ConsumerSurfaceTest::SetUp()
 {
-    surface_ = new ConsumerSurface("test", false);
+    surface_ = new ConsumerSurface("test");
     ASSERT_NE(surface_, nullptr);
     ASSERT_EQ(surface_->producer_, nullptr);
     ASSERT_EQ(surface_->consumer_, nullptr);
@@ -131,7 +136,7 @@ HWTEST_F(ConsumerSurfaceTest, ConsumerSurface001, Function | MediumTest | Level2
  */
 HWTEST_F(ConsumerSurfaceTest, ConsumerSurfaceDtor001, Function | MediumTest | Level2)
 {
-    sptr<BufferQueue> queue = new BufferQueue("test", false);
+    sptr<BufferQueue> queue = new BufferQueue("test");
     surface_->producer_ = new BufferQueueProducer(queue);
     ASSERT_NE(surface_->producer_, nullptr);
     ASSERT_EQ(surface_->consumer_, nullptr);
@@ -147,7 +152,7 @@ HWTEST_F(ConsumerSurfaceTest, ConsumerSurfaceDtor001, Function | MediumTest | Le
  */
 HWTEST_F(ConsumerSurfaceTest, ConsumerSurfaceDtor002, Function | MediumTest | Level2)
 {
-    sptr<BufferQueue> queue = new BufferQueue("test", false);
+    sptr<BufferQueue> queue = new BufferQueue("test");
     surface_->consumer_ = new BufferQueueConsumer(queue);
     ASSERT_NE(surface_->consumer_, nullptr);
 }
@@ -824,7 +829,7 @@ HWTEST_F(ConsumerSurfaceTest, RegisterReleaseListener001, Function | MediumTest 
  */
 HWTEST_F(ConsumerSurfaceTest, RegisterReleaseListener002, Function | MediumTest | Level2)
 {
-    sptr<BufferQueue> queue = new BufferQueue("test", false);
+    sptr<BufferQueue> queue = new BufferQueue("test");
     surface_->consumer_ = new BufferQueueConsumer(queue);
     ASSERT_NE(surface_->consumer_, nullptr);
     OnReleaseFunc onBufferRelease = nullptr;
@@ -886,7 +891,7 @@ HWTEST_F(ConsumerSurfaceTest, RegisterDeleteBufferListener001, Function | Medium
  */
 HWTEST_F(ConsumerSurfaceTest, RegisterDeleteBufferListener002, Function | MediumTest | Level2)
 {
-    sptr<BufferQueue> queue = new BufferQueue("test", false);
+    sptr<BufferQueue> queue = new BufferQueue("test");
     surface_->consumer_ = new BufferQueueConsumer(queue);
     ASSERT_NE(surface_->consumer_, nullptr);
     OnDeleteBufferFunc func = nullptr;
@@ -894,6 +899,82 @@ HWTEST_F(ConsumerSurfaceTest, RegisterDeleteBufferListener002, Function | Medium
     ASSERT_EQ(ret, OHOS::GSERROR_INVALID_ARGUMENTS);
     ret = surface_->RegisterDeleteBufferListener(func, true);
     ASSERT_EQ(ret, OHOS::GSERROR_INVALID_ARGUMENTS);
+}
+
+/*
+ * Function: RegisterDeleteBufferListener
+ * Type: Function
+ * Rank: Important(2)
+ * EnvConditions: N/A
+ * CaseDescription: 1. call RegisterDeleteBufferListener with consumer_ is normal
+ *                  2. check ret
+ */
+HWTEST_F(ConsumerSurfaceTest, RegisterDeleteBufferListener003, Function | MediumTest | Level2)
+{
+    sptr<BufferQueue> queue = new BufferQueue("test");
+    surface_->consumer_ = new BufferQueueConsumer(queue);
+    ASSERT_NE(surface_->consumer_, nullptr);
+    OnDeleteBufferFunc func = deleteBuffer;
+    GSError ret = surface_->RegisterDeleteBufferListener(func, false);
+    ASSERT_EQ(ret, OHOS::GSERROR_OK);
+    ASSERT_EQ(surface_->hasRegistercallBackForRT_, true);
+}
+
+/*
+ * Function: RegisterDeleteBufferListener
+ * Type: Function
+ * Rank: Important(2)
+ * EnvConditions: N/A
+ * CaseDescription: 1. call RegisterDeleteBufferListener with consumer_ is normal
+ *                  2. check ret
+ */
+HWTEST_F(ConsumerSurfaceTest, RegisterDeleteBufferListener004, Function | MediumTest | Level2)
+{
+    sptr<BufferQueue> queue = new BufferQueue("test");
+    surface_->consumer_ = new BufferQueueConsumer(queue);
+    ASSERT_NE(surface_->consumer_, nullptr);
+    surface_->hasRegistercallBackForRT_ = true;
+    OnDeleteBufferFunc func = deleteBuffer;
+    GSError ret = surface_->RegisterDeleteBufferListener(func, false);
+    ASSERT_EQ(ret, OHOS::GSERROR_OK);
+}
+
+/*
+ * Function: RegisterDeleteBufferListener
+ * Type: Function
+ * Rank: Important(2)
+ * EnvConditions: N/A
+ * CaseDescription: 1. call RegisterDeleteBufferListener with consumer_ is normal
+ *                  2. check ret
+ */
+HWTEST_F(ConsumerSurfaceTest, RegisterDeleteBufferListener005, Function | MediumTest | Level2)
+{
+    sptr<BufferQueue> queue = new BufferQueue("test");
+    surface_->consumer_ = new BufferQueueConsumer(queue);
+    ASSERT_NE(surface_->consumer_, nullptr);
+    OnDeleteBufferFunc func = deleteBuffer;
+    GSError ret = surface_->RegisterDeleteBufferListener(func, true);
+    ASSERT_EQ(ret, OHOS::GSERROR_OK);
+    ASSERT_EQ(surface_->hasRegistercallBackForRedraw_, true);
+}
+
+/*
+ * Function: RegisterDeleteBufferListener
+ * Type: Function
+ * Rank: Important(2)
+ * EnvConditions: N/A
+ * CaseDescription: 1. call RegisterDeleteBufferListener with consumer_ is normal
+ *                  2. check ret
+ */
+HWTEST_F(ConsumerSurfaceTest, RegisterDeleteBufferListener006, Function | MediumTest | Level2)
+{
+    sptr<BufferQueue> queue = new BufferQueue("test");
+    surface_->consumer_ = new BufferQueueConsumer(queue);
+    ASSERT_NE(surface_->consumer_, nullptr);
+    surface_->hasRegistercallBackForRedraw_ = true;
+    OnDeleteBufferFunc func = deleteBuffer;
+    GSError ret = surface_->RegisterDeleteBufferListener(func, true);
+    ASSERT_EQ(ret, OHOS::GSERROR_OK);
 }
 
 /*
@@ -920,7 +1001,7 @@ HWTEST_F(ConsumerSurfaceTest, UnregisterConsumerListener001, Function | MediumTe
  */
 HWTEST_F(ConsumerSurfaceTest, UnregisterConsumerListener002, Function | MediumTest | Level2)
 {
-    sptr<BufferQueue> queue = new BufferQueue("test", false);
+    sptr<BufferQueue> queue = new BufferQueue("test");
     surface_->consumer_ = new BufferQueueConsumer(queue);
     ASSERT_NE(surface_->consumer_, nullptr);
     GSError ret = surface_->UnregisterConsumerListener();
@@ -965,7 +1046,7 @@ HWTEST_F(ConsumerSurfaceTest, GoBackground001, Function | MediumTest | Level2)
  */
 HWTEST_F(ConsumerSurfaceTest, GoBackground002, Function | MediumTest | Level2)
 {
-    sptr<BufferQueue> queue = new BufferQueue("test", false);
+    sptr<BufferQueue> queue = new BufferQueue("test");
     surface_->consumer_ = new BufferQueueConsumer(queue);
     ASSERT_NE(surface_->consumer_, nullptr);
     GSError ret = surface_->GoBackground();
@@ -1002,7 +1083,7 @@ HWTEST_F(ConsumerSurfaceTest, Dump001, Function | MediumTest | Level2)
 {
     std::string result;
     surface_->Dump(result);
-    sptr<BufferQueue> queue = new BufferQueue("test", false);
+    sptr<BufferQueue> queue = new BufferQueue("test");
     surface_->consumer_ = new BufferQueueConsumer(queue);
     ASSERT_NE(surface_->consumer_, nullptr);
     surface_->Dump(result);
@@ -2019,5 +2100,60 @@ HWTEST_F(ConsumerSurfaceTest, GetGlobalAlpha001, Function | MediumTest | Level2)
     int32_t alpha = -1;
     ASSERT_EQ(cs->SetGlobalAlpha(alpha), GSERROR_NOT_SUPPORT);
     ASSERT_EQ(cs->GetGlobalAlpha(alpha), GSERROR_OK);
+}
+
+/*
+* Function: AttachBufferToQueue
+* Type: Function
+* Rank: Important(2)
+* EnvConditions: N/A
+* CaseDescription: 1. call AttachBufferToQueue and check ret
+*/
+HWTEST_F(ConsumerSurfaceTest, AttachBufferToQueueMemLeak, Function | MediumTest | Level2)
+{
+    BufferRequestConfig config = {
+        .width = 0x100,
+        .height = 0x100,
+        .strideAlignment = 0x8,
+        .format = GRAPHIC_PIXEL_FMT_RGBA_8888,
+        .usage = BUFFER_USAGE_CPU_READ | BUFFER_USAGE_CPU_WRITE | BUFFER_USAGE_MEM_DMA | BUFFER_USAGE_CPU_HW_BOTH,
+        .timeout = 0,
+    };
+    auto cSurface = IConsumerSurface::Create();
+    sptr<IBufferConsumerListener> cListener = new BufferConsumerListener();
+    cSurface->RegisterConsumerListener(cListener);
+    auto p = cSurface->GetProducer();
+    auto pSurface = Surface::CreateSurfaceAsProducer(p);
+
+    sptr<SurfaceBuffer> buffer;
+    int releaseFence = -1;
+    BufferFlushConfig flushConfigTmp = {
+        .damage = {
+            .w = 0x100,
+            .h = 0x100,
+        },
+    };
+    int64_t timestampTmp = 0;
+    Rect damageTmp = {};
+    GSError ret;
+    sptr<OHOS::SyncFence> fence;
+    for (uint32_t i = 0; i < 3; i++) {
+        ret = pSurface->RequestBuffer(buffer, releaseFence, config);
+        ASSERT_EQ(ret, GSERROR_OK);
+        ASSERT_NE(buffer, nullptr);
+        ret = pSurface->FlushBuffer(buffer, -1, flushConfigTmp);
+        ASSERT_EQ(ret, OHOS::GSERROR_OK);
+    }
+
+    for (uint32_t i = 0; i < 3; i++) {
+        ret = cSurface->AcquireBuffer(buffer, fence, timestampTmp, damageTmp);
+        ASSERT_EQ(ret, OHOS::GSERROR_OK);
+        ret = cSurface->DetachBufferFromQueue(buffer);
+        ASSERT_EQ(ret, OHOS::GSERROR_OK);
+    }
+    for (uint32_t i = 0; i < 3; i++) {
+        ret = pSurface->RequestBuffer(buffer, releaseFence, config);
+        ASSERT_EQ(ret, GSERROR_OK);
+    }
 }
 }

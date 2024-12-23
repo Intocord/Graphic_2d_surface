@@ -156,8 +156,6 @@ GSError SurfaceBufferImpl::Alloc(const BufferRequestConfig& config)
         surfaceBufferWidth_ = config.width;
         surfaceBufferHeight_ = config.height;
         bufferRequestConfig_ = config;
-        BLOGD("handle w: %{public}d h: %{public}d t: %{public}d, seq: %{public}u",
-            handle_->width, handle_->height, config.transform, sequenceNumber_);
         return GSERROR_OK;
     }
     BLOGW("Alloc Failed with %{public}d, seq: %{public}u", dRet, sequenceNumber_);
@@ -174,11 +172,9 @@ GSError SurfaceBufferImpl::Map()
     if (handle_ == nullptr) {
         return GSERROR_INVALID_OPERATING;
     } else if (handle_->virAddr != nullptr) {
-        BLOGD("handle_->virAddr has been maped, seq: %{public}u", sequenceNumber_);
         return GSERROR_OK;
     }
     if (handle_->usage & BUFFER_USAGE_PROTECTED) {
-        BLOGD("usage is BUFFER_USAGE_PROTECTED, do not Map, seq: %{public}u", sequenceNumber_);
         return GSERROR_OK;
     }
 
@@ -504,7 +500,8 @@ GSError SurfaceBufferImpl::WriteBufferRequestConfig(MessageParcel& parcel)
         !parcel.WriteInt32(bufferRequestConfig_.strideAlignment) || !parcel.WriteInt32(bufferRequestConfig_.format) ||
         !parcel.WriteUint64(bufferRequestConfig_.usage) || !parcel.WriteInt32(bufferRequestConfig_.timeout) ||
         !parcel.WriteUint32(static_cast<uint32_t>(bufferRequestConfig_.colorGamut)) ||
-        !parcel.WriteUint32(static_cast<uint32_t>(bufferRequestConfig_.transform))) {
+        !parcel.WriteUint32(static_cast<uint32_t>(bufferRequestConfig_.transform)) ||
+        !parcel.WriteInt32(scalingMode_)) {
         BLOGE("parcel write fail, seq: %{public}u.", sequenceNumber_);
         return SURFACE_ERROR_UNKOWN;
     }
@@ -530,21 +527,28 @@ GSError SurfaceBufferImpl::ReadBufferRequestConfig(MessageParcel& parcel)
     std::lock_guard<std::mutex> lock(mutex_);
     uint32_t colorGamut = 0;
     uint32_t transform = 0;
+    int32_t scalingMode = {};
     if (!parcel.ReadInt32(bufferRequestConfig_.width) || !parcel.ReadInt32(bufferRequestConfig_.height) ||
         !parcel.ReadInt32(bufferRequestConfig_.strideAlignment) || !parcel.ReadInt32(bufferRequestConfig_.format) ||
         !parcel.ReadUint64(bufferRequestConfig_.usage) || !parcel.ReadInt32(bufferRequestConfig_.timeout) ||
-        !parcel.ReadUint32(colorGamut) || !parcel.ReadUint32(transform)) {
+        !parcel.ReadUint32(colorGamut) || !parcel.ReadUint32(transform) || !parcel.ReadInt32(scalingMode)) {
         BLOGE("parcel read fail, seq: %{public}u.", sequenceNumber_);
         return GSERROR_API_FAILED;
     }
+    surfaceBufferColorGamut_ = static_cast<GraphicColorGamut>(colorGamut);
+    transform_ = static_cast<GraphicTransformType>(transform);
+    surfaceBufferWidth_ = bufferRequestConfig_.width;
+    surfaceBufferHeight_ = bufferRequestConfig_.height;
+    scalingMode_ = static_cast<ScalingMode>(scalingMode);
     bufferRequestConfig_.colorGamut = static_cast<GraphicColorGamut>(colorGamut);
     bufferRequestConfig_.transform = static_cast<GraphicTransformType>(transform);
     return GSERROR_OK;
 }
 
-GSError SurfaceBufferImpl::ReadFromMessageParcel(MessageParcel& parcel)
+GSError SurfaceBufferImpl::ReadFromMessageParcel(MessageParcel &parcel,
+    std::function<int(MessageParcel &parcel, std::function<int(Parcel &)>readFdDefaultFunc)>readSafeFdFunc)
 {
-    auto handle = ReadBufferHandle(parcel);
+    auto handle = ReadBufferHandle(parcel, readSafeFdFunc);
     SetBufferHandle(handle);
     return handle ? GSERROR_OK : GSERROR_API_FAILED;
 }
@@ -576,14 +580,7 @@ GSError SurfaceBufferImpl::CheckBufferConfig(int32_t width, int32_t height,
     return GSERROR_OK;
 }
 
-BufferWrapper SurfaceBufferImpl::GetBufferWrapper()
-{
-    return {};
-}
-
-void SurfaceBufferImpl::SetBufferWrapper(BufferWrapper wrapper) {}
-
-GSError SurfaceBufferImpl::SetMetadata(uint32_t key, const std::vector<uint8_t>& value)
+GSError SurfaceBufferImpl::SetMetadata(uint32_t key, const std::vector<uint8_t>& value, bool enableCache)
 {
     if (key == 0 || key >= HDI::Display::Graphic::Common::V1_1::ATTRKEY_END) {
         return GSERROR_INVALID_ARGUMENTS;
@@ -598,14 +595,16 @@ GSError SurfaceBufferImpl::SetMetadata(uint32_t key, const std::vector<uint8_t>&
         return GSERROR_NOT_INIT;
     }
 
-    if (MetaDataCachedLocked(key, value)) {
+    if (enableCache && MetaDataCachedLocked(key, value)) {
         return GSERROR_OK;
     }
 
     auto dRet = displayBuffer->SetMetadata(*handle_, key, value);
     if (dRet == GRAPHIC_DISPLAY_SUCCESS) {
         // cache metaData
-        metaDataCache_[key] = value;
+        if (enableCache) {
+            metaDataCache_[key] = value;
+        }
         return GSERROR_OK;
     }
     BLOGE("SetMetadata Failed with %{public}d", dRet);
@@ -630,7 +629,6 @@ GSError SurfaceBufferImpl::GetMetadata(uint32_t key, std::vector<uint8_t>& value
     if (dRet == GRAPHIC_DISPLAY_SUCCESS) {
         return GSERROR_OK;
     }
-    BLOGD("GetMetadata Failed with %{public}d", dRet);
     return GSERROR_HDI_ERROR;
 }
 
@@ -676,6 +674,22 @@ GSError SurfaceBufferImpl::EraseMetadataKey(uint32_t key)
     return GSERROR_HDI_ERROR;
 }
 
+void SurfaceBufferImpl::SetCropMetadata(const Rect& crop)
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+    crop_ = crop;
+}
+
+bool SurfaceBufferImpl::GetCropMetadata(Rect& crop)
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+    if (crop_.w <= 0 || crop_.h <= 0) {
+        return false;
+    }
+    crop = crop_;
+    return true;
+}
+
 BufferRequestConfig SurfaceBufferImpl::GetBufferRequestConfig() const
 {
     std::lock_guard<std::mutex> lock(mutex_);
@@ -698,5 +712,17 @@ bool SurfaceBufferImpl::GetConsumerAttachBufferFlag()
 {
     std::lock_guard<std::mutex> lock(mutex_);
     return isConsumerAttachBufferFlag_;
+}
+
+void SurfaceBufferImpl::SetSurfaceBufferScalingMode(const ScalingMode &scalingMode)
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+    scalingMode_ = scalingMode;
+}
+
+ScalingMode SurfaceBufferImpl::GetSurfaceBufferScalingMode() const
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+    return scalingMode_;
 }
 } // namespace OHOS

@@ -13,9 +13,6 @@
  * limitations under the License.
  */
 
-#ifndef NDK_INCLUDE_EXTERNAL_NATIVE_WINDOW_H_
-#define NDK_INCLUDE_EXTERNAL_NATIVE_WINDOW_H_
-
 /**
  * @addtogroup NativeWindow
  * @{
@@ -36,6 +33,9 @@
  * @since 8
  * @version 1.0
  */
+ 
+#ifndef NDK_INCLUDE_EXTERNAL_NATIVE_WINDOW_H_
+#define NDK_INCLUDE_EXTERNAL_NATIVE_WINDOW_H_
 
 #include <stdint.h>
 #include "buffer_handle.h"
@@ -136,39 +136,43 @@ typedef enum NativeWindowOperation {
      */
     SET_USAGE,
     /**
-     * set native window buffer stride,
+     * set native window buffer stride in bytes,
      * variable parameter in function is
-     * [in] int32_t stride.
+     * [in] int32_t stride, in bytes.
      */
     SET_STRIDE,
     /**
-     * get native window buffer stride,
+     * get native window buffer stride in bytes,
      * variable parameter in function is
-     * [out] int32_t *stride.
+     * [out] int32_t *stride, in bytes.
      */
     GET_STRIDE,
     /**
      * set native window buffer swap interval,
      * variable parameter in function is
      * [in] int32_t interval.
+     * @deprecated since 14
      */
     SET_SWAP_INTERVAL,
     /**
      * get native window buffer swap interval,
      * variable parameter in function is
      * [out] int32_t *interval.
+     * @deprecated since 14
      */
     GET_SWAP_INTERVAL,
     /**
-     * set native window buffer timeout,
+     * set the timeout in milliseconds when the native window requests a buffer,
+     * the default value is 3000 milliseconds when not set,
      * variable parameter in function is
-     * [in] int32_t timeout.
+     * [in] int32_t timeout, in milliseconds.
      */
     SET_TIMEOUT,
     /**
-     * get native window buffer timeout,
+     * get the timeout in milliseconds when the native window requests a buffer,
+     * the default value is 3000 milliseconds when not set,
      * variable parameter in function is
-     * [out] int32_t *timeout.
+     * [out] int32_t *timeout, in milliseconds.
      */
     GET_TIMEOUT,
     /**
@@ -261,7 +265,7 @@ typedef enum NativeWindowOperation {
      * the desiredPresentTimestamp will be ignored.\n
      * Variable parameter in function is
      * [in] int64_t desiredPresentTimestamp.
-     * @since 14
+     * @since 13
      */
     SET_DESIRED_PRESENT_TIMESTAMP = 24,
 } NativeWindowOperation;

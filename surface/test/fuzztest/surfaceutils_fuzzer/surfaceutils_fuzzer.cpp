@@ -52,15 +52,16 @@ namespace OHOS {
         utils->Add(uniqueId1, surface);
         utils->Add(uniqueId2, pSurface);
         utils->Remove(uniqueId3);
-        GraphicTransformType transformType = GetData<GraphicTransformType>();
+        GraphicTransformType transformType = (GraphicTransformType)GetData<uint32_t>();
         float matrix[MATRIX_SIZE];
         for (int i = 0; i < MATRIX_SIZE; i++) {
             matrix[i] = GetData<float>();
         }
-        uint32_t matrixSize = GetData<uint32_t>();
+        uint32_t matrixSize = MATRIX_SIZE;
         Rect crop = GetData<Rect>();
         sptr<SurfaceBuffer> buffer = SurfaceBuffer::Create();
         utils->ComputeTransformMatrix(matrix, matrixSize, buffer, transformType, crop);
+        utils->ComputeTransformMatrixV2(matrix, matrixSize, buffer, transformType, crop);
         utils->GetNativeWindow(uniqueId1);
         return true;
     }

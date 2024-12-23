@@ -31,6 +31,7 @@ struct BufferWrapper;
 
 namespace OHOS {
 class MessageParcel;
+class Parcel;
 class SyncFence;
 class SurfaceBuffer : public RefBase {
 public:
@@ -60,11 +61,17 @@ public:
     virtual void SetExtraData(sptr<BufferExtraData> bedata) = 0;
     virtual sptr<BufferExtraData> GetExtraData() const = 0;
     virtual GSError WriteToMessageParcel(MessageParcel &parcel) = 0;
-    virtual GSError ReadFromMessageParcel(MessageParcel &parcel) = 0;
+    /*
+     * @Description: ReadFromMessageParcel
+     * @param parcel: A MessageParcel object
+     * @param readSafeFdFunc：Optional parameter, caller can use this callback function to implement
+     *                        their own way of obtaining Fd from parcel
+     * @return  Returns GSERROR_OK if SetMetadata is successful; returns GErrorCode otherwise.
+     */
+    virtual GSError ReadFromMessageParcel(MessageParcel &parcel,
+        std::function<int(MessageParcel &parcel,
+            std::function<int(Parcel &)>readFdDefaultFunc)>readSafeFdFunc = nullptr) = 0;
     virtual void SetBufferHandle(BufferHandle *handle) = 0;
-
-    virtual BufferWrapper GetBufferWrapper() = 0;
-    virtual void SetBufferWrapper(BufferWrapper wrapper) = 0;
 
     // gralloc
     virtual GSError Alloc(const BufferRequestConfig &config) = 0;
@@ -74,10 +81,22 @@ public:
     virtual GSError InvalidateCache() = 0;
 
     // metadata
-    virtual GSError SetMetadata(uint32_t key, const std::vector<uint8_t>& value) = 0;
+    /*
+     * @Description: SetMetadata
+     * @param key：Metadata key
+     * @param value：Metadata value
+     * @param enableCache：If true(default true), enable metaData cache optimization,
+     *                     when the same metaData is repeatedly set, the instruction count can be reduced.
+     *                     Prohibit setting different enableCache values for the same surfacebuffer object
+     * @return  Returns GSERROR_OK if SetMetadata is successful; returns GErrorCode otherwise.
+     */
+    virtual GSError SetMetadata(uint32_t key, const std::vector<uint8_t>& value, bool enableCache = true) = 0;
     virtual GSError GetMetadata(uint32_t key, std::vector<uint8_t>& value) = 0;
     virtual GSError ListMetadataKeys(std::vector<uint32_t>& keys) = 0;
     virtual GSError EraseMetadataKey(uint32_t key) = 0;
+
+    virtual void SetCropMetadata(const Rect& crop) = 0;
+    virtual bool GetCropMetadata(Rect& crop) = 0;
 
     static SurfaceBuffer* NativeBufferToSurfaceBuffer(OH_NativeBuffer* buffer)
     {
@@ -121,7 +140,14 @@ public:
         (void)planesInfo;
         return GSERROR_OK;
     };
-
+    virtual void SetSurfaceBufferScalingMode(const ScalingMode &scalingMode)
+    {
+        (void) scalingMode;
+    }
+    virtual ScalingMode GetSurfaceBufferScalingMode() const
+    {
+        return SCALING_MODE_SCALE_TO_WINDOW;
+    }
 protected:
     SurfaceBuffer() {}
     SurfaceBuffer(const SurfaceBuffer&) = delete;
