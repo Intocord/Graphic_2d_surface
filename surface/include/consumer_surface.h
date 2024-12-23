@@ -135,6 +135,8 @@ public:
 
     void Dump(std::string &result) const override;
 
+    void DumpCurrentFrameLayer(std::string &result) const override;
+    
     SURFACE_HIDDEN GSError CleanCache(bool cleanAll = false) override
     {
         return GSERROR_NOT_SUPPORT;

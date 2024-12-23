@@ -27,6 +27,8 @@ namespace OHOS {
 void ReadFileDescriptor(MessageParcel &parcel, int32_t &fd);
 GSError WriteFileDescriptor(MessageParcel &parcel, int32_t fd);
 
+bool GetBoolParameter(std::string name, std::string defaultValue);
+
 void ReadRequestConfig(MessageParcel &parcel, BufferRequestConfig &config);
 GSError WriteRequestConfig(MessageParcel &parcel, const BufferRequestConfig  &config);
 
