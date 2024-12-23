@@ -93,8 +93,8 @@ GSError BufferClientProducer::CheckRetval(MessageParcel &reply)
     return GSERROR_OK;
 }
 
-GSError BufferClientProducer::RequestBuffer(const BufferRequestConfig &config, sptr<BufferExtraData> &bedata,
-                                            RequestBufferReturnValue &retval)
+GSError BufferClientProducer::RequestBufferCommon(const BufferRequestConfig &config, sptr<BufferExtraData> &bedata,
+                                                  RequestBufferReturnValue &retval, uint32_t command)
 {
     DEFINE_MESSAGE_VARIABLES(arguments, reply, option);
 
@@ -103,9 +103,11 @@ GSError BufferClientProducer::RequestBuffer(const BufferRequestConfig &config, s
         return ret;
     }
 
-    SEND_REQUEST(BUFFER_PRODUCER_REQUEST_BUFFER, arguments, reply, option);
+    retval.isConnected = false;
+    SEND_REQUEST(command, arguments, reply, option);
     ret = CheckRetval(reply);
     if (ret != GSERROR_OK) {
+        reply.ReadBool(retval.isConnected);
         return ret;
     }
 
@@ -129,6 +131,12 @@ GSError BufferClientProducer::RequestBuffer(const BufferRequestConfig &config, s
     return GSERROR_OK;
 }
 
+GSError BufferClientProducer::RequestBuffer(const BufferRequestConfig &config, sptr<BufferExtraData> &bedata,
+                                            RequestBufferReturnValue &retval)
+{
+    return RequestBufferCommon(config, bedata, retval, BUFFER_PRODUCER_REQUEST_BUFFER);
+}
+
 GSError BufferClientProducer::RequestBuffers(const BufferRequestConfig &config,
     std::vector<sptr<BufferExtraData>> &bedata, std::vector<RequestBufferReturnValue> &retvalues)
 {
@@ -142,9 +150,11 @@ GSError BufferClientProducer::RequestBuffers(const BufferRequestConfig &config,
     if (ret != GSERROR_OK) {
         return ret;
     }
+    retvalues[0].isConnected = false;
     SEND_REQUEST(BUFFER_PRODUCER_REQUEST_BUFFERS, arguments, reply, option);
     ret = CheckRetval(reply);
     if (ret != GSERROR_OK && ret != GSERROR_NO_BUFFER) {
+        reply.ReadBool(retvalues[0].isConnected);
         return ret;
     }
 
@@ -153,7 +163,7 @@ GSError BufferClientProducer::RequestBuffers(const BufferRequestConfig &config,
         BLOGE("num is invalid, %{public}u, uniqueId: %{public}" PRIu64 ".", num, uniqueId_);
         return SURFACE_ERROR_UNKOWN;
     }
-    
+
     ret = GSERROR_OK;
     retvalues.resize(num);
     for (size_t i = 0; i < num; ++i) {
@@ -390,10 +400,33 @@ GSError BufferClientProducer::RegisterReleaseListener(sptr<IProducerListener> li
     return CheckRetval(reply);
 }
 
+GSError BufferClientProducer::RegisterReleaseListenerWithFence(sptr<IProducerListener> listener)
+{
+    DEFINE_MESSAGE_VARIABLES(arguments, reply, option);
+
+    if (listener == nullptr) {
+        return GSERROR_INVALID_ARGUMENTS;
+    }
+
+    if (!arguments.WriteRemoteObject(listener->AsObject())) {
+        return GSERROR_BINDER;
+    }
+
+    SEND_REQUEST(BUFFER_PRODUCER_REGISTER_RELEASE_LISTENER_WITH_FENCE, arguments, reply, option);
+    return CheckRetval(reply);
+}
+
 GSError BufferClientProducer::UnRegisterReleaseListener()
 {
     DEFINE_MESSAGE_VARIABLES(arguments, reply, option);
     SEND_REQUEST(BUFFER_PRODUCER_UNREGISTER_RELEASE_LISTENER, arguments, reply, option);
+    return CheckRetval(reply);
+}
+
+GSError BufferClientProducer::UnRegisterReleaseListenerWithFence()
+{
+    DEFINE_MESSAGE_VARIABLES(arguments, reply, option);
+    SEND_REQUEST(BUFFER_PRODUCER_UNREGISTER_RELEASE_LISTENER_WITH_FENCE, arguments, reply, option);
     return CheckRetval(reply);
 }
 
@@ -579,30 +612,6 @@ GSError BufferClientProducer::SetTransform(GraphicTransformType transform)
     }
 
     return GSERROR_OK;
-}
-
-GSError BufferClientProducer::IsSupportedAlloc(const std::vector<BufferVerifyAllocInfo> &infos,
-                                               std::vector<bool> &supporteds)
-{
-    DEFINE_MESSAGE_VARIABLES(arguments, reply, option);
-
-    GSError ret = WriteVerifyAllocInfo(arguments, infos);
-    if (ret != GSERROR_OK) {
-        return ret;
-    }
-
-    SEND_REQUEST(BUFFER_PRODUCER_IS_SUPPORTED_ALLOC, arguments, reply, option);
-    ret = CheckRetval(reply);
-    if (ret != GSERROR_OK) {
-        return ret;
-    }
-
-    if (!reply.ReadBoolVector(&supporteds)) {
-        BLOGE("reply.ReadBoolVector return false, uniqueId: %{public}" PRIu64 ".", uniqueId_);
-        return GSERROR_BINDER;
-    }
-
-    return static_cast<GSError>(ret);
 }
 
 GSError BufferClientProducer::Connect()
@@ -842,6 +851,44 @@ GSError BufferClientProducer::SetGlobalAlpha(int32_t alpha)
         return GSERROR_BINDER;
     }
     SEND_REQUEST(BUFFER_PRODUCER_SET_GLOBALALPHA, arguments, reply, option);
+    return CheckRetval(reply);
+}
+
+GSError BufferClientProducer::RequestAndDetachBuffer(const BufferRequestConfig& config,
+    sptr<BufferExtraData>& bedata, RequestBufferReturnValue& retval)
+{
+    return RequestBufferCommon(config, bedata, retval, BUFFER_PRODUCER_REQUEST_AND_DETACH_BUFFER);
+}
+
+GSError BufferClientProducer::AttachAndFlushBuffer(sptr<SurfaceBuffer>& buffer, sptr<BufferExtraData>& bedata,
+    const sptr<SyncFence>& fence, BufferFlushConfigWithDamages& config, bool needMap)
+{
+    DEFINE_MESSAGE_VARIABLES(arguments, reply, option);
+    GSError ret = WriteSurfaceBufferImpl(arguments, buffer->GetSeqNum(), buffer);
+    if (ret != GSERROR_OK) {
+        return ret;
+    }
+    ret = buffer->WriteBufferRequestConfig(arguments);
+    if (ret != GSERROR_OK) {
+        BLOGE("WriteBufferRequestConfig ret: %{public}d, uniqueId: %{public}" PRIu64 ".", ret, uniqueId_);
+        return ret;
+    }
+
+    ret = bedata->WriteToParcel(arguments);
+    if (ret != GSERROR_OK) {
+        return ret;
+    }
+    if (!fence->WriteToMessageParcel(arguments)) {
+        return GSERROR_BINDER;
+    }
+    ret = WriteFlushConfig(arguments, config);
+    if (ret != GSERROR_OK) {
+        return ret;
+    }
+    if (!arguments.WriteBool(needMap)) {
+        return GSERROR_BINDER;
+    }
+    SEND_REQUEST(BUFFER_PRODUCER_ATTACH_AND_FLUSH_BUFFER, arguments, reply, option);
     return CheckRetval(reply);
 }
 }; // namespace OHOS

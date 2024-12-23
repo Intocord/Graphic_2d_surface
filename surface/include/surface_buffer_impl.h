@@ -67,21 +67,23 @@ public:
 
     void SetBufferHandle(BufferHandle *handle) override;
     GSError WriteToMessageParcel(MessageParcel &parcel) override;
-    GSError ReadFromMessageParcel(MessageParcel &parcel) override;
+    GSError ReadFromMessageParcel(MessageParcel &parcel,
+        std::function<int(MessageParcel &parcel,
+            std::function<int(Parcel &)>readFdDefaultFunc)>readSafeFdFunc = nullptr) override;
 
     OH_NativeBuffer* SurfaceBufferToNativeBuffer() override;
 
     static GSError CheckBufferConfig(int32_t width, int32_t height,
                                      int32_t format, uint64_t usage);
 
-    BufferWrapper GetBufferWrapper() override;
-    void SetBufferWrapper(BufferWrapper wrapper) override;
-
     // metadata
-    GSError SetMetadata(uint32_t key, const std::vector<uint8_t>& value) override;
+    GSError SetMetadata(uint32_t key, const std::vector<uint8_t>& value, bool enableCache = true) override;
     GSError GetMetadata(uint32_t key, std::vector<uint8_t>& value) override;
     GSError ListMetadataKeys(std::vector<uint32_t>& keys) override;
     GSError EraseMetadataKey(uint32_t key) override;
+
+    void SetCropMetadata(const Rect& crop) override;
+    bool GetCropMetadata(Rect& crop) override;
 
     GSError WriteBufferRequestConfig(MessageParcel &parcel) override;
     GSError ReadBufferRequestConfig(MessageParcel &parcel) override;
@@ -90,6 +92,8 @@ public:
     void SetConsumerAttachBufferFlag(bool value) override;
     bool GetConsumerAttachBufferFlag() override;
     GSError GetPlanesInfo(void **planesInfo) override;
+    void SetSurfaceBufferScalingMode(const ScalingMode &scalingMode) override;
+    ScalingMode GetSurfaceBufferScalingMode() const override;
 
 private:
     void FreeBufferHandleLocked();
@@ -102,6 +106,7 @@ private:
     sptr<EglData> eglData_ = nullptr;
     GraphicColorGamut surfaceBufferColorGamut_ = GraphicColorGamut::GRAPHIC_COLOR_GAMUT_SRGB;
     GraphicTransformType transform_ = GraphicTransformType::GRAPHIC_ROTATE_NONE;
+    ScalingMode scalingMode_ = ScalingMode::SCALING_MODE_SCALE_TO_WINDOW;
     int32_t surfaceBufferWidth_ = 0;
     int32_t surfaceBufferHeight_ = 0;
     mutable std::mutex mutex_;
@@ -109,6 +114,7 @@ private:
     BufferRequestConfig bufferRequestConfig_ = {0, 0, 0, 0, 0, 0};
     bool isConsumerAttachBufferFlag_ = false;
     std::map<uint32_t, std::vector<uint8_t>> metaDataCache_;
+    Rect crop_ = {0, 0, 0, 0};
 };
 } // namespace OHOS
 

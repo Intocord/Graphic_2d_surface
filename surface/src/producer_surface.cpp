@@ -58,7 +58,8 @@ ProducerSurface::ProducerSurface(sptr<IBufferProducer>& producer)
     windowConfig_.timeout = 3000;          // default timeout is 3000 ms
     windowConfig_.colorGamut = GraphicColorGamut::GRAPHIC_COLOR_GAMUT_SRGB;
     windowConfig_.transform = GraphicTransformType::GRAPHIC_ROTATE_NONE;
-    BLOGD("ProducerSurface ctor");
+    BLOGD("ProducerSurface ctor, name: %{public}s, uniqueId: %{public}" PRIu64 ", appName: %{public}s, isInHebcList:"
+        " %{public}d.", initInfo_.name.c_str(), initInfo_.uniqueId, initInfo_.appName.c_str(), initInfo_.isInHebcList);
 }
 
 ProducerSurface::~ProducerSurface()
@@ -85,7 +86,6 @@ GSError ProducerSurface::Init()
     name_ = initInfo_.name;
     queueId_ = initInfo_.uniqueId;
     inited_.store(true);
-    BLOGD("Init name: %{public}s, uniqueId: %{public}" PRIu64 ".", name_.c_str(), queueId_);
     return GSERROR_OK;
 }
 
@@ -107,32 +107,39 @@ GSError ProducerSurface::RequestBuffer(sptr<SurfaceBuffer>& buffer,
     }
     IBufferProducer::RequestBufferReturnValue retval;
     sptr<BufferExtraData> bedataimpl = new BufferExtraDataImpl;
-    GSError ret;
-    {
-        std::lock_guard<std::mutex> lockGuard(mutex_);
-        ret = producer_->RequestBuffer(config, bedataimpl, retval);
-        if (ret != GSERROR_OK) {
-            if (ret == GSERROR_NO_CONSUMER) {
-                CleanCacheLocked(false);
-            }
-            BLOGD("RequestBuffer ret: %{public}d, uniqueId: %{public}" PRIu64 ".", ret, queueId_);
-            return ret;
+
+    std::lock_guard<std::mutex> lockGuard(mutex_);
+    GSError ret = producer_->RequestBuffer(config, bedataimpl, retval);
+#ifdef HIPERF_TRACE_ENABLE
+    BLOGW("hiperf_surface RequestBuffer %{public}lx %{public}u %{public}u %{public}u",
+        config.usage, config.format, config.width, config.height);
+#endif
+    if (ret != GSERROR_OK) {
+        if (ret == GSERROR_NO_CONSUMER) {
+            CleanCacheLocked(false);
         }
-        AddCacheLocked(bedataimpl, retval, config);
+        /**
+         * if server is connected, but result is failed.
+         * client needs to synchronize status.
+         */
+        if (retval.isConnected) {
+            isDisconnected_ = false;
+        }
+        BLOGD("RequestBuffer ret: %{public}d, uniqueId: %{public}" PRIu64 ".", ret, queueId_);
+        return ret;
     }
+    isDisconnected_ = false;
+    AddCacheLocked(bedataimpl, retval, config);
     buffer = retval.buffer;
     fence = retval.fence;
 
-    OutputRequestBufferLog(buffer);
-
-    ret = SetMetadataValve(buffer);
-    if (ret != GSERROR_OK) {
-        BLOGD("SetMetadataValve ret: %{public}d, uniqueId: %{public}" PRIu64 ".", ret, queueId_);
+    if (SetMetadataValue(buffer) != GSERROR_OK) {
+        BLOGD("SetMetadataValue fail, uniqueId: %{public}" PRIu64 ".", queueId_);
     }
     return ret;
 }
 
-GSError ProducerSurface::SetMetadataValve(sptr<SurfaceBuffer>& buffer)
+GSError ProducerSurface::SetMetadataValue(sptr<SurfaceBuffer>& buffer)
 {
     GSError ret = GSERROR_OK;
     std::vector<uint8_t> metaData;
@@ -140,7 +147,6 @@ GSError ProducerSurface::SetMetadataValve(sptr<SurfaceBuffer>& buffer)
     if (!value.empty()) {
         ret = MetadataHelper::SetColorSpaceType(buffer, static_cast<CM_ColorSpaceType>(atoi(value.c_str())));
         if (ret != GSERROR_OK) {
-            BLOGD("SetColorSpaceType ret: %{public}d, uniqueId: %{public}" PRIu64 ".", ret, queueId_);
             return ret;
         }
     }
@@ -148,9 +154,8 @@ GSError ProducerSurface::SetMetadataValve(sptr<SurfaceBuffer>& buffer)
     if (!value.empty()) {
         metaData.resize(value.size());
         metaData.assign(value.begin(), value.end());
-        ret = MetadataHelper::SetHDRStaticMetadata(buffer, metaData);
+        ret = MetadataHelper::SetHDRDynamicMetadata(buffer, metaData);
         if (ret != GSERROR_OK) {
-            BLOGD("SetHDRStaticMetadata ret: %{public}d, uniqueId: %{public}" PRIu64 ".", ret, queueId_);
             return ret;
         }
     }
@@ -160,59 +165,29 @@ GSError ProducerSurface::SetMetadataValve(sptr<SurfaceBuffer>& buffer)
         metaData.assign(value.begin(), value.end());
         ret = MetadataHelper::SetHDRStaticMetadata(buffer, metaData);
         if (ret != GSERROR_OK) {
-            BLOGD("SetHDRStaticMetadata ret: %{public}d, uniqueId: %{public}" PRIu64 ".", ret, queueId_);
             return ret;
         }
     }
     value = GetUserData("OH_HDR_METADATA_TYPE");
     if (!value.empty()) {
         ret = MetadataHelper::SetHDRMetadataType(buffer, static_cast<CM_HDR_Metadata_Type>(atoi(value.c_str())));
-        if (ret != GSERROR_OK) {
-            BLOGD("SetHDRMetadataType ret: %{public}d, uniqueId: %{public}" PRIu64 ".", ret, queueId_);
-        }
     }
     return ret;
 }
 
-void ProducerSurface::OutputRequestBufferLog(sptr<SurfaceBuffer>& buffer)
-{
-    if (name_ != "RosenWeb") {
-        return;
-    }
-
-    static uint64_t fdRec[1024] = { 0 };
-    int32_t fd = buffer->GetBufferHandle()->fd;
-    int32_t fdTmp = fd < 1024 ? fd : fd % 1024;
-
-    if (fdRec[fdTmp] != queueId_) {
-        BLOGD("RequestBuffer, surfaceId %{public}" PRIu64 ", bufferFd: %{public}d.", queueId_, fd);
-        fdRec[fdTmp] = queueId_;
-    }
-}
-
-GSError ProducerSurface::AddCacheLocked(sptr<BufferExtraData>& bedataimpl,
+void ProducerSurface::SetBufferConfigLocked(sptr<BufferExtraData>& bedataimpl,
     IBufferProducer::RequestBufferReturnValue& retval, BufferRequestConfig& config)
 {
-    if (isDisconnected_) {
-        isDisconnected_ = false;
-    }
-    // add cache
-    if (retval.buffer != nullptr) {
-        bufferProducerCache_[retval.sequence] = retval.buffer;
-    } else {
-        auto it = bufferProducerCache_.find(retval.sequence);
-        if (it == bufferProducerCache_.end()) {
-            BLOGE("cache not find buffer(%{public}u), uniqueId: %{public}" PRIu64 ".", retval.sequence, queueId_);
-            return SURFACE_ERROR_UNKOWN;
-        } else {
-            retval.buffer = it->second;
-        }
-    }
     if (retval.buffer != nullptr) {
         retval.buffer->SetSurfaceBufferColorGamut(config.colorGamut);
         retval.buffer->SetSurfaceBufferTransform(config.transform);
         retval.buffer->SetExtraData(bedataimpl);
     }
+}
+
+void ProducerSurface::DeleteCacheBufferLocked(sptr<BufferExtraData>& bedataimpl,
+    IBufferProducer::RequestBufferReturnValue& retval, BufferRequestConfig& config)
+{
     for (auto it = retval.deletingBuffers.begin(); it != retval.deletingBuffers.end(); it++) {
         uint32_t seqNum = static_cast<uint32_t>(*it);
         bufferProducerCache_.erase(seqNum);
@@ -226,6 +201,26 @@ GSError ProducerSurface::AddCacheLocked(sptr<BufferExtraData>& bedataimpl,
             }
         }
     }
+}
+
+GSError ProducerSurface::AddCacheLocked(sptr<BufferExtraData>& bedataimpl,
+    IBufferProducer::RequestBufferReturnValue& retval, BufferRequestConfig& config)
+{
+    // add cache
+    if (retval.buffer != nullptr) {
+        bufferProducerCache_[retval.sequence] = retval.buffer;
+    } else {
+        auto it = bufferProducerCache_.find(retval.sequence);
+        if (it == bufferProducerCache_.end()) {
+            DeleteCacheBufferLocked(bedataimpl, retval, config);
+            BLOGE("cache not find buffer(%{public}u), uniqueId: %{public}" PRIu64 ".", retval.sequence, queueId_);
+            return SURFACE_ERROR_UNKOWN;
+        } else {
+            retval.buffer = it->second;
+        }
+    }
+    SetBufferConfigLocked(bedataimpl, retval, config);
+    DeleteCacheBufferLocked(bedataimpl, retval, config);
     return SURFACE_ERROR_OK;
 }
 
@@ -245,9 +240,17 @@ GSError ProducerSurface::RequestBuffers(std::vector<sptr<SurfaceBuffer>>& buffer
     std::lock_guard<std::mutex> lockGuard(mutex_);
     GSError ret = producer_->RequestBuffers(config, bedataimpls, retvalues);
     if (ret != GSERROR_NO_BUFFER && ret != GSERROR_OK) {
+        /**
+         * if server is connected, but result is failed.
+         * client needs to synchronize status.
+         */
+        if (retvalues[0].isConnected) {
+            isDisconnected_ = false;
+        }
         BLOGD("RequestBuffers ret: %{public}d, uniqueId: %{public}" PRIu64 ".", ret, queueId_);
         return ret;
     }
+    isDisconnected_ = false;
     for (size_t i = 0; i < retvalues.size(); ++i) {
         AddCacheLocked(bedataimpls[i], retvalues[i], config);
         buffers.emplace_back(retvalues[i].buffer);
@@ -288,7 +291,8 @@ GSError ProducerSurface::FlushBuffer(sptr<SurfaceBuffer>& buffer, const sptr<Syn
 GSError ProducerSurface::FlushBuffers(const std::vector<sptr<SurfaceBuffer>>& buffers,
     const std::vector<sptr<SyncFence>>& fences, const std::vector<BufferFlushConfigWithDamages>& configs)
 {
-    if (buffers.size() == 0 || buffers.size() != fences.size() || producer_ == nullptr) {
+    if (buffers.size() == 0 || buffers.size() != fences.size() || producer_ == nullptr
+        || buffers.size() > SURFACE_MAX_QUEUE_SIZE) {
         return GSERROR_INVALID_ARGUMENTS;
     }
     for (size_t i = 0; i < buffers.size(); ++i) {
@@ -455,13 +459,8 @@ GSError ProducerSurface::RegisterSurfaceDelegator(sptr<IRemoteObject> client)
         int error = surfaceDelegator->ReleaseBuffer(buffer, fence);
         return static_cast<GSError>(error);
     };
-    RegisterReleaseListener(releaseBufferCallBack);
+    RegisterReleaseListenerWithFence(releaseBufferCallBack);
     return GSERROR_OK;
-}
-
-bool ProducerSurface::QueryIfBufferAvailable()
-{
-    return false;
 }
 
 uint32_t ProducerSurface::GetQueueSize()
@@ -621,8 +620,13 @@ GSError ProducerSurface::RegisterReleaseListener(OnReleaseFunc func)
     if (func == nullptr || producer_ == nullptr) {
         return GSERROR_INVALID_ARGUMENTS;
     }
-    listener_ = new BufferReleaseProducerListener(func);
-    return producer_->RegisterReleaseListener(listener_);
+    sptr<IProducerListener> listener;
+    {
+        std::lock_guard<std::mutex> lockGuard(listenerMutex_);
+        listener_ = new BufferReleaseProducerListener(func);
+        listener = listener_;
+    }
+    return producer_->RegisterReleaseListener(listener);
 }
 
 GSError ProducerSurface::RegisterReleaseListener(OnReleaseFuncWithFence funcWithFence)
@@ -630,8 +634,27 @@ GSError ProducerSurface::RegisterReleaseListener(OnReleaseFuncWithFence funcWith
     if (funcWithFence == nullptr || producer_ == nullptr) {
         return GSERROR_INVALID_ARGUMENTS;
     }
-    listener_ = new BufferReleaseProducerListener(nullptr, funcWithFence);
-    return producer_->RegisterReleaseListener(listener_);
+    sptr<IProducerListener> listener;
+    {
+        std::lock_guard<std::mutex> lockGuard(listenerMutex_);
+        listener_ = new BufferReleaseProducerListener(nullptr, funcWithFence);
+        listener = listener_;
+    }
+    return producer_->RegisterReleaseListener(listener);
+}
+
+GSError ProducerSurface::RegisterReleaseListenerWithFence(OnReleaseFuncWithFence funcWithFence)
+{
+    if (funcWithFence == nullptr || producer_ == nullptr) {
+        return GSERROR_INVALID_ARGUMENTS;
+    }
+    sptr<IProducerListener> listener;
+    {
+        std::lock_guard<std::mutex> lockGuard(listenerMutex_);
+        listenerWithFence_ = new BufferReleaseProducerListener(nullptr, funcWithFence);
+        listener = listenerWithFence_;
+    }
+    return producer_->RegisterReleaseListenerWithFence(listener);
 }
 
 GSError ProducerSurface::UnRegisterReleaseListener()
@@ -640,15 +663,30 @@ GSError ProducerSurface::UnRegisterReleaseListener()
         return GSERROR_INVALID_ARGUMENTS;
     }
     {
-        std::lock_guard<std::mutex> lockGuard(delegatorMutex_);
-        wpPSurfaceDelegator_ = nullptr;
+        std::lock_guard<std::mutex> lockGuard(listenerMutex_);
+        if (listener_ != nullptr) {
+            listener_->ResetReleaseFunc();
+        }
     }
     return producer_->UnRegisterReleaseListener();
 }
 
-GSError ProducerSurface::RegisterDeleteBufferListener(OnDeleteBufferFunc func, bool isForUniRedraw)
+GSError ProducerSurface::UnRegisterReleaseListenerWithFence()
 {
-    return GSERROR_NOT_SUPPORT;
+    if (producer_ == nullptr) {
+        return GSERROR_INVALID_ARGUMENTS;
+    }
+    {
+        std::lock_guard<std::mutex> lockGuard(delegatorMutex_);
+        wpPSurfaceDelegator_ = nullptr;
+    }
+    {
+        std::lock_guard<std::mutex> lockGuard(listenerMutex_);
+        if (listenerWithFence_ != nullptr) {
+            listenerWithFence_->ResetReleaseFunc();
+        }
+    }
+    return producer_->UnRegisterReleaseListenerWithFence();
 }
 
 GSError ProducerSurface::RegisterUserDataChangeListener(const std::string& funcName, OnUserDataChangeFunc func)
@@ -708,7 +746,6 @@ void ProducerSurface::CleanAllLocked()
 
 GSError ProducerSurface::CleanCacheLocked(bool cleanAll)
 {
-    BLOGD("CleanCacheLocked, uniqueId: %{public}" PRIu64 ".", queueId_);
     CleanAllLocked();
     return producer_->CleanCache(cleanAll);
 }
@@ -718,7 +755,6 @@ GSError ProducerSurface::CleanCache(bool cleanAll)
     if (producer_ == nullptr) {
         return GSERROR_INVALID_ARGUMENTS;
     }
-    BLOGD("CleanCache, uniqueId: %{public}" PRIu64 ".", queueId_);
     {
         std::lock_guard<std::mutex> lockGuard(mutex_);
         CleanAllLocked();
@@ -731,7 +767,6 @@ GSError ProducerSurface::GoBackground()
     if (producer_ == nullptr) {
         return GSERROR_INVALID_ARGUMENTS;
     }
-    BLOGD("GoBackground, uniqueId: %{public}" PRIu64 ".", queueId_);
     {
         std::lock_guard<std::mutex> lockGuard(mutex_);
         CleanAllLocked();
@@ -768,15 +803,6 @@ GraphicTransformType ProducerSurface::GetTransform() const
     return transform;
 }
 
-GSError ProducerSurface::IsSupportedAlloc(const std::vector<BufferVerifyAllocInfo>& infos,
-                                          std::vector<bool>& supporteds)
-{
-    if (producer_ == nullptr || infos.size() == 0 || infos.size() != supporteds.size()) {
-        return GSERROR_INVALID_ARGUMENTS;
-    }
-    return producer_->IsSupportedAlloc(infos, supporteds);
-}
-
 GSError ProducerSurface::Connect()
 {
     if (producer_ == nullptr) {
@@ -787,7 +813,6 @@ GSError ProducerSurface::Connect()
         BLOGE("Surface has been connect, uniqueId: %{public}" PRIu64 ".", queueId_);
         return SURFACE_ERROR_CONSUMER_IS_CONNECTED;
     }
-    BLOGD("Connect, uniqueId: %{public}" PRIu64 ".", queueId_);
     GSError ret = producer_->Connect();
     if (ret == GSERROR_OK) {
         isDisconnected_ = false;
@@ -805,7 +830,6 @@ GSError ProducerSurface::Disconnect()
         BLOGD("Surface is disconnect, uniqueId: %{public}" PRIu64 ".", queueId_);
         return SURFACE_ERROR_CONSUMER_DISCONNECTED;
     }
-    BLOGD("Disconnect, uniqueId: %{public}" PRIu64 ".", queueId_);
     CleanAllLocked();
     GSError ret = producer_->Disconnect();
     if (ret == GSERROR_OK) {
@@ -1009,5 +1033,93 @@ GSError ProducerSurface::SetGlobalAlpha(int32_t alpha)
         return GSERROR_INVALID_ARGUMENTS;
     }
     return producer_->SetGlobalAlpha(alpha);
+}
+
+GSError ProducerSurface::UpdateCacheLocked(sptr<BufferExtraData>& bedataimpl,
+    IBufferProducer::RequestBufferReturnValue& retval, BufferRequestConfig& config)
+{
+    // add cache
+    if (retval.buffer == nullptr) {
+        auto it = bufferProducerCache_.find(retval.sequence);
+        if (it == bufferProducerCache_.end()) {
+            DeleteCacheBufferLocked(bedataimpl, retval, config);
+            BLOGE("cache not find buffer(%{public}u), uniqueId: %{public}" PRIu64 ".", retval.sequence, queueId_);
+            return SURFACE_ERROR_UNKOWN;
+        } else {
+            retval.buffer = it->second;
+        }
+    }
+    bufferProducerCache_.erase(retval.sequence);
+    SetBufferConfigLocked(bedataimpl, retval, config);
+    DeleteCacheBufferLocked(bedataimpl, retval, config);
+    return SURFACE_ERROR_OK;
+}
+
+GSError ProducerSurface::RequestAndDetachBuffer(sptr<SurfaceBuffer>& buffer, sptr<SyncFence>& fence,
+                                                BufferRequestConfig& config)
+{
+    if (producer_ == nullptr) {
+        return GSERROR_INVALID_ARGUMENTS;
+    }
+    IBufferProducer::RequestBufferReturnValue retval;
+    sptr<BufferExtraData> bedataimpl = new BufferExtraDataImpl;
+
+    std::lock_guard<std::mutex> lockGuard(mutex_);
+    GSError ret = producer_->RequestAndDetachBuffer(config, bedataimpl, retval);
+    if (ret != GSERROR_OK) {
+        if (ret == GSERROR_NO_CONSUMER) {
+            CleanCacheLocked(false);
+        }
+        /**
+         * if server is connected, but result is failed.
+         * client needs to synchronize status.
+         */
+        if (retval.isConnected) {
+            isDisconnected_ = false;
+        }
+        BLOGD("RequestAndDetachBuffer ret: %{public}d, uniqueId: %{public}" PRIu64 ".", ret, queueId_);
+        return ret;
+    }
+    isDisconnected_ = false;
+    UpdateCacheLocked(bedataimpl, retval, config);
+    buffer = retval.buffer;
+    fence = retval.fence;
+
+    if (SetMetadataValue(buffer) != GSERROR_OK) {
+        BLOGD("SetMetadataValue fail, uniqueId: %{public}" PRIu64 ".", queueId_);
+    }
+    return ret;
+}
+
+GSError ProducerSurface::AttachAndFlushBuffer(sptr<SurfaceBuffer>& buffer, const sptr<SyncFence>& fence,
+                                              BufferFlushConfig& config, bool needMap)
+{
+    if (buffer == nullptr || fence == nullptr || producer_ == nullptr) {
+        return GSERROR_INVALID_ARGUMENTS;
+    }
+
+    sptr<BufferExtraData> bedata = buffer->GetExtraData();
+    if (bedata == nullptr) {
+        return GSERROR_INVALID_ARGUMENTS;
+    }
+
+    BufferFlushConfigWithDamages configWithDamages;
+    configWithDamages.damages.push_back(config.damage);
+    configWithDamages.timestamp = config.timestamp;
+    configWithDamages.desiredPresentTimestamp = config.desiredPresentTimestamp;
+
+    auto ret = producer_->AttachAndFlushBuffer(buffer, bedata, fence, configWithDamages, needMap);
+    if (ret == GSERROR_OK) {
+        std::lock_guard<std::mutex> lockGuard(mutex_);
+        if (bufferProducerCache_.find(buffer->GetSeqNum()) != bufferProducerCache_.end()) {
+            BLOGE("Attach buffer %{public}d, uniqueId: %{public}" PRIu64 ".", buffer->GetSeqNum(), queueId_);
+            return SURFACE_ERROR_BUFFER_IS_INCACHE;
+        }
+        bufferProducerCache_[buffer->GetSeqNum()] = buffer;
+    } else if (ret == GSERROR_NO_CONSUMER) {
+        CleanCache();
+        BLOGD("FlushBuffer ret: %{public}d, uniqueId: %{public}" PRIu64 ".", ret, queueId_);
+    }
+    return ret;
 }
 } // namespace OHOS

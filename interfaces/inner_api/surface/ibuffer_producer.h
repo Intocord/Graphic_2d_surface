@@ -44,6 +44,7 @@ public:
         sptr<SurfaceBuffer> buffer;
         sptr<SyncFence> fence;
         std::vector<uint32_t> deletingBuffers;
+        bool isConnected;
     };
     virtual GSError GetProducerInitInfo(ProducerInitInfo &info) = 0;
 
@@ -82,11 +83,13 @@ public:
     virtual GSError GoBackground() = 0;
 
     virtual GSError RegisterReleaseListener(sptr<IProducerListener> listener) = 0;
+    virtual GSError RegisterReleaseListenerWithFence(sptr<IProducerListener> listener)
+    {
+        (void)listener;
+        return GSERROR_OK;
+    }
 
     virtual GSError SetTransform(GraphicTransformType transform) = 0;
-
-    virtual GSError IsSupportedAlloc(const std::vector<BufferVerifyAllocInfo> &infos,
-                                     std::vector<bool> &supporteds) = 0;
 
     virtual GSError Connect() = 0;
     virtual GSError Disconnect() = 0;
@@ -101,6 +104,10 @@ public:
 
     virtual sptr<NativeSurface> GetNativeSurface() = 0;
     virtual GSError UnRegisterReleaseListener() = 0;
+    virtual GSError UnRegisterReleaseListenerWithFence()
+    {
+        return GSERROR_OK;
+    }
     virtual GSError GetLastFlushedBuffer(sptr<SurfaceBuffer>& buffer,
         sptr<SyncFence>& fence, float matrix[16], bool isUseNewMatrix) = 0;
     virtual GSError AttachBuffer(sptr<SurfaceBuffer>& buffer, int32_t timeOut) = 0;
@@ -136,7 +143,29 @@ public:
         (void)sequence;
         return SURFACE_ERROR_NOT_SUPPORT;
     };
-    virtual GSError SetGlobalAlpha(int32_t alpha) = 0;
+    virtual GSError SetGlobalAlpha(int32_t alpha)
+    {
+        (void)alpha;
+        return SURFACE_ERROR_NOT_SUPPORT;
+    };
+    virtual GSError RequestAndDetachBuffer(const BufferRequestConfig& config, sptr<BufferExtraData>& bedata,
+        RequestBufferReturnValue& retval)
+    {
+        (void)config;
+        (void)bedata;
+        (void)retval;
+        return SURFACE_ERROR_NOT_SUPPORT;
+    }
+    virtual GSError AttachAndFlushBuffer(sptr<SurfaceBuffer>& buffer, sptr<BufferExtraData>& bedata,
+        const sptr<SyncFence>& fence, BufferFlushConfigWithDamages& config, bool needMap)
+    {
+        (void)buffer;
+        (void)bedata;
+        (void)fence;
+        (void)config;
+        (void)needMap;
+        return SURFACE_ERROR_NOT_SUPPORT;
+    }
     DECLARE_INTERFACE_DESCRIPTOR(u"surf.IBufferProducer");
 
 protected:
@@ -156,7 +185,6 @@ protected:
         BUFFER_PRODUCER_REGISTER_RELEASE_LISTENER,
         BUFFER_PRODUCER_GET_UNIQUE_ID,
         BUFFER_PRODUCER_SET_TRANSFORM,
-        BUFFER_PRODUCER_IS_SUPPORTED_ALLOC,
         BUFFER_PRODUCER_GET_NAMEANDUNIQUEDID,
         BUFFER_PRODUCER_DISCONNECT,
         BUFFER_PRODUCER_SET_SCALING_MODE,
@@ -188,6 +216,10 @@ protected:
         BUFFER_PRODUCER_ACQUIRE_LAST_FLUSHED_BUFFER,
         BUFFER_PRODUCER_RELEASE_LAST_FLUSHED_BUFFER,
         BUFFER_PRODUCER_SET_GLOBALALPHA,
+        BUFFER_PRODUCER_REGISTER_RELEASE_LISTENER_WITH_FENCE,
+        BUFFER_PRODUCER_UNREGISTER_RELEASE_LISTENER_WITH_FENCE,
+        BUFFER_PRODUCER_REQUEST_AND_DETACH_BUFFER,
+        BUFFER_PRODUCER_ATTACH_AND_FLUSH_BUFFER,
     };
 };
 } // namespace OHOS

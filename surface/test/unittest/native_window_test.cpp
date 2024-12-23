@@ -552,6 +552,26 @@ HWTEST_F(NativeWindowTest, HandleOpt013, Function | MediumTest | Level1)
 }
 
 /*
+* Function: OH_NativeWindow_NativeWindowHandleOpt
+* Type: Function
+* Rank: Important(2)
+* EnvConditions: N/A
+* CaseDescription: 1. call OH_NativeWindow_NativeWindowHandleOpt by different param
+*                  2. check ret
+ */
+HWTEST_F(NativeWindowTest, HandleOpt014, Function | MediumTest | Level1)
+{
+    int code = SET_APP_FRAMEWORK_TYPE;
+    const char* typeSet = "testtesttesttesttesttesttesttesttesttesttesttesttesttesttesttest";
+    ASSERT_EQ(OH_NativeWindow_NativeWindowHandleOpt(nativeWindow, code, typeSet), OHOS::GSERROR_OK);
+
+    code = GET_APP_FRAMEWORK_TYPE;
+    const char* typeGet;
+    ASSERT_EQ(OH_NativeWindow_NativeWindowHandleOpt(nativeWindow, code, &typeGet), OHOS::GSERROR_OK);
+    ASSERT_EQ(0, strcmp(typeSet, typeGet));
+}
+
+/*
 * Function: OH_NativeWindow_NativeWindowAttachBuffer
 * Type: Function
 * Rank: Important(2)
@@ -1501,26 +1521,7 @@ HWTEST_F(NativeWindowTest, CancelBuffer002, Function | MediumTest | Level2)
  */
 HWTEST_F(NativeWindowTest, CancelBuffer003, Function | MediumTest | Level2)
 {
-    ASSERT_EQ(OH_NativeWindow_NativeWindowAbortBuffer(nativeWindow, nativeWindowBuffer),
-        OHOS::SURFACE_ERROR_BUFFER_STATE_INVALID);
-
-    sptr<OHOS::IConsumerSurface> cSurfaceTmp = IConsumerSurface::Create();
-    sptr<IBufferConsumerListener> listener = new BufferConsumerListener();
-    cSurfaceTmp->RegisterConsumerListener(listener);
-    sptr<OHOS::IBufferProducer> producerTmp = cSurfaceTmp->GetProducer();
-    sptr<OHOS::Surface> pSurfaceTmp = Surface::CreateSurfaceAsProducer(producerTmp);
-
-    NativeWindow *nativeWindowTmp = OH_NativeWindow_CreateNativeWindow(&pSurfaceTmp);
-    ASSERT_NE(nativeWindowTmp, nullptr);
-    SetNativeWindowConfig(nativeWindowTmp);
-
-    NativeWindowBuffer *nativeWindowBuffer1 = nullptr;
-    int fenceFd = -1;
-    int32_t ret = OH_NativeWindow_NativeWindowRequestBuffer(nativeWindowTmp, &nativeWindowBuffer1, &fenceFd);
-    ASSERT_EQ(ret, GSERROR_OK);
-    ASSERT_EQ(OH_NativeWindow_NativeWindowAbortBuffer(nativeWindow, nativeWindowBuffer1),
-        OHOS::SURFACE_ERROR_BUFFER_NOT_INCACHE);
-    OH_NativeWindow_DestroyNativeWindow(nativeWindowTmp);
+    ASSERT_EQ(OH_NativeWindow_NativeWindowAbortBuffer(nativeWindow, nativeWindowBuffer), OHOS::GSERROR_OK);
 }
 
 /*
@@ -1583,20 +1584,6 @@ HWTEST_F(NativeWindowTest, OH_NativeWindow_DestroyNativeWindowBuffer001, Functio
     OHNativeWindowBuffer* buffer = nullptr;
     ASSERT_EQ(buffer, nullptr);
     OH_NativeWindow_DestroyNativeWindowBuffer(buffer);
-}
-
-/*
-* Function: OH_NativeWindow_DestroyNativeWindowBuffer
-* Type: Function
-* Rank: Important(2)
-* EnvConditions: N/A
-* CaseDescription: 1. call OH_NativeWindow_DestroyNativeWindowBuffer again
-*                  2. check ret
- */
-HWTEST_F(NativeWindowTest, OH_NativeWindow_DestroyNativeWindowBuffer002, Function | MediumTest | Level2)
-{
-    ASSERT_NE(nativeWindowBuffer, nullptr);
-    OH_NativeWindow_DestroyNativeWindowBuffer(nativeWindowBuffer);
 }
 
 /*
@@ -1950,7 +1937,7 @@ HWTEST_F(NativeWindowTest, NativeWindowSetBufferHold001, Function | MediumTest |
     region->rectNumber = 0;
     region->rects = nullptr;
     ASSERT_EQ(OH_NativeWindow_NativeWindowFlushBuffer(nativeWindow, nativeWindowBuffer, fenceFd, *region),
-              OHOS::SURFACE_ERROR_INVALID_PARAM);
+              OHOS::GSERROR_BUFFER_STATE_INVALID);
     region->rectNumber = 1;
     struct Region::Rect * rect = new Region::Rect();
     rect->x = 0x100;
@@ -1959,7 +1946,7 @@ HWTEST_F(NativeWindowTest, NativeWindowSetBufferHold001, Function | MediumTest |
     rect->h = 0x100;
     region->rects = rect;
     ASSERT_EQ(OH_NativeWindow_NativeWindowFlushBuffer(nativeWindow, nativeWindowBuffer, fenceFd, *region),
-              OHOS::SURFACE_ERROR_INVALID_PARAM);
+              OHOS::GSERROR_BUFFER_STATE_INVALID);
     cSurface->SetBufferHold(false);
     delete rect;
     delete region;
@@ -2150,5 +2137,19 @@ HWTEST_F(NativeWindowTest, NativeWindowSetRequestWidthAndHeight001, Function | M
     ASSERT_EQ(NativeWindowSetRequestWidthAndHeight(nativeWindow, 100, 0), OHOS::GSERROR_OK);
     ASSERT_NE(OH_NativeWindow_NativeWindowRequestBuffer(nativeWindow, &nativeWindowBuffer1, &fence),
         OHOS::GSERROR_OK);
+}
+
+/*
+* Function: OH_NativeWindow_DestroyNativeWindowBuffer
+* Type: Function
+* Rank: Important(2)
+* EnvConditions: N/A
+* CaseDescription: 1. call OH_NativeWindow_DestroyNativeWindowBuffer again
+*                  2. check ret
+ */
+HWTEST_F(NativeWindowTest, OH_NativeWindow_DestroyNativeWindowBuffer002, Function | MediumTest | Level2)
+{
+    ASSERT_NE(nativeWindowBuffer, nullptr);
+    OH_NativeWindow_DestroyNativeWindowBuffer(nativeWindowBuffer);
 }
 }

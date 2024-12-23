@@ -26,6 +26,7 @@
 #include "buffer_extra_data.h"
 #include "buffer_extra_data_impl.h"
 #include "sync_fence.h"
+#include <buffer_producer_listener.h>
 
 using namespace g_fuzzCommon;
 namespace OHOS {
@@ -153,7 +154,6 @@ namespace OHOS {
         g_size = size;
         g_pos = 0;
         // get data
-        bool isShared = GetData<bool>();
         uint32_t seqNum = GetData<uint32_t>();
         BufferRequestConfig requestConfig = GetData<BufferRequestConfig>();
         OHOS::Rect rect = GetData<OHOS::Rect>();
@@ -163,7 +163,7 @@ namespace OHOS {
 
         // test
         std::string name = GetStringFromData(STR_LEN);
-        sptr<BufferQueue> bq = new BufferQueue(name, isShared);
+        sptr<BufferQueue> bq = new BufferQueue(name);
         sptr<BufferQueueProducer> bqp = new BufferQueueProducer(bq);
         sptr<OHOS::SurfaceBuffer> buffer = new SurfaceBufferImpl(seqNum);
         sptr<BufferExtraData> bedata = GetBufferExtraDataFromData();
@@ -188,6 +188,10 @@ namespace OHOS {
         }
         bqp->FlushBuffers(sequences, bedataimpls, fences, flushConfigs);
         BufferQueueProducerFuzzTest1(bqp);
+        listener = nullptr;
+        buffer = nullptr;
+        bqp = nullptr;
+        bq = nullptr;
         return true;
     }
 }

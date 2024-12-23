@@ -104,8 +104,7 @@ HWTEST_F(BufferQueueTest, QueueSize001, Function | MediumTest | Level2)
     ASSERT_NE(ret, OHOS::GSERROR_OK);
 
     ASSERT_EQ(bq->GetQueueSize(), 2u);
-    BufferQueue *bqTmp = new BufferQueue("testTmp", true);
-    EXPECT_EQ(bqTmp->SetQueueSize(2), GSERROR_INVALID_ARGUMENTS);
+    BufferQueue *bqTmp = new BufferQueue("testTmp");
     EXPECT_EQ(bqTmp->SetQueueSize(1), GSERROR_OK);
     bqTmp = nullptr;
 }
@@ -250,24 +249,6 @@ HWTEST_F(BufferQueueTest, ReqCanFluAcqRel004, Function | MediumTest | Level2)
 
     ret = bq->FlushBuffer(retval.sequence, bedata, acquireFence, flushConfig);
     ASSERT_NE(ret, OHOS::GSERROR_OK);
-
-    // call SetDesiredPresentTimestampAndUiTimestamp, check desiredPresentTimestamp and uiTimestamp
-    int64_t desiredPresentTimestamp = -1;
-    uint64_t uiTimestamp = 2;
-    bq->SetDesiredPresentTimestampAndUiTimestamp(retval.sequence, desiredPresentTimestamp, uiTimestamp);
-    ASSERT_GT(bq->bufferQueueCache_[retval.sequence].desiredPresentTimestamp, 0);
-    ASSERT_NE(bq->bufferQueueCache_[retval.sequence].desiredPresentTimestamp, uiTimestamp);
-    ASSERT_EQ(bq->bufferQueueCache_[retval.sequence].timestamp, uiTimestamp);
-
-    desiredPresentTimestamp = 0;
-    bq->SetDesiredPresentTimestampAndUiTimestamp(retval.sequence, desiredPresentTimestamp, uiTimestamp);
-    ASSERT_EQ(bq->bufferQueueCache_[retval.sequence].desiredPresentTimestamp, uiTimestamp);
-    ASSERT_EQ(bq->bufferQueueCache_[retval.sequence].timestamp, uiTimestamp);
-
-    desiredPresentTimestamp = 1;
-    bq->SetDesiredPresentTimestampAndUiTimestamp(retval.sequence, desiredPresentTimestamp, uiTimestamp);
-    ASSERT_EQ(bq->bufferQueueCache_[retval.sequence].desiredPresentTimestamp, desiredPresentTimestamp);
-    ASSERT_EQ(bq->bufferQueueCache_[retval.sequence].timestamp, uiTimestamp);
 }
 
 /*
@@ -431,6 +412,78 @@ HWTEST_F(BufferQueueTest, ReqCanFluAcqRel009, Function | MediumTest | Level2)
 }
 
 /*
+* Function: SetDesiredPresentTimestampAndUiTimestamp
+* Type: Function
+* Rank: Important(2)
+* EnvConditions: N/A
+* CaseDescription: 1. call SetDesiredPresentTimestampAndUiTimestamp with different parameter and check ret
+*                  2. call SetDesiredPresentTimestampAndUiTimestamp with empty parameter and check ret
+*                  3. repeatly call SetDesiredPresentTimestampAndUiTimestamp with different parameter and check ret
+ */
+HWTEST_F(BufferQueueTest, SetDesiredPresentTimestampAndUiTimestamp001, Function | MediumTest | Level2)
+{
+    IBufferProducer::RequestBufferReturnValue retval;
+    BufferRequestConfig config = requestConfig;
+    config.width = 1921;
+    GSError ret = bq->RequestBuffer(config, bedata, retval);
+    ASSERT_EQ(ret, OHOS::GSERROR_OK);
+    ASSERT_GE(retval.sequence, 0);
+
+    // call SetDesiredPresentTimestampAndUiTimestamp with different uiTimestamp and desireTimestamp, check ret
+    int64_t desiredPresentTimestamp = 0;
+    uint64_t uiTimestamp = 2;
+    bq->SetDesiredPresentTimestampAndUiTimestamp(retval.sequence, desiredPresentTimestamp, uiTimestamp);
+    ASSERT_EQ(bq->bufferQueueCache_[retval.sequence].desiredPresentTimestamp, uiTimestamp);
+    ASSERT_EQ(bq->bufferQueueCache_[retval.sequence].timestamp, uiTimestamp);
+    ASSERT_EQ(bq->bufferQueueCache_[retval.sequence].isAutoTimestamp, false);
+
+    desiredPresentTimestamp = -1;
+    bq->SetDesiredPresentTimestampAndUiTimestamp(retval.sequence, desiredPresentTimestamp, uiTimestamp);
+    ASSERT_GT(bq->bufferQueueCache_[retval.sequence].desiredPresentTimestamp, 0);
+    ASSERT_NE(bq->bufferQueueCache_[retval.sequence].desiredPresentTimestamp, uiTimestamp);
+    ASSERT_EQ(bq->bufferQueueCache_[retval.sequence].timestamp, uiTimestamp);
+    ASSERT_EQ(bq->bufferQueueCache_[retval.sequence].isAutoTimestamp, true);
+
+    desiredPresentTimestamp = 1;
+    bq->SetDesiredPresentTimestampAndUiTimestamp(retval.sequence, desiredPresentTimestamp, uiTimestamp);
+    ASSERT_EQ(bq->bufferQueueCache_[retval.sequence].desiredPresentTimestamp, desiredPresentTimestamp);
+    ASSERT_EQ(bq->bufferQueueCache_[retval.sequence].timestamp, uiTimestamp);
+    ASSERT_EQ(bq->bufferQueueCache_[retval.sequence].isAutoTimestamp, false);
+
+    // call SetDesiredPresentTimestampAndUiTimestamp with empty uiTimestamp and desireTimestamp, check ret
+    desiredPresentTimestamp = 0;
+    uiTimestamp = 0;
+    bq->SetDesiredPresentTimestampAndUiTimestamp(retval.sequence, desiredPresentTimestamp, uiTimestamp);
+    ASSERT_NE(bq->bufferQueueCache_[retval.sequence].desiredPresentTimestamp, desiredPresentTimestamp);
+    ASSERT_EQ(bq->bufferQueueCache_[retval.sequence].timestamp, uiTimestamp);
+    ASSERT_EQ(bq->bufferQueueCache_[retval.sequence].isAutoTimestamp, true);
+
+    //repeatly call SetDesiredPresentTimestampAndUiTimestamp with different uiTimestamp and desireTimestamp, check ret
+    desiredPresentTimestamp = 0;
+    uiTimestamp = 2;
+    bq->SetDesiredPresentTimestampAndUiTimestamp(retval.sequence, desiredPresentTimestamp, uiTimestamp);
+    ASSERT_EQ(bq->bufferQueueCache_[retval.sequence].desiredPresentTimestamp, uiTimestamp);
+    ASSERT_EQ(bq->bufferQueueCache_[retval.sequence].timestamp, uiTimestamp);
+    ASSERT_EQ(bq->bufferQueueCache_[retval.sequence].isAutoTimestamp, false);
+
+    desiredPresentTimestamp = -1;
+    bq->SetDesiredPresentTimestampAndUiTimestamp(retval.sequence, desiredPresentTimestamp, uiTimestamp);
+    ASSERT_GT(bq->bufferQueueCache_[retval.sequence].desiredPresentTimestamp, 0);
+    ASSERT_NE(bq->bufferQueueCache_[retval.sequence].desiredPresentTimestamp, uiTimestamp);
+    ASSERT_EQ(bq->bufferQueueCache_[retval.sequence].timestamp, uiTimestamp);
+    ASSERT_EQ(bq->bufferQueueCache_[retval.sequence].isAutoTimestamp, true);
+
+    desiredPresentTimestamp = 1;
+    bq->SetDesiredPresentTimestampAndUiTimestamp(retval.sequence, desiredPresentTimestamp, uiTimestamp);
+    ASSERT_EQ(bq->bufferQueueCache_[retval.sequence].desiredPresentTimestamp, desiredPresentTimestamp);
+    ASSERT_EQ(bq->bufferQueueCache_[retval.sequence].timestamp, uiTimestamp);
+    ASSERT_EQ(bq->bufferQueueCache_[retval.sequence].isAutoTimestamp, false);
+
+    ret = bq->CancelBuffer(retval.sequence, bedata);
+    ASSERT_EQ(ret, OHOS::GSERROR_OK);
+}
+
+/*
 * Function: RequestBuffer
 * Type: Function
 * Rank: Important(2)
@@ -463,64 +516,6 @@ HWTEST_F(BufferQueueTest, RequestBuffer002, Function | MediumTest | Level2)
     IBufferProducer::RequestBufferReturnValue retval;
     BufferRequestConfig config = requestConfig;
     config.height = -1;
-
-    GSError ret = bq->RequestBuffer(config, bedata, retval);
-    ASSERT_EQ(ret, OHOS::SURFACE_ERROR_UNKOWN);
-}
-
-
-/*
-* Function: RequestBuffer
-* Type: Function
-* Rank: Important(2)
-* EnvConditions: N/A
-* CaseDescription: 1. set BufferRequestConfig with abnormal value
-*                  2. call RequestBuffer
-*                  3. check ret
- */
-HWTEST_F(BufferQueueTest, RequestBuffer003, Function | MediumTest | Level2)
-{
-    IBufferProducer::RequestBufferReturnValue retval;
-    BufferRequestConfig config = requestConfig;
-    config.strideAlignment = SURFACE_MIN_STRIDE_ALIGNMENT - 1;
-
-    GSError ret = bq->RequestBuffer(config, bedata, retval);
-    ASSERT_EQ(ret, OHOS::SURFACE_ERROR_UNKOWN);
-}
-
-/*
-* Function: RequestBuffer
-* Type: Function
-* Rank: Important(2)
-* EnvConditions: N/A
-* CaseDescription: 1. set BufferRequestConfig with abnormal value
-*                  2. call RequestBuffer
-*                  3. check ret
- */
-HWTEST_F(BufferQueueTest, RequestBuffer004, Function | MediumTest | Level2)
-{
-    IBufferProducer::RequestBufferReturnValue retval;
-    BufferRequestConfig config = requestConfig;
-    config.strideAlignment = SURFACE_MAX_STRIDE_ALIGNMENT + 1;
-
-    GSError ret = bq->RequestBuffer(config, bedata, retval);
-    ASSERT_EQ(ret, OHOS::SURFACE_ERROR_UNKOWN);
-}
-
-/*
-* Function: RequestBuffer
-* Type: Function
-* Rank: Important(2)
-* EnvConditions: N/A
-* CaseDescription: 1. set BufferRequestConfig with abnormal value
-*                  2. call RequestBuffer
-*                  3. check ret
- */
-HWTEST_F(BufferQueueTest, RequestBuffer005, Function | MediumTest | Level2)
-{
-    IBufferProducer::RequestBufferReturnValue retval;
-    BufferRequestConfig config = requestConfig;
-    config.strideAlignment = 3;
 
     GSError ret = bq->RequestBuffer(config, bedata, retval);
     ASSERT_EQ(ret, OHOS::SURFACE_ERROR_UNKOWN);
@@ -701,9 +696,6 @@ HWTEST_F(BufferQueueTest, AttachBufferAndDetachBuffer001, Function | MediumTest 
     EXPECT_EQ(bq->DetachBuffer(retval.buffer), GSERROR_INVALID_ARGUMENTS);
     sptr<SurfaceBuffer> buffer = nullptr;
     EXPECT_EQ(bq->DetachBuffer(buffer), GSERROR_INVALID_ARGUMENTS);
-    BufferQueue *bqTmp = new BufferQueue("testTmp", true);
-    EXPECT_EQ(bqTmp->DetachBuffer(buffer), GSERROR_INVALID_OPERATING);
-    bqTmp = nullptr;
 }
 
 /*
@@ -728,7 +720,11 @@ HWTEST_F(BufferQueueTest, AttachBufferAndDetachBuffer002, Function | MediumTest 
     ret= bq->DetachBuffer(buffer);
     EXPECT_EQ(ret, GSERROR_NO_ENTRY);
     EXPECT_EQ(bq->DetachBuffer(buffer1), GSERROR_NO_ENTRY);
-    EXPECT_EQ(bq->AllocBuffer(buffer1, requestConfig), GSERROR_OK);
+    {
+        std::mutex mutex;
+        std::unique_lock<std::mutex> lock(mutex);
+        EXPECT_EQ(bq->AllocBuffer(buffer1, requestConfig, lock), GSERROR_OK);
+    }
     EXPECT_EQ(bq->DetachBuffer(buffer1), GSERROR_OK);
 }
 

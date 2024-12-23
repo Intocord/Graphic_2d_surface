@@ -86,6 +86,7 @@ namespace OHOS {
         uint32_t seqNum = GetData<uint32_t>();
         GraphicColorGamut colorGamut = GetData<GraphicColorGamut>();
         GraphicTransformType transform = GetData<GraphicTransformType>();
+        ScalingMode scalingMode = GetData<ScalingMode>();
         int32_t width = GetData<int32_t>();
         int32_t height = GetData<int32_t>();
         width = width > MAX_SIZE ? MAX_SIZE : width;
@@ -103,7 +104,7 @@ namespace OHOS {
         std::string valueStr = GetStringFromData(STR_LEN);
 
         // test
-        sptr<SurfaceBuffer> surfaceBuffer = new SurfaceBufferImpl(seqNum);
+        sptr<SurfaceBufferImpl> surfaceBuffer = new SurfaceBufferImpl(seqNum);
         surfaceBuffer->SetSurfaceBufferColorGamut(colorGamut);
         surfaceBuffer->SetSurfaceBufferTransform(transform);
         surfaceBuffer->SetSurfaceBufferWidth(width);
@@ -118,6 +119,29 @@ namespace OHOS {
         MessageParcel parcel;
         surfaceBuffer->WriteToMessageParcel(parcel);
         surfaceBuffer->ReadFromMessageParcel(parcel);
+        surfaceBuffer->SetSurfaceBufferScalingMode(scalingMode);
+        surfaceBuffer->GetSurfaceBufferScalingMode();
+        uint32_t key = GetData<uint32_t>();
+        surfaceBuffer->FlushCache();
+        surfaceBuffer->InvalidateCache();
+        surfaceBuffer->GetBufferHandle();
+        surfaceBuffer->GetSurfaceBufferWidth();
+        surfaceBuffer->GetSurfaceBufferHeight();
+        surfaceBuffer->GetPhyAddr();
+        surfaceBuffer->GetFileDescriptor();
+        surfaceBuffer->GetSize();
+        void *planesInfo;
+        surfaceBuffer->GetPlanesInfo(&planesInfo);
+        surfaceBuffer->WriteBufferRequestConfig(parcel);
+        surfaceBuffer->ReadBufferRequestConfig(parcel);
+        std::vector<uint32_t> keys;
+        surfaceBuffer->ListMetadataKeys(keys);
+        surfaceBuffer->EraseMetadataKey(key);
+        surfaceBuffer->SetBufferRequestConfig(config);
+        bool flag = GetData<bool>();
+        surfaceBuffer->SetConsumerAttachBufferFlag(flag);
+        surfaceBuffer->GetConsumerAttachBufferFlag();
+        surfaceBuffer->FreeBufferHandleLocked();
 
         return true;
     }

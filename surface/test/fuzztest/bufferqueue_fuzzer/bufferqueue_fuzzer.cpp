@@ -57,7 +57,6 @@ namespace OHOS {
     void BufferQueueFuzzTest2()
     {
         std::string name = GetStringFromData(STR_LEN);
-        bool isShared = GetData<bool>();
         uint32_t queueSize = GetData<uint32_t>();
         int32_t width = GetData<int32_t>();
         int32_t height = GetData<int32_t>();
@@ -81,7 +80,7 @@ namespace OHOS {
         OHSurfaceSource sourceType = GetData<OHSurfaceSource>();
         std::string appFrameworkType = GetStringFromData(STR_LEN);
         // test
-        sptr<BufferQueue> bufferqueue = new BufferQueue(name, isShared);
+        sptr<BufferQueue> bufferqueue = new BufferQueue(name);
         bufferqueue->SetQueueSize(queueSize);
         bufferqueue->SetDefaultWidthAndHeight(width, height);
         bufferqueue->SetDefaultUsage(usage);
@@ -104,8 +103,7 @@ namespace OHOS {
     {
         int32_t timeOut = 0;
         std::string name = GetStringFromData(STR_LEN);
-        bool isShared = GetData<bool>();
-        sptr<BufferQueue> bufferqueue = new BufferQueue(name, isShared);
+        sptr<BufferQueue> bufferqueue = new BufferQueue(name);
         uint32_t seqNum = GetData<uint32_t>();
         BufferRequestConfig requestConfig = GetData<BufferRequestConfig>();
         OHOS::Rect rect = GetData<OHOS::Rect>();
@@ -125,7 +123,11 @@ namespace OHOS {
         bool isForUniRedraw = GetData<bool>();
         bufferqueue->RegisterDeleteBufferListener(deleteBufferFunc, isForUniRedraw);
         bufferqueue->RequestBuffer(requestConfig, bedata, retval);
-        bufferqueue->ReuseBuffer(requestConfig, bedata, retval);
+        {
+            std::mutex mutex;
+            std::unique_lock<std::mutex> lock(mutex);
+            bufferqueue->ReuseBuffer(requestConfig, bedata, retval, lock);
+        }
         bufferqueue->CancelBuffer(sequence, bedata);
         sptr<SyncFence> syncFence = SyncFence::INVALID_FENCE;
         bufferqueue->FlushBuffer(sequence, bedata, syncFence, flushConfig);
@@ -148,6 +150,38 @@ namespace OHOS {
         bufferqueue->GetSurfaceSourceType();
         float brightness = GetData<float>();
         bufferqueue->SetHdrWhitePointBrightness(brightness);
+        IConsumerSurface::AcquireBufferReturnValue returnValue;
+        int64_t expectPresentTimestamp = GetData<int64_t>();
+        bool isUsingAutoTimestamp = GetData<bool>();
+        bufferqueue->AcquireBuffer(returnValue, expectPresentTimestamp, isUsingAutoTimestamp);
+        bufferqueue->WaitForCondition();
+        bufferqueue->RequestBufferDebugInfoLocked();
+        bufferqueue->CheckProducerCacheListLocked();
+        {
+            std::mutex mutex;
+            std::unique_lock<std::mutex> lock(mutex);
+            bufferqueue->ReallocBufferLocked(requestConfig, retval, lock);
+        }
+        bufferqueue->DelegatorQueueBuffer(sequence, syncFence);
+        bufferqueue->CallConsumerListener();
+        uint64_t uiTimestamp = GetData<uint64_t>();
+        bufferqueue->SetDesiredPresentTimestampAndUiTimestamp(sequence, expectPresentTimestamp, uiTimestamp);
+        int64_t desiredPresentTimestamp = GetData<int64_t>();
+        bufferqueue->IsPresentTimestampReady(desiredPresentTimestamp, expectPresentTimestamp);
+        bufferqueue->ListenerBufferReleasedCb(buffer, syncFence);
+        bufferqueue->OnBufferDeleteCbForHardwareThreadLocked(buffer);
+        {
+            std::mutex mutex;
+            std::unique_lock<std::mutex> lock(mutex);
+            bufferqueue->DeleteBufferInCache(sequence, lock);
+        }
+        sptr<OHOS::SurfaceBuffer> buffer2 = new SurfaceBufferImpl();
+        bufferqueue->SetSurfaceBufferGlobalAlphaUnlocked(buffer2);
+        int32_t alpha;
+        bufferqueue->GetGlobalAlpha(alpha);
+        std::string result;
+        bufferqueue->DumpCache(result);
+        bufferqueue->GetAvailableBufferCount();
     }
 
     bool DoSomethingInterestingWithMyAPI(const uint8_t* data, size_t size)
@@ -161,8 +195,7 @@ namespace OHOS {
         g_size = size;
         g_pos = 0;
         std::string name = GetStringFromData(STR_LEN);
-        bool isShared = GetData<bool>();
-        sptr<BufferQueue> bufferqueue = new BufferQueue(name, isShared);
+        sptr<BufferQueue> bufferqueue = new BufferQueue(name);
         bool cleanAll = GetData<bool>();
         bufferqueue->CleanCache(cleanAll);
         bufferqueue->GetHdrWhitePointBrightness();

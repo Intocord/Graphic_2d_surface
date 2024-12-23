@@ -34,29 +34,17 @@ public:
         int64_t timestamp;
         std::vector<Rect> damages;
     };
-    static sptr<IConsumerSurface> Create(std::string name = "noname", bool isShared = false);
+    static sptr<IConsumerSurface> Create(std::string name = "noname");
 
     virtual ~IConsumerSurface() = default;
 
     virtual bool IsConsumer() const = 0;
     virtual sptr<IBufferProducer> GetProducer() const = 0;
 
-    virtual GSError RequestBuffer(sptr<SurfaceBuffer>& buffer,
-                                  int32_t &fence, BufferRequestConfig &config) = 0;
-
-    virtual GSError CancelBuffer(sptr<SurfaceBuffer>& buffer) = 0;
-
-    virtual GSError FlushBuffer(sptr<SurfaceBuffer>& buffer,
-                                int32_t fence, BufferFlushConfig &config) = 0;
-
     virtual GSError AcquireBuffer(sptr<SurfaceBuffer>& buffer, int32_t &fence,
                                   int64_t &timestamp, Rect &damage) = 0;
     virtual GSError ReleaseBuffer(sptr<SurfaceBuffer>& buffer, int32_t fence) = 0;
 
-    virtual GSError RequestBuffer(sptr<SurfaceBuffer>& buffer,
-                                  sptr<SyncFence>& fence, BufferRequestConfig &config) = 0;
-    virtual GSError FlushBuffer(sptr<SurfaceBuffer>& buffer,
-                                const sptr<SyncFence>& fence, BufferFlushConfig &config) = 0;
     virtual GSError AcquireBuffer(sptr<SurfaceBuffer>& buffer, sptr<SyncFence>& fence,
                                   int64_t &timestamp, Rect &damage) = 0;
     virtual GSError ReleaseBuffer(sptr<SurfaceBuffer>& buffer, const sptr<SyncFence>& fence) = 0;
@@ -83,21 +71,13 @@ public:
 
     virtual GSError RegisterConsumerListener(sptr<IBufferConsumerListener>& listener) = 0;
     virtual GSError RegisterConsumerListener(IBufferConsumerListenerClazz *listener) = 0;
-    virtual GSError RegisterReleaseListener(OnReleaseFunc func) = 0;
-    virtual GSError RegisterDeleteBufferListener(OnDeleteBufferFunc func, bool isForUniRedraw = false) = 0;
     virtual GSError UnregisterConsumerListener() = 0;
 
-    // Call carefully. This interface will empty all caches of the current process
-    virtual GSError CleanCache(bool cleanAll = false) = 0;
     virtual GSError GoBackground() = 0;
 
     virtual GSError SetTransform(GraphicTransformType transform) = 0;
     virtual GraphicTransformType GetTransform() const = 0;
 
-    virtual GSError IsSupportedAlloc(const std::vector<BufferVerifyAllocInfo> &infos,
-                                     std::vector<bool> &supporteds) = 0;
-    virtual GSError Connect() = 0;
-    virtual GSError Disconnect() = 0;
     virtual GSError SetScalingMode(uint32_t sequence, ScalingMode scalingMode) = 0;
     virtual GSError GetScalingMode(uint32_t sequence, ScalingMode &scalingMode) = 0;
     virtual GSError SetMetaData(uint32_t sequence, const std::vector<GraphicHDRMetaData> &metaData) = 0;
@@ -110,8 +90,6 @@ public:
     virtual GSError SetTunnelHandle(const GraphicExtDataHandle *handle) = 0;
     virtual sptr<SurfaceTunnelHandle> GetTunnelHandle() const = 0;
     virtual GSError SetPresentTimestamp(uint32_t sequence, const GraphicPresentTimestamp &timestamp) = 0;
-    virtual GSError GetPresentTimestamp(uint32_t sequence, GraphicPresentTimestampType type,
-                                        int64_t &time) const = 0;
     virtual void Dump(std::string &result) const = 0;
     virtual void DumpCurrentFrameLayer(std::string &result) const = 0;
 
@@ -134,14 +112,8 @@ public:
         (void)isUsingAutoTimestamp;
         return SURFACE_ERROR_NOT_SUPPORT;
     };
-    virtual GSError FlushBuffer(sptr<SurfaceBuffer>& buffer, const sptr<SyncFence>& fence,
-                                BufferFlushConfigWithDamages &config) = 0;
-    virtual GSError SetWptrNativeWindowToPSurface(void* nativeWindow) = 0;
-    virtual GSError GetLastFlushedBuffer(sptr<SurfaceBuffer>& buffer,
-        sptr<SyncFence>& fence, float matrix[16], bool isUseNewMatrix) = 0;
     virtual GSError AttachBuffer(sptr<SurfaceBuffer>& buffer, int32_t timeOut) = 0;
     virtual GSError RegisterSurfaceDelegator(sptr<IRemoteObject> client) = 0;
-    virtual GSError RegisterReleaseListener(OnReleaseFuncWithFence func) = 0;
     virtual void ConsumerRequestCpuAccess(bool on) = 0;
     virtual GSError AttachBufferToQueue(sptr<SurfaceBuffer> buffer) = 0;
     virtual GSError DetachBufferFromQueue(sptr<SurfaceBuffer> buffer) = 0;
@@ -153,22 +125,11 @@ public:
     virtual GSError GetSurfaceBufferTransformType(sptr<SurfaceBuffer> buffer, GraphicTransformType *transformType) = 0;
 
     virtual GSError IsSurfaceBufferInCache(uint32_t seqNum, bool &isInCache) = 0;
-    virtual GSError AcquireLastFlushedBuffer(sptr<SurfaceBuffer> &buffer, sptr<SyncFence> &fence,
-        float matrix[16], uint32_t matrixSize, bool isUseNewMatrix)
+    virtual GSError GetGlobalAlpha(int32_t &alpha)
     {
-        (void)buffer;
-        (void)fence;
-        (void)matrix;
-        (void)matrixSize;
-        (void)isUseNewMatrix;
+        (void)alpha;
         return SURFACE_ERROR_NOT_SUPPORT;
-    };
-    virtual GSError ReleaseLastFlushedBuffer(sptr<SurfaceBuffer> buffer)
-    {
-        (void)buffer;
-        return SURFACE_ERROR_NOT_SUPPORT;
-    };
-    virtual GSError GetGlobalAlpha(int32_t &alpha) = 0;
+    }
     virtual uint32_t GetAvailableBufferCount() const
     {
         return SURFACE_ERROR_NOT_SUPPORT;
