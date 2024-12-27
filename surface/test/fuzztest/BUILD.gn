@@ -22,6 +22,7 @@ group("fuzztest") {
     "nativewindow_fuzzer:fuzztest",
     "surface_fuzzer:fuzztest",
     "surfacebuffer_fuzzer:fuzztest",
+    "surfaceconcurrent_fuzzer:fuzztest",
     "surfaceutils_fuzzer:fuzztest",
   ]
 }
