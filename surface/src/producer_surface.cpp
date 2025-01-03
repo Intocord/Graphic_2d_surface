@@ -16,6 +16,9 @@
 #include "producer_surface.h"
 
 #include <cinttypes>
+#include <sys/ioctl.h>
+ 
+#include <linux/dma-buf.h>
 
 #include "buffer_log.h"
 #include "buffer_extra_data_impl.h"
@@ -24,6 +27,8 @@
 #include "native_window.h"
 #include "surface_utils.h"
 #include "metadata_helper.h"
+
+#define DMA_BUF_SET_TYPE	_IOW(DMA_BUF_BASE, 2, const char *)
 
 using namespace OHOS::HDI::Display::Graphic::Common::V1_0;
 namespace OHOS {
@@ -85,6 +90,7 @@ GSError ProducerSurface::Init()
     }
     name_ = initInfo_.name;
     queueId_ = initInfo_.uniqueId;
+    bufferName_ = initInfo_.bufferName;
     inited_.store(true);
     return GSERROR_OK;
 }
@@ -209,6 +215,12 @@ GSError ProducerSurface::AddCacheLocked(sptr<BufferExtraData>& bedataimpl,
     // add cache
     if (retval.buffer != nullptr) {
         bufferProducerCache_[retval.sequence] = retval.buffer;
+        if (bufferName_ != "") {
+            int fd = retval.buffer->GetFileDescriptor();
+            if (fd > 0) {
+                ioctl(fd, DMA_BUF_SET_NAME, bufferName_.c_str());
+            }
+        }
     } else {
         auto it = bufferProducerCache_.find(retval.sequence);
         if (it == bufferProducerCache_.end()) {
@@ -908,6 +920,13 @@ GSError ProducerSurface::SetWptrNativeWindowToPSurface(void* nativeWindow)
     NativeWindow *nw = reinterpret_cast<NativeWindow *>(nativeWindow);
     std::lock_guard<std::mutex> lockGuard(mutex_);
     wpNativeWindow_ = nw;
+    return GSERROR_OK;
+}
+
+GSError ProducerSurface::SetBufferName(const std::string &name)
+{
+    bufferName_ = name;
+    producer_->SetBufferName(name);
     return GSERROR_OK;
 }
 
