@@ -252,6 +252,9 @@ GSError BufferClientProducer::GetProducerInitInfo(ProducerInitInfo &info)
     if (!reply.ReadString(info.name) || !reply.ReadBool(info.isInHebcList)) {
         return GSERROR_BINDER;
     }
+    if (!reply.ReadString(info.bufferName)) {
+        return GSERROR_BINDER;
+    }
     return CheckRetval(reply);
 }
 
@@ -660,6 +663,16 @@ GSError BufferClientProducer::SetBufferHold(bool hold)
     return CheckRetval(reply);
 }
 
+GSError BufferClientProducer::SetBufferName(const std::string &bufferName)
+{
+    DEFINE_MESSAGE_VARIABLES(arguments, reply, option);
+    if (!arguments.WriteString(bufferName)) {
+        return GSERROR_BINDER;
+    }
+    SEND_REQUEST(BUFFER_PRODUCER_SET_BUFFER_NAME, arguments, reply, option);
+    return CheckRetval(reply);
+}
+ 
 GSError BufferClientProducer::SetMetaData(uint32_t sequence, const std::vector<GraphicHDRMetaData> &metaData)
 {
     DEFINE_MESSAGE_VARIABLES(arguments, reply, option);
