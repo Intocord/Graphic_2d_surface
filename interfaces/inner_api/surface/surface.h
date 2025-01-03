@@ -326,6 +326,7 @@ public:
 
     virtual GraphicTransformType GetTransformHint() const = 0;
     virtual GSError SetTransformHint(GraphicTransformType transformHint) = 0;
+    virtual GSError SetBufferName(const std::string &name) = 0;
 
     virtual void SetRequestWidthAndHeight(int32_t width, int32_t height)
     {
