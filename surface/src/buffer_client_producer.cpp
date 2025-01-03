@@ -672,7 +672,7 @@ GSError BufferClientProducer::SetBufferName(const std::string &bufferName)
     SEND_REQUEST(BUFFER_PRODUCER_SET_BUFFER_NAME, arguments, reply, option);
     return CheckRetval(reply);
 }
- 
+
 GSError BufferClientProducer::SetMetaData(uint32_t sequence, const std::vector<GraphicHDRMetaData> &metaData)
 {
     DEFINE_MESSAGE_VARIABLES(arguments, reply, option);
