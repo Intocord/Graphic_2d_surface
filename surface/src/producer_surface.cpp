@@ -17,7 +17,7 @@
 
 #include <cinttypes>
 #include <sys/ioctl.h>
- 
+
 #include <linux/dma-buf.h>
 
 #include "buffer_log.h"
