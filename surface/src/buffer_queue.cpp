@@ -328,16 +328,18 @@ GSError BufferQueue::RequestBufferLocked(const BufferRequestConfig &config, sptr
     SURFACE_TRACE_NAME_FMT("RequestBuffer name: %s queueId: %" PRIu64 " queueSize: %u",
         name_.c_str(), uniqueId_, GetQueueSize());
     // check param
-    ret = CheckRequestConfig(config);
+    BufferRequestConfig updateConfig = config;
+    updateConfig.usage |= defaultUsage_;
+    ret = CheckRequestConfig(updateConfig);
     if (ret != GSERROR_OK) {
         BLOGE("CheckRequestConfig ret: %{public}d, uniqueId: %{public}" PRIu64 ".", ret, uniqueId_);
         return SURFACE_ERROR_UNKOWN;
     }
     // dequeue from free list
     sptr<SurfaceBuffer>& buffer = retval.buffer;
-    ret = PopFromFreeList(buffer, config);
+    ret = PopFromFreeList(buffer, updateConfig);
     if (ret == GSERROR_OK) {
-        return ReuseBuffer(config, bedata, retval);
+        return ReuseBuffer(updateConfig, bedata, retval);
     }
 
     // check queue size
@@ -349,16 +351,16 @@ GSError BufferQueue::RequestBufferLocked(const BufferRequestConfig &config, sptr
             BLOGN_FAILURE_RET(GSERROR_NO_CONSUMER);
         }
         // try dequeue from free list again
-        ret = PopFromFreeList(buffer, config);
+        ret = PopFromFreeList(buffer, updateConfig);
         if (ret == GSERROR_OK) {
-            return ReuseBuffer(config, bedata, retval);
+            return ReuseBuffer(updateConfig, bedata, retval);
         } else if (GetUsedSize() >= GetQueueSize()) {
             RequestBufferDebugInfo();
             return GSERROR_NO_BUFFER;
         }
     }
 
-    ret = AllocBuffer(buffer, config);
+    ret = AllocBuffer(buffer, updateConfig);
     if (ret == GSERROR_OK) {
         AddDeletingBuffersLocked(retval.deletingBuffers);
         SetSurfaceBufferHebcMetaLocked(buffer);
@@ -1024,10 +1026,7 @@ GSError BufferQueue::AllocBuffer(sptr<SurfaceBuffer> &buffer,
     SURFACE_TRACE_NAME_FMT("AllocBuffer config width: %d height: %d usage: %llu format: %d id: %u",
         config.width, config.height, config.usage, config.format, sequence);
 
-    BufferRequestConfig updateConfig = config;
-    updateConfig.usage |= defaultUsage_;
-
-    GSError ret = bufferImpl->Alloc(updateConfig);
+    GSError ret = bufferImpl->Alloc(config);
     if (ret != GSERROR_OK) {
         BLOGE("Alloc failed, sequence:%{public}u, ret:%{public}d, uniqueId: %{public}" PRIu64 ".",
             sequence, ret, uniqueId_);
