@@ -1681,7 +1681,7 @@ GSError BufferQueue::SetBufferHold(bool hold)
 
 GSError BufferQueue::SetBufferName(const std::string &bufferName)
 {
-    std::unique_lock<std::mutex>lock(mutex_);
+    std::unique_lock<std::mutex> lock(mutex_);
     bufferName_ = bufferName;
     return GSERROR_OK;
 }
