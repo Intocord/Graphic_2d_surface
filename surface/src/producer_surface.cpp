@@ -28,7 +28,7 @@
 #include "surface_utils.h"
 #include "metadata_helper.h"
 
-#define DMA_BUF_SET_TYPE	_IOW(DMA_BUF_BASE, 2, const char *)
+#define DMA_BUF_SET_TYPE _IOW(DMA_BUF_BASE, 2, const char *)
 
 using namespace OHOS::HDI::Display::Graphic::Common::V1_0;
 namespace OHOS {
@@ -218,7 +218,7 @@ GSError ProducerSurface::AddCacheLocked(sptr<BufferExtraData>& bedataimpl,
         if (bufferName_ != "") {
             int fd = retval.buffer->GetFileDescriptor();
             if (fd > 0) {
-                ioctl(fd, DMA_BUF_SET_NAME, bufferName_.c_str());
+                ioctl(fd, DMA_BUF_SET_TYPE, bufferName_.c_str());
             }
         }
     } else {
