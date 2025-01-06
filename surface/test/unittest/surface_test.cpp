@@ -207,6 +207,11 @@ public:
     {
         return std::string("");
     }
+    GSError SetBufferName(const std::string &bufferName) override
+    {
+        (void)bufferName;
+        return GSERROR_NOT_SUPPORT;
+    }
 
 private:
     const std::string name_ = "";
