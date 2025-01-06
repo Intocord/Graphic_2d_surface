@@ -249,10 +249,7 @@ GSError BufferClientProducer::GetProducerInitInfo(ProducerInitInfo &info)
         return GSERROR_BINDER;
     }
     uniqueId_ = info.uniqueId;
-    if (!reply.ReadString(info.name) || !reply.ReadBool(info.isInHebcList)) {
-        return GSERROR_BINDER;
-    }
-    if (!reply.ReadString(info.bufferName)) {
+    if (!reply.ReadString(info.name) || !reply.ReadBool(info.isInHebcList) || !reply.ReadString(info.bufferName)) {
         return GSERROR_BINDER;
     }
     return CheckRetval(reply);
