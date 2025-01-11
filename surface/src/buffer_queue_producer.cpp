@@ -163,6 +163,9 @@ int32_t BufferQueueProducer::RequestBufferRemote(MessageParcel &arguments, Messa
     reply.WriteInt32(sret);
     if (sret == GSERROR_OK) {
         WriteSurfaceBufferImpl(reply, retval.sequence, retval.buffer);
+        if (retval.buffer != nullptr) {
+            reply.WriteUint64(retval.buffer->GetBufferRequestConfig().usage);
+        }
         bedataimpl->WriteToParcel(reply);
         retval.fence->WriteToMessageParcel(reply);
         reply.WriteUInt32Vector(retval.deletingBuffers);
@@ -205,6 +208,9 @@ int32_t BufferQueueProducer::RequestBuffersRemote(MessageParcel &arguments, Mess
         reply.WriteUint32(num);
         for (uint32_t i = 0; i < num; ++i) {
             WriteSurfaceBufferImpl(reply, retvalues[i].sequence, retvalues[i].buffer);
+            if (retvalues[i].buffer != nullptr) {
+                reply.WriteUint64(retvalues[i].buffer->GetBufferRequestConfig().usage);
+            }
             bedataimpls[i]->WriteToParcel(reply);
             retvalues[i].fence->WriteToMessageParcel(reply);
             reply.WriteUInt32Vector(retvalues[i].deletingBuffers);
@@ -769,6 +775,9 @@ int32_t BufferQueueProducer::RequestAndDetachBufferRemote(MessageParcel &argumen
     }
     if (sRet == GSERROR_OK) {
         WriteSurfaceBufferImpl(reply, retval.sequence, retval.buffer);
+        if (retval.buffer != nullptr) {
+            reply.WriteUint64(retval.buffer->GetBufferRequestConfig().usage);
+        }
         bedataimpl->WriteToParcel(reply);
         retval.fence->WriteToMessageParcel(reply);
         reply.WriteUInt32Vector(retval.deletingBuffers);
