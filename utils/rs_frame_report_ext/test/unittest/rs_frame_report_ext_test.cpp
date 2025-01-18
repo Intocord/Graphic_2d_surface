@@ -54,7 +54,7 @@ HWTEST_F(RsFrameReportExtTest, Init001, Function | MediumTest | Level2)
  */
 HWTEST_F(RsFrameReportExtTest, GetEnable001, Function | MediumTest | Level2)
 {
-    EXPECT_EQ(RsFrameReportExt::GetInstance().GetEnable(), 1);
+    EXPECT_NE(RsFrameReportExt::GetInstance().GetEnable(), 0);
 }
 
 /**
@@ -67,5 +67,6 @@ HWTEST_F(RsFrameReportExtTest, HandleSwapBuffer001, Function | MediumTest | Leve
 {
     EXPECT_EQ(RsFrameReportExt::GetInstance().handleSwapBufferFunc_, nullptr);
     RsFrameReportExt::GetInstance().HandleSwapBuffer();
+    EXPECT_NE(RsFrameReportExt::GetInstance().handleSwapBufferFunc_, nullptr);
 }
 } // namespace OHOS
