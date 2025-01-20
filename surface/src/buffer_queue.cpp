@@ -2119,7 +2119,12 @@ GSError BufferQueue::AttachAndFlushBuffer(sptr<SurfaceBuffer>& buffer, sptr<Buff
         uint32_t sequence = buffer->GetSeqNum();
         ret = FlushBufferImprovedLocked(sequence, bedata, fence, config, lock);
         if (ret != GSERROR_OK) {
-            dirtyList_.erase(sequence);
+            for (auto it = dirtyList_.begin(); it != dirtyList_end; it++) {
+                if (*it == sequence) {
+                    dirtyList_.erase(it);
+                    break;
+                }
+            }
             bufferQueueCache_.erase(sequence);
             return ret;
         }
