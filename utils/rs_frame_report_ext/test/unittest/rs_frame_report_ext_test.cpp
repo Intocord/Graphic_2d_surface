@@ -54,7 +54,7 @@ HWTEST_F(RsFrameReportExtTest, Init001, Function | MediumTest | Level2)
  */
 HWTEST_F(RsFrameReportExtTest, GetEnable001, Function | MediumTest | Level2)
 {
-    if(RsFrameReportExt::GetInstance().frameSchedSoLoaded_){
+    if (RsFrameReportExt::GetInstance().frameSchedSoLoaded_) {
         EXPECT_EQ(RsFrameReportExt::GetInstance().GetEnable(), 0);
     } else {
         EXPECT_NE(RsFrameReportExt::GetInstance().GetEnable(), 0);
