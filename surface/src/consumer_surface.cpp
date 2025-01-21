@@ -811,4 +811,15 @@ uint32_t ConsumerSurface::GetAvailableBufferCount() const
     }
     return consumer_->GetAvailableBufferCount();
 }
+
+GSError ConsumerSurface::GetBufferCacheConfig(const sptr<SurfaceBuffer>& buffer, BufferRequestConfig& config)
+{
+    if (buffer == nullptr) {
+        return GSERROR_INVALID_ARGUMENTS;
+    }
+    if (consumer_ == nullptr) {
+        return SURFACE_ERROR_UNKOWN;
+    }
+    return consumer_->GetBufferCacheConfig(buffer, config);
+}
 } // namespace OHOS
