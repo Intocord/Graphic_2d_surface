@@ -1378,4 +1378,12 @@ void BufferQueueProducer::ProducerSurfaceDeathRecipient::OnRemoteDied(const wptr
     BLOGD("remote object died, uniqueId: %{public}" PRIu64 ".", producer->GetUniqueId());
     producer->OnBufferProducerRemoteDied();
 }
+
+GSError BufferQueueConsumer::GetBufferCacheConfig(const sptr<SurfaceBuffer>& buffer, BufferRequestConfig& config)
+{
+    if (bufferQueue_ == nullptr) {
+        return SURFACE_ERROR_UNKOWN;
+    }
+    return bufferQueue_->GetBufferCacheConfig(buffer, config);
+}
 }; // namespace OHOS
