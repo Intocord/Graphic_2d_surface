@@ -123,6 +123,7 @@ public:
     {
         return SURFACE_ERROR_NOT_SUPPORT;
     };
+    virtual GSError SetBufferName(const std::string &name) = 0;
     virtual GSError GetLastFlushedDesiredPresentTimeStamp(
         [[maybe_unused]] int64_t &lastFlushedDesiredPresentTimeStamp) const
     {

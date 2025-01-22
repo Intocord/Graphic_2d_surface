@@ -96,6 +96,7 @@ public:
 
     virtual GSError SetScalingMode(uint32_t sequence, ScalingMode scalingMode) = 0;
     virtual GSError SetBufferHold(bool hold) = 0;
+    virtual GSError SetBufferName(const std::string &bufferName) = 0;
     virtual GSError SetMetaData(uint32_t sequence, const std::vector<GraphicHDRMetaData> &metaData) = 0;
     virtual GSError SetMetaDataSet(uint32_t sequence, GraphicHDRMetadataKey key,
                                    const std::vector<uint8_t> &metaData) = 0;
@@ -202,6 +203,7 @@ protected:
         BUFFER_PRODUCER_GET_TRANSFORMHINT,
         BUFFER_PRODUCER_SET_TRANSFORMHINT,
         BUFFER_PRODUCER_SET_BUFFER_HOLD,
+        BUFFER_PRODUCER_SET_BUFFER_NAME,
         BUFFER_PRODUCER_SET_SOURCE_TYPE,
         BUFFER_PRODUCER_GET_SOURCE_TYPE,
         BUFFER_PRODUCER_SET_APP_FRAMEWORK_TYPE,
