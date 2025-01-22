@@ -1149,4 +1149,20 @@ void ProducerSurface::ReleasePreCacheBuffer(int bufferCacheSize)
         preCacheBuffer_ = nullptr;
     }
 }
+
+uint32_t ProducerSurface::GetRotatingBuffersNumber() const
+{
+    if (producer_ == nullptr) {
+        return 0;
+    }
+    return producer_->GetRotatingBuffersNumber();
+}
+
+GSError ProducerSurface::SetRotatingBuffersNumber(uint32_t rotatingBuffersNumber)
+{
+    if (producer_ == nullptr) {
+        return GSERROR_INVALID_ARGUMENTS;
+    }
+    return producer_->SetRotatingBuffersNumber(rotatingBuffersNumber);
+}
 } // namespace OHOS

@@ -453,6 +453,22 @@ public:
         return GSERROR_NOT_SUPPORT;
     }
 
+    /**
+     * @brief Get the number of buffers in rotation, 0 is an abnormal value.
+     */
+    virtual uint32_t GetRotatingBuffersNumber() const
+    {
+        return 0;
+    }
+
+    /**
+     * @brief Set the number of buffers in rotation when the surface has attached/detached the buffer.
+     */
+    virtual GSError SetRotatingBuffersNumber(uint32_t rotatingBuffersNumber)
+    {
+        (void)rotatingBuffersNumber;
+        return GSERROR_NOT_SUPPORT;
+    }
 protected:
     Surface() = default;
 };

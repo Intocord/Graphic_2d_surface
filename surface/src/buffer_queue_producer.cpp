@@ -98,6 +98,8 @@ BufferQueueProducer::BufferQueueProducer(sptr<BufferQueue> bufferQueue)
         BUFFER_PRODUCER_API_FUNC_PAIR(BUFFER_PRODUCER_SET_GLOBALALPHA, SetGlobalAlphaRemote),
         BUFFER_PRODUCER_API_FUNC_PAIR(BUFFER_PRODUCER_REQUEST_AND_DETACH_BUFFER, RequestAndDetachBufferRemote),
         BUFFER_PRODUCER_API_FUNC_PAIR(BUFFER_PRODUCER_ATTACH_AND_FLUSH_BUFFER, AttachAndFlushBufferRemote),
+        BUFFER_PRODUCER_API_FUNC_PAIR(BUFFER_PRODUCER_GET_ROTATING_BUFFERS_NUMBER, GetRotatingBuffersNumberRemote),
+        BUFFER_PRODUCER_API_FUNC_PAIR(BUFFER_PRODUCER_SET_ROTATING_BUFFERS_NUMBER, SetRotatingBuffersNumberRemote),
     };
 }
 
@@ -983,6 +985,24 @@ int32_t BufferQueueProducer::AttachAndFlushBufferRemote(MessageParcel &arguments
     return ERR_NONE;
 }
 
+int32_t BufferQueueProducer::GetRotatingBuffersNumberRemote(MessageParcel &arguments, MessageParcel &reply, MessageOption &option)
+{
+    if (!reply.WriteInt32(GetRotatingBuffersNumber())) {
+        return IPC_STUB_WRITE_PARCEL_ERR;
+    }
+    return ERR_NONE;
+}
+
+int32_t BufferQueueProducer::SetRotatingBuffersNumberRemote(MessageParcel &arguments, MessageParcel &reply, MessageOption &option)
+{
+    uint32_t rotatingBuffersNumber = arguments.ReadUint32();
+    GSError sRet = SetRotatingBuffersNumber(rotatingBuffersNumber);
+    if (!reply.WriteInt32(sRet)) {
+        return IPC_STUB_WRITE_PARCEL_ERR;
+    }
+    return ERR_NONE;
+}
+
 GSError BufferQueueProducer::RequestAndDetachBuffer(const BufferRequestConfig& config, sptr<BufferExtraData>& bedata,
     RequestBufferReturnValue& retval)
 {
@@ -1584,5 +1604,21 @@ void BufferQueueProducer::SetConnectedPid(int32_t connectedPid)
     if (bufferQueue_) {
         bufferQueue_->SetConnectedPid(connectedPid_);
     }
+}
+
+uint32_t BufferQueueProducer::GetRotatingBuffersNumber()
+{
+    if (bufferQueue_ == nullptr) {
+        return 0;
+    }
+    return bufferQueue_->GetRotatingBuffersNumber();
+}
+
+GSError BufferQueueProducer::SetRotatingBuffersNumber(uint32_t rotatingBuffersNumber)
+{
+    if (bufferQueue_ == nullptr) {
+        return SURFACE_ERROR_UNKOWN;
+    }
+    return bufferQueue_->SetRotatingBuffersNumber(rotatingBuffersNumber);
 }
 }; // namespace OHOS

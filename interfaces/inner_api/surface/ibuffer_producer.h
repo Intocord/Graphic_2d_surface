@@ -166,6 +166,15 @@ public:
         (void)needMap;
         return SURFACE_ERROR_NOT_SUPPORT;
     }
+    virtual uint32_t GetRotatingBuffersNumber()
+    {
+        return 0;
+    }
+    virtual GSError SetRotatingBuffersNumber(uint32_t rotatingBuffersNumber)
+    {
+        (void)rotatingBuffersNumber;
+        return GSERROR_NOT_SUPPORT;
+    }
     DECLARE_INTERFACE_DESCRIPTOR(u"surf.IBufferProducer");
 
 protected:
@@ -220,6 +229,8 @@ protected:
         BUFFER_PRODUCER_UNREGISTER_RELEASE_LISTENER_WITH_FENCE,
         BUFFER_PRODUCER_REQUEST_AND_DETACH_BUFFER,
         BUFFER_PRODUCER_ATTACH_AND_FLUSH_BUFFER,
+        BUFFER_PRODUCER_GET_ROTATING_BUFFERS_NUMBER,
+        BUFFER_PRODUCER_SET_ROTATING_BUFFERS_NUMBER,
     };
 };
 } // namespace OHOS

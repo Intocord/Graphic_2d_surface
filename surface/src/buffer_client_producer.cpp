@@ -903,4 +903,25 @@ GSError BufferClientProducer::AttachAndFlushBuffer(sptr<SurfaceBuffer>& buffer, 
     SEND_REQUEST(BUFFER_PRODUCER_ATTACH_AND_FLUSH_BUFFER, arguments, reply, option);
     return CheckRetval(reply);
 }
+
+uint32_t BufferClientProducer::GetRotatingBuffersNumber()
+{
+    DEFINE_MESSAGE_VARIABLES(arguments, reply, option);
+
+    SEND_REQUEST(BUFFER_PRODUCER_GET_ROTATING_BUFFERS_NUMBER, arguments, reply, option);
+
+    return reply.ReadUint32();
+}
+
+GSError BufferClientProducer::SetRotatingBuffersNumber(uint32_t rotatingBuffersNumber)
+{
+    DEFINE_MESSAGE_VARIABLES(arguments, reply, option);
+
+    if (!arguments.WriteUint32(rotatingBuffersNumber)) {
+        return GSERROR_BINDER;
+    }
+
+    SEND_REQUEST(BUFFER_PRODUCER_SET_ROTATING_BUFFERS_NUMBER, arguments, reply, option);
+    return CheckRetval(reply);
+}
 }; // namespace OHOS

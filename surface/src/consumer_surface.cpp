@@ -687,4 +687,20 @@ GSError ConsumerSurface::GetBufferCacheConfig(const sptr<SurfaceBuffer>& buffer,
     }
     return consumer_->GetBufferCacheConfig(buffer, config);
 }
+
+uint32_t ConsumerSurface::GetRotatingBuffersNumber() const
+{
+    if (consumer_ == nullptr) {
+        return 0;
+    }
+    return consumer_->GetRotatingBuffersNumber();
+}
+
+GSError ConsumerSurface::SetRotatingBuffersNumber(uint32_t queueSize)
+{
+    if (consumer_ == nullptr) {
+        return SURFACE_ERROR_UNKOWN;
+    }
+    return consumer_->SetRotatingBuffersNumber(queueSize);
+}
 } // namespace OHOS
