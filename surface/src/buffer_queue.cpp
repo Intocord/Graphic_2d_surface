@@ -48,6 +48,7 @@ constexpr uint32_t BUFFER_MEMSIZE_FORMAT = 2;
 constexpr uint32_t MAXIMUM_LENGTH_OF_APP_FRAMEWORK = 64;
 constexpr uint32_t INVALID_SEQUENCE = 0xFFFFFFFF;
 constexpr uint32_t ONE_SECOND_TIMESTAMP = 1e9;
+constexpr const char* BUFFER_SUPPORT_FASTCOMPOSE = "SupportFastCompose";
 }
 
 static const std::map<BufferState, std::string> BufferStateStrs = {
@@ -704,14 +705,10 @@ GSError BufferQueue::DoFlushBufferLocked(uint32_t sequence, sptr<BufferExtraData
         return GSERROR_OK;
     }
 
-    bufferQueueCache_[sequence].state = BUFFER_STATE_FLUSHED;
-    dirtyList_.push_back(sequence);
     bufferQueueCache_[sequence].buffer->SetExtraData(bedata);
-    bufferQueueCache_[sequence].fence = fence;
-    bufferQueueCache_[sequence].damages = config.damages;
-    lastFlusedSequence_ = sequence;
-    lastFlusedFence_ = fence;
-    lastFlushedTransform_ = transform_;
+    int32_t supportFastCompose = 0;
+    bufferQueueCache_[sequence].buffer->GetExtraData()->ExtraGet(
+        BUFFER_SUPPORT_FASTCOMPOSE, supportFastCompose);
     bufferQueueCache_[sequence].buffer->SetSurfaceBufferTransform(transform_);
 
     uint64_t usage = static_cast<uint32_t>(bufferQueueCache_[sequence].config.usage);
@@ -724,7 +721,18 @@ GSError BufferQueue::DoFlushBufferLocked(uint32_t sequence, sptr<BufferExtraData
             return sret;
         }
     }
+    // if failed, avoid to state rollback
+    bufferQueueCache_[sequence].state = BUFFER_STATE_FLUSHED;
+    bufferQueueCache_[sequence].fence = fence;
+    bufferQueueCache_[sequence].damages = config.damages;
+    dirtyList_.push_back(sequence);
+    lastFlusedSequence_ = sequence;
+    lastFlusedFence_ = fence;
+    lastFlushedTransform_ = transform_;
+    bufferSupportFastCompose_ = (bool)supportFastCompose;
+
     SetDesiredPresentTimestampAndUiTimestamp(sequence, config.desiredPresentTimestamp, config.timestamp);
+    lastFlushedDesiredPresentTimeStamp_ = bufferQueueCache_[sequence].desiredPresentTimestamp;
     bool traceTag = IsTagEnabled(HITRACE_TAG_GRAPHIC_AGP);
     if (isLocalRender_) {
         AcquireFenceTracker::TrackFence(fence, traceTag);
@@ -1511,7 +1519,7 @@ GSError BufferQueue::GoBackground()
     return GSERROR_OK;
 }
 
-GSError BufferQueue::CleanCache(bool cleanAll)
+GSError BufferQueue::CleanCache(bool cleanAll, uint32_t *bufSeqNum)
 {
     sptr<IBufferConsumerListener> listener;
     IBufferConsumerListenerClazz *listenerClazz;
@@ -1531,10 +1539,10 @@ GSError BufferQueue::CleanCache(bool cleanAll)
     } else {
         if (listener != nullptr) {
             SURFACE_TRACE_NAME_FMT("OnCleanCache name: %s queueId: %" PRIu64, name_.c_str(), uniqueId_);
-            listener->OnCleanCache();
+            listener->OnCleanCache(bufSeqNum);
         } else if (listenerClazz != nullptr) {
             SURFACE_TRACE_NAME_FMT("OnCleanCache name: %s queueId: %" PRIu64, name_.c_str(), uniqueId_);
-            listenerClazz->OnCleanCache();
+            listenerClazz->OnCleanCache(bufSeqNum);
         }
     }
     std::unique_lock<std::mutex> lock(mutex_);
@@ -2079,20 +2087,13 @@ GSError BufferQueue::FlushBufferImprovedLocked(uint32_t sequence, sptr<BufferExt
         return sret;
     }
 
-    bool listenerNullCheck = false;
     {
         std::lock_guard<std::mutex> lockGuard(listenerMutex_);
         if (listener_ == nullptr && listenerClazz_ == nullptr) {
-            listenerNullCheck = true;
+            BLOGE("listener is nullptr, uniqueId: %{public}" PRIu64 ".", uniqueId_);
+            return SURFACE_ERROR_CONSUMER_UNREGISTER_LISTENER;
         }
     }
-    if (listenerNullCheck) {
-        SURFACE_TRACE_NAME("listener is nullptr");
-        BLOGE("listener is nullptr, uniqueId: %{public}" PRIu64 ".", uniqueId_);
-        CancelBufferLocked(sequence, bedata);
-        return SURFACE_ERROR_CONSUMER_UNREGISTER_LISTENER;
-    }
-
     sret = DoFlushBufferLocked(sequence, bedata, fence, config, lock);
     if (sret != GSERROR_OK) {
         return sret;
@@ -2126,11 +2127,42 @@ GSError BufferQueue::AttachAndFlushBuffer(sptr<SurfaceBuffer>& buffer, sptr<Buff
         uint32_t sequence = buffer->GetSeqNum();
         ret = FlushBufferImprovedLocked(sequence, bedata, fence, config, lock);
         if (ret != GSERROR_OK) {
+            for (auto it = dirtyList_.begin(); it != dirtyList_.end(); it++) {
+                if (*it == sequence) {
+                    dirtyList_.erase(it);
+                    break;
+                }
+            }
             bufferQueueCache_.erase(sequence);
             return ret;
         }
     }
     CallConsumerListener();
     return ret;
+}
+
+GSError BufferQueue::GetLastFlushedDesiredPresentTimeStamp(int64_t &lastFlushedDesiredPresentTimeStamp)
+{
+    std::lock_guard<std::mutex> lockGuard(mutex_);
+    lastFlushedDesiredPresentTimeStamp = lastFlushedDesiredPresentTimeStamp_;
+    return GSERROR_OK;
+}
+
+GSError BufferQueue::GetBufferSupportFastCompose(bool &bufferSupportFastCompose)
+{
+    std::lock_guard<std::mutex> lockGuard(mutex_);
+    bufferSupportFastCompose = bufferSupportFastCompose_;
+    return GSERROR_OK;
+}
+
+GSError BufferQueue::GetBufferCacheConfig(const sptr<SurfaceBuffer>& buffer, BufferRequestConfig& config)
+{
+    std::lock_guard<std::mutex> lockGuard(mutex_);
+    auto iter = bufferQueueCache_.find(buffer->GetSeqNum());
+    if (iter == bufferQueueCache_.end()) {
+        return GSERROR_BUFFER_NOT_INCACHE;
+    }
+    config = iter->second.config;
+    return GSERROR_OK;
 }
 }; // namespace OHOS

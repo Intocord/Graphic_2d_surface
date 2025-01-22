@@ -131,7 +131,7 @@ public:
     GSError SetDefaultUsage(uint64_t usage);
     uint64_t GetDefaultUsage();
 
-    GSError CleanCache(bool cleanAll);
+    GSError CleanCache(bool cleanAll, uint32_t *bufSeqNum);
     GSError GoBackground();
     GSError OnConsumerDied();
 
@@ -205,6 +205,9 @@ public:
         struct IBufferProducer::RequestBufferReturnValue& retval);
     GSError AttachAndFlushBuffer(sptr<SurfaceBuffer>& buffer, sptr<BufferExtraData>& bedata,
         const sptr<SyncFence>& fence, BufferFlushConfigWithDamages& config, bool needMap);
+    GSError GetLastFlushedDesiredPresentTimeStamp(int64_t &lastFlushedDesiredPresentTimeStamp);
+    GSError GetBufferSupportFastCompose(bool &bufferSupportFastCompose);
+    GSError GetBufferCacheConfig(const sptr<SurfaceBuffer>& buffer, BufferRequestConfig& config);
 
 private:
     GSError AllocBuffer(sptr<SurfaceBuffer>& buffer, const BufferRequestConfig &config,
@@ -312,6 +315,8 @@ private:
     int32_t connectedPid_ = 0;
     bool isAllocatingBuffer_ = false;
     std::condition_variable isAllocatingBufferCon_;
+    int64_t lastFlushedDesiredPresentTimeStamp_ = 0;
+    bool bufferSupportFastCompose_ = false;
 };
 }; // namespace OHOS
 
