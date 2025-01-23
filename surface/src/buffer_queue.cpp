@@ -729,14 +729,7 @@ GSError BufferQueue::DoFlushBufferLocked(uint32_t sequence, sptr<BufferExtraData
         return GSERROR_OK;
     }
 
-    bufferQueueCache_[sequence].state = BUFFER_STATE_FLUSHED;
-    dirtyList_.push_back(sequence);
     bufferQueueCache_[sequence].buffer->SetExtraData(bedata);
-    bufferQueueCache_[sequence].fence = fence;
-    bufferQueueCache_[sequence].damages = config.damages;
-    lastFlusedSequence_ = sequence;
-    lastFlusedFence_ = fence;
-    lastFlushedTransform_ = transform_;
     bufferQueueCache_[sequence].buffer->SetSurfaceBufferTransform(transform_);
 
     uint64_t usage = static_cast<uint32_t>(bufferQueueCache_[sequence].config.usage);
@@ -749,6 +742,15 @@ GSError BufferQueue::DoFlushBufferLocked(uint32_t sequence, sptr<BufferExtraData
             return sret;
         }
     }
+    // if failed, avoid to state rollback
+    bufferQueueCache_[sequence].state = BUFFER_STATE_FLUSHED;
+    bufferQueueCache_[sequence].fence = fence;
+    bufferQueueCache_[sequence].damages = config.damages;
+    dirtyList_.push_back(sequence);
+    lastFlusedSequence_ = sequence;
+    lastFlusedFence_ = fence;
+    lastFlushedTransform_ = transform_;
+
     SetDesiredPresentTimestampAndUiTimestamp(sequence, config.desiredPresentTimestamp, config.timestamp);
     bool traceTag = IsTagEnabled(HITRACE_TAG_GRAPHIC_AGP);
     if (isLocalRender_) {
@@ -2100,6 +2102,12 @@ GSError BufferQueue::AttachAndFlushBuffer(sptr<SurfaceBuffer>& buffer, sptr<Buff
         uint32_t sequence = buffer->GetSeqNum();
         ret = FlushBufferImprovedLocked(sequence, bedata, fence, config);
         if (ret != GSERROR_OK) {
+            for (auto it = dirtyList_.begin(); it != dirtyList_.end(); it++) {
+                if (*it == sequence) {
+                    dirtyList_.erase(it);
+                    break;
+                }
+            }
             bufferQueueCache_.erase(sequence);
             return ret;
         }
