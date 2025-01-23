@@ -49,6 +49,7 @@ constexpr uint32_t MAXIMUM_LENGTH_OF_APP_FRAMEWORK = 64;
 constexpr uint32_t INVALID_SEQUENCE = 0xFFFFFFFF;
 constexpr uint32_t ONE_SECOND_TIMESTAMP = 1e9;
 constexpr const char* BUFFER_SUPPORT_FASTCOMPOSE = "SupportFastCompose";
+constexpr uint32_t MAX_SURFACE_NUMBER_IN_ATTACH_AND_DETACH = 2;
 }
 
 static const std::map<BufferState, std::string> BufferStateStrs = {
@@ -2155,6 +2156,29 @@ GSError BufferQueue::GetBufferCacheConfig(const sptr<SurfaceBuffer>& buffer, Buf
         return GSERROR_BUFFER_NOT_INCACHE;
     }
     config = iter->second.config;
+    return GSERROR_OK;
+}
+
+uint32_t BufferQueue::GetRotatingBuffersNumber() const
+{
+    std::lock_guard<std::mutex> lockGuard(mutex_);
+    return rotatingBuffersNumber_;
+}
+
+GSError BufferQueue::SetRotatingBuffersNumber(uint32_t rotatingBuffersNumber)
+{
+    if (rotatingBuffersNumber == 0) {
+        BLOGE("Set rotating buffers number failed, the number cannot be 0, uniqueId: %{public}" PRIu64 " .",
+            uniqueId_);
+        return GSERROR_INVALID_ARGUMENTS;
+    }
+    if (rotatingBuffersNumber > MAX_SURFACE_NUMBER_IN_ATTACH_AND_DETACH * SURFACE_MAX_QUEUE_SIZE) {
+        BLOGE("Set rotating buffers number: %{public}u failed, the number cannot be greater than the maximum limit,"
+            "uniqueId: %{public}" PRIu64 " .", rotatingBuffersNumber, uniqueId_);
+        return GSERROR_INVALID_ARGUMENTS;
+    }
+    std::lock_guard<std::mutex> lockGuard(mutex_);
+    rotatingBuffersNumber_ = rotatingBuffersNumber;
     return GSERROR_OK;
 }
 }; // namespace OHOS

@@ -148,6 +148,9 @@ public:
                                    BufferRequestConfig& config) override;
     GSError AttachAndFlushBuffer(sptr<SurfaceBuffer>& buffer, const sptr<SyncFence>& fence,
                                  BufferFlushConfig& config, bool needMap) override;
+    uint32_t GetRotatingBuffersNumber() const override;
+    GSError SetRotatingBuffersNumber(uint32_t buffersNumber) override;
+
 private:
     bool IsRemote();
     void CleanAllLocked(uint32_t *bufSeqNum);

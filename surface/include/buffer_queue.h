@@ -207,6 +207,8 @@ public:
     GSError GetLastFlushedDesiredPresentTimeStamp(int64_t &lastFlushedDesiredPresentTimeStamp);
     GSError GetBufferSupportFastCompose(bool &bufferSupportFastCompose);
     GSError GetBufferCacheConfig(const sptr<SurfaceBuffer>& buffer, BufferRequestConfig& config);
+    uint32_t GetRotatingBuffersNumber() const;
+    GSError SetRotatingBuffersNumber(uint32_t rotatingBuffersNumber);
 
 private:
     GSError AllocBuffer(sptr<SurfaceBuffer>& buffer, const BufferRequestConfig &config,
@@ -315,6 +317,7 @@ private:
     std::condition_variable isAllocatingBufferCon_;
     int64_t lastFlushedDesiredPresentTimeStamp_ = 0;
     bool bufferSupportFastCompose_ = false;
+    uint32_t rotatingBuffersNumber_ = bufferQueueSize_;
 };
 }; // namespace OHOS
 

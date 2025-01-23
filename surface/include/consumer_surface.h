@@ -134,6 +134,9 @@ public:
     GSError GetLastFlushedDesiredPresentTimeStamp(int64_t &lastFlushedDesiredPresentTimeStamp) const override;
     GSError GetBufferSupportFastCompose(bool &bufferSupportFastCompose) override;
     GSError GetBufferCacheConfig(const sptr<SurfaceBuffer>& buffer, BufferRequestConfig& config) override;
+    uint32_t GetRotatingBuffersNumber() const override;
+    GSError SetRotatingBuffersNumber(uint32_t buffersNumber) override;
+
 private:
     std::map<std::string, std::string> userData_;
     sptr<BufferQueueProducer> producer_ = nullptr;

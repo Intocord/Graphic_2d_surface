@@ -330,4 +330,20 @@ GSError BufferQueueConsumer::GetBufferCacheConfig(const sptr<SurfaceBuffer>& buf
     }
     return bufferQueue_->GetBufferCacheConfig(buffer, config);
 }
+
+uint32_t BufferQueueConsumer::GetRotatingBuffersNumber() const
+{
+    if (bufferQueue_ == nullptr) {
+        return 0;
+    }
+    return bufferQueue_->GetRotatingBuffersNumber();
+}
+
+GSError BufferQueueConsumer::SetRotatingBuffersNumber(uint32_t rotatingBuffersNumber)
+{
+    if (bufferQueue_ == nullptr) {
+        return SURFACE_ERROR_UNKOWN;
+    }
+    return bufferQueue_->SetRotatingBuffersNumber(rotatingBuffersNumber);
+}
 } // namespace OHOS
