@@ -663,4 +663,22 @@ HWTEST_F(BufferQueueProducerTest, NullTest, Function | MediumTest | Level2)
     bqTmp = nullptr;
     bqpTmp = nullptr;
 }
+
+/*
+* Function: CheckMagicTest member function nullptr test
+* Type: Function
+* Rank: Important(2)
+* EnvConditions: N/A
+* CaseDescription: CheckMagicTest member function nullptr test
+ */
+HWTEST_F(BufferQueueProducerTest, CheckMagicTest, Function | MediumTest | Level2)
+{
+    bqp_->magicNum_ = 0;
+    MessageParcel arguments;
+    arguments.WriteUint64(0);
+    MessageParcel reply;
+    MessageOption option;
+    int32_t ret = bqp_->SetDefaultUsageRemote(arguments, reply, option);
+    EXPECT_EQ(ret, ERR_NONE);
+}
 }
