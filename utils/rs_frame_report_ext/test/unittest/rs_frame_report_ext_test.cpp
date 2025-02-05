@@ -55,6 +55,7 @@ HWTEST_F(RsFrameReportExtTest, Init001, Function | MediumTest | Level2)
 HWTEST_F(RsFrameReportExtTest, GetEnable001, Function | MediumTest | Level2)
 {
     EXPECT_EQ(RsFrameReportExt::GetInstance().GetEnable(), 1);
+    
 }
 
 /**
