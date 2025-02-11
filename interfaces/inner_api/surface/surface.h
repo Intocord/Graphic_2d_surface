@@ -473,19 +473,13 @@ public:
     }
 
     /**
-     * @brief Enable automatic connection to consumers when the producer request buffer
-     */
-    virtual GSError EnableAutoConnectOnRequest()
+    * @brief Enables or disables automatic connection to consumers when the producer request a buffer.       
+    * @param isAutoConnectOnRequest `true` to enable automatic connection, `false` to disable it.
+    * @note If this API is not called, AutoConnectOnRequest is enabled by default.
+    */
+    virtual GSError SetAutoConnectOnRequest(bool isAutoConnectOnRequest)
     {
-        return SURFACE_ERROR_NOT_SUPPORT;
-    }
-
-    /**
-     * @brief Disable automatic connection to consumers when the producer request buffer.
-     * The producer will fail to request the buffer and return an error code when it is in the disconnected state.
-     */
-    virtual GSError DisableAutoConnectOnRequest()
-    {
+        (void)isAutoConnectOnRequest;
         return SURFACE_ERROR_NOT_SUPPORT;
     }
 protected:

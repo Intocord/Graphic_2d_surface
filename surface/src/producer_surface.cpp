@@ -114,7 +114,7 @@ GSError ProducerSurface::RequestBuffer(sptr<SurfaceBuffer>& buffer,
     }
 
     std::lock_guard<std::mutex> lockGuard(mutex_);
-    if (!autoConnectOnRequest_ && isDisconnected_) {
+    if (!isAutoConnectOnRequest_ && isDisconnected_) {
         return GSERROR_CONSUMER_DISCONNECTED;
     }
 
@@ -257,7 +257,7 @@ GSError ProducerSurface::RequestBuffers(std::vector<sptr<SurfaceBuffer>>& buffer
         bedataimpls.emplace_back(bedataimpl);
     }
     std::lock_guard<std::mutex> lockGuard(mutex_);
-    if (!autoConnectOnRequest_ && isDisconnected_) {
+    if (!isAutoConnectOnRequest_ && isDisconnected_) {
         return GSERROR_CONSUMER_DISCONNECTED;
     }
     GSError ret = producer_->RequestBuffers(config, bedataimpls, retvalues);
@@ -1110,7 +1110,7 @@ GSError ProducerSurface::RequestAndDetachBuffer(sptr<SurfaceBuffer>& buffer, spt
     sptr<BufferExtraData> bedataimpl = new BufferExtraDataImpl;
 
     std::lock_guard<std::mutex> lockGuard(mutex_);
-    if (!autoConnectOnRequest_ && isDisconnected_) {
+    if (!isAutoConnectOnRequest_ && isDisconnected_) {
         return GSERROR_CONSUMER_DISCONNECTED;
     }
     GSError ret = producer_->RequestAndDetachBuffer(config, bedataimpl, retval);
@@ -1197,17 +1197,10 @@ GSError ProducerSurface::SetCycleBuffersNumber(uint32_t cycleBuffersNumber)
     return producer_->SetCycleBuffersNumber(cycleBuffersNumber);
 }
 
-GSError ProducerSurface::EnableAutoConnectOnRequest()
+GSError ProducerSurface::SetAutoConnectOnRequest(bool isAutoConnectOnRequest)
 {
     std::lock_guard<std::mutex> lockGuard(mutex_);
-    autoConnectOnRequest_ = true;
-    return GSERROR_OK;
-}
-
-GSError ProducerSurface::DisableAutoConnectOnRequest()
-{
-    std::lock_guard<std::mutex> lockGuard(mutex_);
-    autoConnectOnRequest_ = false;
+    isAutoConnectOnRequest_ = isAutoConnectOnRequest;
     return GSERROR_OK;
 }
 } // namespace OHOS
