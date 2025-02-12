@@ -42,6 +42,7 @@ private:
     const std::string threadName_;
     bool isGpuFence_ = false;
     bool isGpuEnable_ = false;
+    bool isGpuIdleScheduler_ = false;
     std::shared_ptr<OHOS::AppExecFwk::EventRunner> runner_ = nullptr;
     std::shared_ptr<OHOS::AppExecFwk::EventHandler> handler_ = nullptr;
     std::atomic<uint32_t> fencesQueued_;
@@ -56,6 +57,7 @@ private:
     void ReportEventGpuSubhealth(int32_t duration);
     inline void UpdateFrameQueue(int32_t startTime);
     int32_t GetFrameRate();
+    void FastTrackAcquireFence(const sptr<SyncFence>& fence);
 };
 }
 #endif // UTILS_INCLUDE_SYNC_FENCE_TRACKER_H
