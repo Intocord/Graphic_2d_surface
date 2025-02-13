@@ -54,6 +54,14 @@ GSError BufferQueueConsumer::ReleaseBuffer(sptr<SurfaceBuffer>& buffer, const sp
     return bufferQueue_->ReleaseBuffer(buffer, fence);
 }
 
+GSError BufferQueueConsumer::ReleaseBuffer(uint32_t sequence, const sptr<SyncFence>& fence)
+{
+    if (bufferQueue_ == nullptr) {
+        return SURFACE_ERROR_UNKOWN;
+    }
+    return bufferQueue_->ReleaseBuffer(sequence, fence);
+}
+
 GSError BufferQueueConsumer::AttachBufferToQueue(sptr<SurfaceBuffer> buffer)
 {
     if (bufferQueue_ == nullptr) {

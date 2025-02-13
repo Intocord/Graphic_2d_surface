@@ -125,6 +125,14 @@ GSError ConsumerSurface::ReleaseBuffer(sptr<SurfaceBuffer>& buffer, const sptr<S
     return consumer_->ReleaseBuffer(buffer, fence);
 }
 
+GSError ConsumerSurface::ReleaseBuffer(uint32_t sequence, const sptr<SyncFence>& fence)
+{
+    if (sequence == 0 || consumer_ == nullptr) {
+        return GSERROR_INVALID_ARGUMENTS;
+    }
+    return consumer_->ReleaseBuffer(sequence, fence);
+}
+
 GSError ConsumerSurface::AcquireBuffer(sptr<SurfaceBuffer>& buffer, int32_t& fence,
                                        int64_t& timestamp, Rect& damage)
 {
