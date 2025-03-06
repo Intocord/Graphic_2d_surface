@@ -80,6 +80,7 @@ public:
     uint64_t GetUniqueId() const override;
 
     void Dump(std::string &result) const override;
+    void DumpBufferMemoryInfo(std::string &result) const override;
 
     GSError GoBackground() override;
 
