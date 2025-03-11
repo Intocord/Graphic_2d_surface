@@ -156,6 +156,18 @@ public:
     {
         return false;
     }
+    virtual int32_t TryReclaim()
+    {
+        return 0;
+    }
+    virtual int32_t TryResumeIfNeeded()
+    {
+        return 0;
+    }
+    virtual bool IsReclaimed()
+    {
+        return false;
+    }
 protected:
     SurfaceBuffer() {}
     SurfaceBuffer(const SurfaceBuffer&) = delete;

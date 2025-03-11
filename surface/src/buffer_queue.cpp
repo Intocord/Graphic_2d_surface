@@ -38,6 +38,8 @@
 #include "surface_trace.h"
 #include "v2_0/buffer_handle_meta_key_type.h"
 
+#define DMA_BUF_SET_TYPE _IOW(DMA_BUF_BASE, 2, const char *)
+
 namespace OHOS {
 namespace {
 constexpr int32_t FORCE_GLOBAL_ALPHA_MIN = -1;
@@ -1563,6 +1565,9 @@ GSError BufferQueue::CleanCache(bool cleanAll, uint32_t *bufSeqNum)
         }
     }
     std::unique_lock<std::mutex> lock(mutex_);
+    if (bufSeqNum) {
+        MarkBufferReclaimableById(*bufSeqNum);
+    }
     ClearLocked(lock);
     waitReqCon_.notify_all();
     return GSERROR_OK;
@@ -2205,4 +2210,19 @@ GSError BufferQueue::SetCycleBuffersNumber(uint32_t cycleBuffersNumber)
     rotatingBufferNumber_ = cycleBuffersNumber;
     return GSERROR_OK;
 }
+
+void BufferQueue::MarkBufferReclaimableById(uint32_t sequence)
+{
+    auto it = bufferQueueCache_.find(sequence);
+    if (it != bufferQueueCache_.end()) {
+        auto buffer = bufferQueueCache_[sequence].buffer;
+        if (buffer != nullptr) {
+            SURFACE_TRACE_NAME_FMT("MarkBufferReclaimableById name: %s, queueId: %" PRIu64 " fd: %d size: %u",
+                name_.c_str(), uniqueId_, buffer->GetFileDescriptor(), buffer->GetSize());
+            int32_t ret = ioctl(buffer->GetFileDescriptor(), DMA_BUF_SET_TYPE, "web_last");
+            BLOGI("MarkBufferReclaimable fd=%d, type=web_last, ret=%d", buffer->GetFileDescriptor(), ret);
+        }
+    }
+}
+
 }; // namespace OHOS

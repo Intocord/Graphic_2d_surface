@@ -15,6 +15,7 @@
 
 #include "surface_buffer_impl.h"
 
+#include <dlfcn.h>
 #include <mutex>
 
 #include <message_parcel.h>
@@ -70,6 +71,8 @@ IDisplayBufferSptr GetOrResetDisplayBuffer()
     return g_displayBuffer;
 }
 
+constexpr int32_t NONEED_RESUME = -3;
+constexpr int32_t DUPLICATED_RECLAIM = -2;
 constexpr int32_t INVALID_ARGUMENT = -1;
 constexpr uint64_t INVALID_PHYADDR = 0;
 constexpr uint32_t INVALID_SIZE = 0;
@@ -98,6 +101,23 @@ SurfaceBufferImpl::SurfaceBufferImpl()
     }
     metaDataCache_.clear();
     bedata_ = new BufferExtraDataImpl;
+
+    void *libMemMgrClientHandle = dlopen("libmemmgrclient.z.so", RTLD_NOW);
+    if (!libMemMgrClientHandle) {
+        BLOGE("dlopen libmemmgrclient failed.");
+    }
+    void *reclaim = dlsym(libMemMgrClientHandle, "reclaim");
+    if (!reclaim) {
+        BLOGE("dlsym reclaim failed.");
+    }
+    reclaimFunc_ = reinterpret_cast<MemMgrFunctionPoint>(reclaim);
+    void *resume = dlsym(libMemMgrClientHandle, "resume");
+    if (!resume) {
+        BLOGE("dlsym resume failed.");
+    }
+    resumeFunc_ = reinterpret_cast<MemMgrFunctionPoint>(resume);
+    ownPid_ = getpid();
+
     BLOGD("SurfaceBufferImpl ctor, seq: %{public}u", sequenceNumber_);
 }
 
@@ -736,4 +756,60 @@ bool SurfaceBufferImpl::GetBufferDeleteFromCacheFlag() const
     return isBufferDeleteFromCache;
 }
 
+int32_t SurfaceBufferImpl::TryReclaim()
+{
+    if (!reclaimFunc_ || ownPid_ < 0) {
+        return INVALID_ARGUMENT;
+    }
+    if (isReclaimed_) {
+        return DUPLICATED_RECLAIM;
+    }
+
+    int32_t fd = -1;
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        if (handle_ == nullptr) {
+            return INVALID_ARGUMENT;
+        }
+        fd = handle_->fd;
+    }
+    if (fd < 0) {
+        return INVALID_ARGUMENT;
+    }
+
+    int32_t ret = reclaimFunc_(ownPid_, fd);
+    isReclaimed_ = true;
+    return ret;
+}
+
+int32_t SurfaceBufferImpl::TryResumeIfNeeded()
+{
+    if (!resumeFunc_ || ownPid_ < 0) {
+        return INVALID_ARGUMENT;
+    }
+    if (!isReclaimed_) {
+        return NONEED_RESUME;
+    }
+
+    int32_t fd = -1;
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        if (handle_ == nullptr) {
+            return INVALID_ARGUMENT;
+        }
+        fd = handle_->fd;
+    }
+    if (fd < 0) {
+        return INVALID_ARGUMENT;
+    }
+
+    int32_t ret = resumeFunc_(ownPid_, fd);
+    isReclaimed_ = false;
+    return ret;
+}
+
+bool SurfaceBufferImpl::IsReclaimed()
+{
+    return isReclaimed_;
+}
 } // namespace OHOS

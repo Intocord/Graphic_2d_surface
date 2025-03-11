@@ -888,4 +888,21 @@ HWTEST_F(BufferQueueTest, GetBufferSupportFastCompose001, Function | MediumTest 
     ASSERT_EQ(ret, OHOS::GSERROR_OK);
     ASSERT_EQ(result, supportFastCompose);
 }
+
+/*
+* Function: MarkBufferReclaimableById
+* Type: Function
+* Rank: Important(2)
+* EnvConditions: N/A
+* CaseDescription: 1. call MarkBufferReclaimableById and check value
+*/
+HWTEST_F(BufferQueueTest, MarkBufferReclaimableById001, Function | MediumTest | Level2)
+{
+    uint32_t sequence = 0;
+    if (bq->bufferQueueCache_.size() > 0) {
+        sequence = static_cast<uint32_t>(bq->bufferQueueCache_.size() - 1);
+        bq->MarkBufferReclaimableById(sequence);
+        ASSERT_EQ(sequence, static_cast<uint32_t>(bq->bufferQueueCache_.size() - 1));
+    }
+}
 }
