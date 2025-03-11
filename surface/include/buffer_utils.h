@@ -20,22 +20,41 @@
 #include <message_parcel.h>
 #include "surface_type.h"
 #include <surface_tunnel_handle.h>
-
+#include <ibuffer_producer.h>
 #include "surface_buffer.h"
 
 namespace OHOS {
-void ReadFileDescriptor(MessageParcel &parcel, int32_t &fd);
+namespace {
+inline void ReadFileDescriptor(MessageParcel &parcel, int32_t &fd)
+{
+    fd = parcel.ReadInt32();
+    if (fd < 0) {
+        return;
+    }
+
+    fd = parcel.ReadFileDescriptor();
+}
 GSError WriteFileDescriptor(MessageParcel &parcel, int32_t fd);
 
 void ReadRequestConfig(MessageParcel &parcel, BufferRequestConfig &config);
-GSError WriteRequestConfig(MessageParcel &parcel, const BufferRequestConfig  &config);
+static inline GSError WriteRequestConfig(MessageParcel &parcel, BufferRequestConfig const & config)
+{
+    if (!parcel.WriteInt32(config.width) || !parcel.WriteInt32(config.height) ||
+        !parcel.WriteInt32(config.strideAlignment) || !parcel.WriteInt32(config.format) ||
+        !parcel.WriteUint64(config.usage) || !parcel.WriteInt32(config.timeout) ||
+        !parcel.WriteInt32(static_cast<int32_t>(config.colorGamut)) ||
+        !parcel.WriteInt32(static_cast<int32_t>(config.transform))) {
+        return GSERROR_BINDER;
+    }
+    return GSERROR_OK;
+}
 
 GSError ReadFlushConfig(MessageParcel &parcel, BufferFlushConfigWithDamages &config);
-GSError WriteFlushConfig(MessageParcel &parcel, const BufferFlushConfigWithDamages &config);
+GSError WriteFlushConfig(MessageParcel &parcel, BufferFlushConfigWithDamages const & config);
 
+GSError WriteSurfaceBufferImpl(MessageParcel &parcel, uint32_t sequence, const sptr<SurfaceBuffer> &buffer);
 GSError ReadSurfaceBufferImpl(MessageParcel &parcel, uint32_t &sequence, sptr<SurfaceBuffer> &buffer,
     std::function<int(MessageParcel &parcel, std::function<int(Parcel &)>readFdDefaultFunc)> readSafeFdFunc = nullptr);
-GSError WriteSurfaceBufferImpl(MessageParcel &parcel, uint32_t sequence, const sptr<SurfaceBuffer> &buffer);
 
 void ReadVerifyAllocInfo(MessageParcel &parcel, std::vector<BufferVerifyAllocInfo> &infos);
 GSError WriteVerifyAllocInfo(MessageParcel &parcel, const std::vector<BufferVerifyAllocInfo> &infos);
@@ -50,6 +69,69 @@ GSError ReadExtDataHandle(MessageParcel &parcel, sptr<SurfaceTunnelHandle> &hand
 GSError WriteExtDataHandle(MessageParcel &parcel, const GraphicExtDataHandle *handle);
 
 GSError DumpToFileAsync(pid_t pid, std::string name, sptr<SurfaceBuffer> &buffer);
+
+static inline GSError ReadSurfaceProperty(MessageParcel &parcel, SurfaceProperty& property)
+{
+    uint32_t val = parcel.ReadUint32();
+    if (val > GraphicTransformType::GRAPHIC_ROTATE_BUTT) {
+        return GSERROR_BINDER;
+    }
+    property.transformHint = static_cast<GraphicTransformType>(val);
+    return GSERROR_OK;
+}
+
+static inline GSError WriteSurfaceProperty(MessageParcel &parcel, const SurfaceProperty& property)
+{
+    uint32_t tmp = static_cast<uint32_t>(property.transformHint);
+    if (!parcel.WriteUint32(tmp)) {
+        return GSERROR_BINDER;
+    }
+    return GSERROR_OK;
+}
+static inline GSError BufferUtilRegisterPropertyListener(sptr<IProducerListener> listener,
+    uint64_t producerId, std::map<uint64_t, sptr<IProducerListener>> propertyChangeListeners_)
+{
+    const size_t propertyChangeListenerMaxNum = 50;
+    if (propertyChangeListeners_.size() > propertyChangeListenerMaxNum) {
+        return GSERROR_API_FAILED;
+    }
+
+    if (propertyChangeListeners_.find(producerId) == propertyChangeListeners_.end()) {
+        propertyChangeListeners_[producerId] = listener;
+    }
+    return GSERROR_OK;
+}
+
+static inline GSError BufferUtilUnRegisterPropertyListener(uint64_t producerId,
+    std::map<uint64_t, sptr<IProducerListener>> propertyChangeListeners_)
+{
+    propertyChangeListeners_.erase(producerId);
+    return GSERROR_OK;
+}
+
+static inline bool isBufferUtilPresentTimestampReady(int64_t desiredPresentTimestamp,
+    int64_t expectPresentTimestamp)
+{
+    if (desiredPresentTimestamp <= expectPresentTimestamp) {
+        return true;
+    }
+    uint32_t oneSecondTimestamp = 1e9;
+    if (desiredPresentTimestamp - oneSecondTimestamp > expectPresentTimestamp) {
+        return true;
+    }
+    return false;
+}
+
+static inline GSError BufferUtilGetCycleBuffersNumber(uint32_t& cycleBuffersNumber,
+    uint32_t rotatingBufferNumber_, uint32_t bufferQueueSize_)
+{
+    if (rotatingBufferNumber_ == 0) {
+        cycleBuffersNumber = bufferQueueSize_;
+    } else {
+        cycleBuffersNumber = rotatingBufferNumber_;
+    }
+    return GSERROR_OK;
+}
 } // namespace OHOS
 
 #endif // FRAMEWORKS_SURFACE_INCLUDE_BUFFER_UTILS_H
