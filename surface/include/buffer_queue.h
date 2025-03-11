@@ -268,6 +268,8 @@ private:
         struct IBufferProducer::RequestBufferReturnValue &retval, std::unique_lock<std::mutex> &lock);
     GSError CancelBufferLocked(uint32_t sequence, sptr<BufferExtraData> bedata);
 
+    void MarkBufferReclaimableById(uint32_t sequence);
+
     int32_t defaultWidth_ = 0;
     int32_t defaultHeight_ = 0;
     uint64_t defaultUsage_ = 0;
