@@ -14,7 +14,6 @@
  */
 
 #include "buffer_utils.h"
-
 #include <fcntl.h>
 #include <unistd.h>
 
@@ -30,15 +29,6 @@
 namespace OHOS {
 namespace {
 constexpr size_t BLOCK_SIZE = 1024 * 1024; // 1 MB block size
-}
-void ReadFileDescriptor(MessageParcel &parcel, int32_t &fd)
-{
-    fd = parcel.ReadInt32();
-    if (fd < 0) {
-        return;
-    }
-
-    fd = parcel.ReadFileDescriptor();
 }
 
 GSError WriteFileDescriptor(MessageParcel &parcel, int32_t fd)
@@ -77,18 +67,6 @@ void ReadRequestConfig(MessageParcel &parcel, BufferRequestConfig &config)
     if (config.transform < GRAPHIC_ROTATE_NONE || config.transform > GRAPHIC_ROTATE_BUTT) {
         config.transform = GRAPHIC_ROTATE_BUTT;
     }
-}
-
-GSError WriteRequestConfig(MessageParcel &parcel, BufferRequestConfig const & config)
-{
-    if (!parcel.WriteInt32(config.width) || !parcel.WriteInt32(config.height) ||
-        !parcel.WriteInt32(config.strideAlignment) || !parcel.WriteInt32(config.format) ||
-        !parcel.WriteUint64(config.usage) || !parcel.WriteInt32(config.timeout) ||
-        !parcel.WriteInt32(static_cast<int32_t>(config.colorGamut)) ||
-        !parcel.WriteInt32(static_cast<int32_t>(config.transform))) {
-        return GSERROR_BINDER;
-    }
-    return GSERROR_OK;
 }
 
 GSError ReadFlushConfig(MessageParcel &parcel, BufferFlushConfigWithDamages &config)
@@ -144,20 +122,7 @@ GSError WriteFlushConfig(MessageParcel &parcel, BufferFlushConfigWithDamages con
     return GSERROR_OK;
 }
 
-GSError ReadSurfaceBufferImpl(MessageParcel &parcel, uint32_t &sequence, sptr<SurfaceBuffer> &buffer,
-    std::function<int(MessageParcel &parcel, std::function<int(Parcel &)>readFdDefaultFunc)> readSafeFdFunc)
-{
-    GSError ret = GSERROR_OK;
-    sequence = parcel.ReadUint32();
-    if (parcel.ReadBool()) {
-        buffer = new SurfaceBufferImpl(sequence);
-        ret = buffer->ReadFromMessageParcel(parcel, readSafeFdFunc);
-    }
-    return ret;
-}
-
-GSError WriteSurfaceBufferImpl(MessageParcel &parcel,
-    uint32_t sequence, const sptr<SurfaceBuffer> &buffer)
+GSError WriteSurfaceBufferImpl(MessageParcel &parcel, uint32_t sequence, const sptr<SurfaceBuffer> &buffer)
 {
     if (!parcel.WriteUint32(sequence)) {
         return GSERROR_BINDER;
@@ -169,6 +134,18 @@ GSError WriteSurfaceBufferImpl(MessageParcel &parcel,
         return buffer->WriteToMessageParcel(parcel);
     }
     return GSERROR_OK;
+}
+
+GSError ReadSurfaceBufferImpl(MessageParcel &parcel, uint32_t &sequence, sptr<SurfaceBuffer> &buffer,
+    std::function<int(MessageParcel &parcel, std::function<int(Parcel &)>readFdDefaultFunc)> readSafeFdFunc)
+{
+    GSError ret = GSERROR_OK;
+    sequence = parcel.ReadUint32();
+    if (parcel.ReadBool()) {
+        buffer = new SurfaceBufferImpl(sequence);
+        ret = buffer->ReadFromMessageParcel(parcel, readSafeFdFunc);
+    }
+    return ret;
 }
 
 void ReadVerifyAllocInfo(MessageParcel &parcel, std::vector<BufferVerifyAllocInfo> &infos)
@@ -382,8 +359,8 @@ void CloneBuffer(uint8_t* dest, const uint8_t* src, size_t totalSize)
     }
 }
 
-void WriteToFile(std::string prefixPath, std::string pid, void* dest, size_t size, int32_t format, int32_t width,
-    int32_t height, const std::string name)
+void WriteToFile(std::string prefixPath, std::string pid, void* dest,
+    size_t size, int32_t format, int32_t width, int32_t height, const std::string name)
 {
     if (dest == nullptr) {
         BLOGE("dest is nulltr");
