@@ -2216,7 +2216,7 @@ void BufferQueue::MarkBufferReclaimableById(uint32_t sequence)
         auto buffer = bufferQueueCache_[sequence].buffer;
         if (buffer != nullptr) {
             SURFACE_TRACE_NAME_FMT("MarkBufferReclaimableById name: %s, queueId: %" PRIu64 " fd: %d size: %u",
-                name.c_str(), uniqueId_, buffer->GetFileDescriptor(), buffer->GetSize());
+                name_.c_str(), uniqueId_, buffer->GetFileDescriptor(), buffer->GetSize());
             buffer->AddReclaimMark();
         }
     }
