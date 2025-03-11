@@ -40,6 +40,7 @@ struct NativeWindow : public NativeWindowMagic {
     std::atomic<int64_t> desiredPresentTimestamp{0};
     char* appFrameworkType_ = nullptr;
     std::once_flag appFrameworkTypeOnceFlag_;
+    std::atomic<bool> checkMultiThreadflag(false);
 };
 
 struct NativeWindowBuffer : public NativeWindowMagic {

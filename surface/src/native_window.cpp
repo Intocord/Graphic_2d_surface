@@ -28,6 +28,7 @@
 #include "external_window.h"
 #include "hebc_white_list.h"
 #include "metadata_helper.h"
+#include "signal.h"
 
 #ifndef WEAK_ALIAS
     #define WEAK_ALIAS(old, new) \
@@ -168,6 +169,12 @@ int32_t NativeWindowRequestBuffer(OHNativeWindow *window,
     if (window == nullptr || buffer == nullptr || fenceFd == nullptr) {
         return OHOS::SURFACE_ERROR_INVALID_PARAM;
     }
+    if (window->checkMultiThreadflag.load()) {
+        raise(42);
+        BLOGE("~NativeWindow with MultiThread");
+    }
+
+    window->checkMultiThreadflag.store(true);
     OHOS::sptr<OHOS::SurfaceBuffer> sfbuffer;
     OHOS::sptr<OHOS::SyncFence> releaseFence = OHOS::SyncFence::InvalidFence();
     BLOGE_CHECK_AND_RETURN_RET(window->surface != nullptr, SURFACE_ERROR_ERROR, "window surface is null");
@@ -186,6 +193,7 @@ int32_t NativeWindowRequestBuffer(OHNativeWindow *window,
     if (ret != OHOS::GSError::SURFACE_ERROR_OK || sfbuffer == nullptr) {
         BLOGE("RequestBuffer ret:%{public}d, uniqueId: %{public}" PRIu64 ".",
                 ret, window->surface->GetUniqueId());
+        window->checkMultiThreadflag.store(false);
         return ret;
     }
     uint32_t seqNum = sfbuffer->GetSeqNum();
@@ -203,6 +211,7 @@ int32_t NativeWindowRequestBuffer(OHNativeWindow *window,
         (*buffer)->uiTimestamp = window->uiTimestamp;
     }
     *fenceFd = releaseFence->Dup();
+    window->checkMultiThreadflag.store(false);
     return OHOS::SURFACE_ERROR_OK;
 }
 
@@ -216,6 +225,12 @@ int32_t NativeWindowFlushBuffer(OHNativeWindow *window, OHNativeWindowBuffer *bu
         return OHOS::SURFACE_ERROR_INVALID_PARAM;
     }
 
+    if (window->checkMultiThreadflag.load()) {
+        raise(42);
+        BLOGE("~NativeWindow with MultiThread");
+    }
+
+    window->checkMultiThreadflag.store(true);
     OHOS::BufferFlushConfigWithDamages config;
     if ((region.rectNumber <= DAMAGES_MAX_SIZE) && (region.rectNumber > 0) && (region.rects != nullptr)) {
         config.damages.reserve(region.rectNumber);
@@ -247,6 +262,7 @@ int32_t NativeWindowFlushBuffer(OHNativeWindow *window, OHNativeWindowBuffer *bu
     if (ret != OHOS::GSError::SURFACE_ERROR_OK) {
         BLOGE("FlushBuffer failed, ret:%{public}d, uniqueId: %{public}" PRIu64 ".",
             ret, window->surface->GetUniqueId());
+        window->checkMultiThreadflag.store(false);
         return ret;
     }
 
@@ -258,6 +274,7 @@ int32_t NativeWindowFlushBuffer(OHNativeWindow *window, OHNativeWindowBuffer *bu
         window->lastBufferSeqNum = it->first;
     }
 
+    window->checkMultiThreadflag.store(false);
     return OHOS::SURFACE_ERROR_OK;
 }
 
@@ -981,6 +998,12 @@ NativeWindow::NativeWindow() : NativeWindowMagic(NATIVE_OBJECT_MAGIC_WINDOW), su
 
 NativeWindow::~NativeWindow()
 {
+    if (checkMultiThreadflag.load()) {
+        raise(42);
+        BLOGE("~NativeWindow with MultiThread");
+    }
+
+    checkMultiThreadflag.store(true);
     if (surface != nullptr) {
         auto utils = SurfaceUtils::GetInstance();
         utils->RemoveNativeWindow(surface->GetUniqueId());
@@ -996,6 +1019,7 @@ NativeWindow::~NativeWindow()
         delete[] appFrameworkType_;
         appFrameworkType_ = nullptr;
     }
+    checkMultiThreadflag.store(false);
 }
 
 NativeWindowBuffer::~NativeWindowBuffer()
