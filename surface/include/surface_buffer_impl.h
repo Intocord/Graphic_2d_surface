@@ -97,6 +97,11 @@ public:
     void SetBufferDeleteFromCacheFlag(const bool &flag) override;
     bool GetBufferDeleteFromCacheFlag() const  override;
 
+    int32_t TryReclaim() override;
+    int32_t TryResumeIfNeeded() override;
+    bool IsReclaimed() override;
+    void AddReclaimMark() override;
+
 private:
     void FreeBufferHandleLocked();
     bool MetaDataCachedLocked(const uint32_t key, const std::vector<uint8_t>& value);
@@ -118,6 +123,11 @@ private:
     std::map<uint32_t, std::vector<uint8_t>> metaDataCache_;
     Rect crop_ = {0, 0, 0, 0};
     std::atomic<bool> isBufferDeleteFromCache = false;
+    bool isReclaimed_ = false;
+    using MemMgrFunctionPoint = int32_t(*)(int32_t, int32_t);
+    MemMgrFunctionPoint reclaimFunc_ = nullptr;
+    MemMgrFunctionPoint resumeFunc_ = nullptr;
+    int32_t ownPid_ = -1;
 };
 } // namespace OHOS
 

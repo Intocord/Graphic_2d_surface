@@ -1563,6 +1563,9 @@ GSError BufferQueue::CleanCache(bool cleanAll, uint32_t *bufSeqNum)
         }
     }
     std::unique_lock<std::mutex> lock(mutex_);
+    if (bufSeqNum) {
+        MarkBufferReclaimableById(*bufSeqNum);
+    }
     ClearLocked(lock);
     waitReqCon_.notify_all();
     return GSERROR_OK;
@@ -2205,4 +2208,18 @@ GSError BufferQueue::SetCycleBuffersNumber(uint32_t cycleBuffersNumber)
     rotatingBufferNumber_ = cycleBuffersNumber;
     return GSERROR_OK;
 }
+
+void BufferQueue::MarkBufferReclaimableById(uint32_t sequence)
+{
+    auto it = bufferQueueCache_.find(sequence);
+    if (it != bufferQueueCache_.end()) {
+        auto buffer = bufferQueueCache_[sequence].buffer;
+        if (buffer != nullptr) {
+            SURFACE_TRACE_NAME_FMT("MarkBufferReclaimableById name: %s, queueId: %" PRIu64 " fd: %d size: %u",
+                name_.c_str(), uniqueId_, buffer->GetFileDescriptor(), buffer->GetSize());
+            buffer->AddReclaimMark();
+        }
+    }
+}
+
 }; // namespace OHOS
