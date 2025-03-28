@@ -357,4 +357,50 @@ HWTEST_F(SurfaceBufferImplTest, BufferDeleteFromCacheFlag001, Function | MediumT
     buffer->SetBufferDeleteFromCacheFlag(false);
     ASSERT_EQ(buffer->GetBufferDeleteFromCacheFlag(), false);
 }
+
+/*
+* Function: TryReclaim
+* Type: Function
+* Rank: Important(2)
+* EnvConditions: N/A
+* CaseDescription: 1. new SurfaceBufferImpl
+*                  2. call TryReclaim and check ret
+*                  3. call IsReclaimed and check ret
+ */
+HWTEST_F(SurfaceBufferImplTest, TryReclaim001, Function | MediumTest | Level2)
+{
+    buffer = new SurfaceBufferImpl();
+    ASSERT_EQ(buffer->TryReclaim(), GSERROR_INVALID_ARGUMENTS);
+    ASSERT_EQ(buffer->IsReclaimed(), false);
+}
+
+/*
+* Function: TryResumeIfNeeded
+* Type: Function
+* Rank: Important(2)
+* EnvConditions: N/A
+* CaseDescription: 1. new SurfaceBufferImpl
+*                  2. call TryResumeIfNeeded and check ret
+*                  3. call IsReclaimed and check ret
+ */
+HWTEST_F(SurfaceBufferImplTest, TryResumeIfNeeded001, Function | MediumTest | Level2)
+{
+    buffer = new SurfaceBufferImpl();
+    ASSERT_EQ(buffer->TryResumeIfNeeded(), GSERROR_INVALID_OPERATING);
+    ASSERT_EQ(buffer->IsReclaimed(), false);
+}
+
+/*
+* Function: IsReclaimed
+* Type: Function
+* Rank: Important(2)
+* EnvConditions: N/A
+* CaseDescription: 1. new SurfaceBufferImpl
+*                  2. call IsReclaimed and check ret
+ */
+HWTEST_F(SurfaceBufferImplTest, IsReclaimed001, Function | MediumTest | Level2)
+{
+    buffer = new SurfaceBufferImpl();
+    ASSERT_EQ(buffer->IsReclaimed(), false);
+}
 }

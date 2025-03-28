@@ -15,6 +15,7 @@
 
 #include "surface_buffer_impl.h"
 
+#include <dlfcn.h>
 #include <mutex>
 
 #include <message_parcel.h>
@@ -74,6 +75,8 @@ constexpr int32_t INVALID_ARGUMENT = -1;
 constexpr uint64_t INVALID_PHYADDR = 0;
 constexpr uint32_t INVALID_SIZE = 0;
 constexpr uint64_t INVALID_USAGE = std::numeric_limits<std::uint64_t>::max();
+const std::string MEMMGR_SO = "libmemmgrclient.z.so";
+constexpr int32_t MAX_RETRY_TIMES = 3;
 }
 
 sptr<SurfaceBuffer> SurfaceBuffer::Create()
@@ -98,7 +101,48 @@ SurfaceBufferImpl::SurfaceBufferImpl()
     }
     metaDataCache_.clear();
     bedata_ = new BufferExtraDataImpl;
+    InitMemMgrMembers();
+
     BLOGD("SurfaceBufferImpl ctor, seq: %{public}u", sequenceNumber_);
+}
+
+void SurfaceBufferImpl::InitMemMgrMembers()
+{
+    if (initMemMgrSucceed_.load()) {
+        return;
+    }
+    for (int32_t retryCount = 0; !initMemMgrSucceed_.load() && retryCount < MAX_RETRY_TIMES; ++retryCount) {
+        libMemMgrClientHandle_ = dlopen(MEMMGR_SO.c_str(), RTLD_NOW);
+        if (!libMemMgrClientHandle_) {
+            BLOGE("dlopen libmemmgrclient failed");
+            continue;
+        }
+        void *reclaim = dlsym(libMemMgrClientHandle_, "reclaim");
+        if (!reclaim) {
+            BLOGE("dlsym reclaim failed");
+            dlclose(libMemMgrClientHandle_);
+            libMemMgrClientHandle_ = nullptr;
+            continue;
+        }
+        reclaimFunc_ = reinterpret_cast<MemMgrFunctionPtr>(reclaim);
+        void *resume = dlsym(libMemMgrClientHandle_, "resume");
+        if (!resume) {
+            BLOGE("dlsym resume failed");
+            dlclose(libMemMgrClientHandle_);
+            libMemMgrClientHandle_ = nullptr;
+            continue;
+        }
+        resumeFunc_ = reinterpret_cast<MemMgrFunctionPtr>(resume);
+        ownPid_ = getpid();
+        if (ownPid_ < 0) {
+            BLOGE("ownPid_(%{public}d) is invaid", ownPid_);
+            dlclose(libMemMgrClientHandle_);
+            libMemMgrClientHandle_ = nullptr;
+            continue;
+        }
+        initMemMgrSucceed_ = true;
+    }
+    BLOGI("InitMemMgrMembers %{public}s", initMemMgrSucceed_.load() ? "succeed" : "failed");
 }
 
 SurfaceBufferImpl::SurfaceBufferImpl(uint32_t seqNum)
@@ -113,6 +157,9 @@ SurfaceBufferImpl::~SurfaceBufferImpl()
 {
     BLOGD("~SurfaceBufferImpl dtor, seq: %{public}u", sequenceNumber_);
     FreeBufferHandleLocked();
+    if (libMemMgrClientHandle_) {
+        dlclose(libMemMgrClientHandle_);
+    }
 }
 
 bool SurfaceBufferImpl::MetaDataCachedLocked(const uint32_t key, const std::vector<uint8_t>& value)
@@ -736,4 +783,60 @@ bool SurfaceBufferImpl::GetBufferDeleteFromCacheFlag() const
     return isBufferDeleteFromCache;
 }
 
+GSError SurfaceBufferImpl::TryReclaim()
+{
+    if (!reclaimFunc_ || ownPid_ < 0) {
+        return GSERROR_INVALID_ARGUMENTS;
+    }
+    if (isReclaimed_) {
+        return GSERROR_INVALID_OPERATING;
+    }
+
+    int32_t fd = -1;
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        if (handle_ == nullptr) {
+            return GSERROR_INVALID_ARGUMENTS;
+        }
+        fd = handle_->fd;
+    }
+    if (fd < 0) {
+        return GSERROR_INVALID_ARGUMENTS;
+    }
+
+    int32_t ret = reclaimFunc_(ownPid_, fd);
+    isReclaimed_ = (ret == 0 ? true : false);
+    return (ret == 0 ? GSERROR_OK : GSERROR_API_FAILED);
+}
+
+GSError SurfaceBufferImpl::TryResumeIfNeeded()
+{
+    if (!resumeFunc_ || ownPid_ < 0) {
+        return GSERROR_INVALID_ARGUMENTS;
+    }
+    if (!isReclaimed_) {
+        return GSERROR_INVALID_OPERATING;
+    }
+
+    int32_t fd = -1;
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        if (handle_ == nullptr) {
+            return GSERROR_INVALID_ARGUMENTS;
+        }
+        fd = handle_->fd;
+    }
+    if (fd < 0) {
+        return GSERROR_INVALID_ARGUMENTS;
+    }
+
+    int32_t ret = resumeFunc_(ownPid_, fd);
+    isReclaimed_ = (ret == 0 ? false : true);
+    return (ret == 0 ? GSERROR_OK : GSERROR_API_FAILED);
+}
+
+bool SurfaceBufferImpl::IsReclaimed()
+{
+    return isReclaimed_;
+}
 } // namespace OHOS

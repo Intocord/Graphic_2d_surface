@@ -939,4 +939,21 @@ HWTEST_F(BufferQueueTest, SetTransformHint001, Function | MediumTest | Level2)
     transformHint = GraphicTransformType::GRAPHIC_ROTATE_NONE;
     ASSERT_EQ(bq->SetTransformHint(transformHint, producerId), OHOS::GSERROR_OK);
 }
+
+/*
+* Function: MarkBufferReclaimableByIdLocked
+* Type: Function
+* Rank: Important(2)
+* EnvConditions: N/A
+* CaseDescription: 1. call MarkBufferReclaimableByIdLocked and check value
+*/
+HWTEST_F(BufferQueueTest, MarkBufferReclaimableByIdLocked001, Function | MediumTest | Level2)
+{
+    uint32_t sequence = 0;
+    if (bq->bufferQueueCache_.size() > 0) {
+        sequence = static_cast<uint32_t>(bq->bufferQueueCache_.size() - 1);
+        bq->MarkBufferReclaimableByIdLocked(sequence);
+        ASSERT_EQ(sequence, static_cast<uint32_t>(bq->bufferQueueCache_.size() - 1));
+    }
+}
 }
