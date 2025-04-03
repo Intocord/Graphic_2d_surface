@@ -277,6 +277,8 @@ private:
         std::map<uint32_t, sptr<SurfaceBuffer>> &surfaceBufferCache);
     void DeleteFreeListCacheLocked(uint32_t sequence);
 
+    void MarkBufferReclaimableByIdLocked(uint32_t sequence);
+
     int32_t defaultWidth_ = 0;
     int32_t defaultHeight_ = 0;
     uint64_t defaultUsage_ = 0;
@@ -312,7 +314,6 @@ private:
     bool isValidStatus_ = true;
     bool producerCacheClean_ = false;
     const bool isLocalRender_;
-    const bool isUniRender_;
     uint32_t lastFlusedSequence_ = 0;
     sptr<SyncFence> lastFlusedFence_;
     wptr<ConsumerSurfaceDelegator> wpCSurfaceDelegator_;

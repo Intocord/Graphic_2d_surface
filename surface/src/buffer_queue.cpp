@@ -23,7 +23,6 @@
 #include <cinttypes>
 #include <unistd.h>
 #include <parameters.h>
-#include <sys/prctl.h>
 
 #include "acquire_fence_manager.h"
 #include "buffer_utils.h"
@@ -38,6 +37,8 @@
 #include "surface_utils.h"
 #include "surface_trace.h"
 #include "v2_0/buffer_handle_meta_key_type.h"
+
+#define DMA_BUF_SET_TYPE _IOW(DMA_BUF_BASE, 2, const char *)
 
 namespace OHOS {
 namespace {
@@ -82,16 +83,8 @@ static bool IsLocalRender()
     return result;
 }
 
-static bool IsUniRender()
-{
-    char name[32];
-    prctl(PR_GET_NAME, name);
-    return strcmp(name, "RSUniRenderThre") == 0;
-}
-
 BufferQueue::BufferQueue(const std::string &name)
-    : name_(name), uniqueId_(GetUniqueIdImpl()), isLocalRender_(IsLocalRender()),
-    isUniRender_(IsUniRender())
+    : name_(name), uniqueId_(GetUniqueIdImpl()), isLocalRender_(IsLocalRender())
 {
     BLOGD("BufferQueue ctor, uniqueId: %{public}" PRIu64 ".", uniqueId_);
     acquireLastFlushedBufSequence_ = INVALID_SEQUENCE;
@@ -483,10 +476,6 @@ GSError BufferQueue::ReuseBuffer(const BufferRequestConfig &config, sptr<BufferE
     }
 
     SURFACE_TRACE_NAME_FMT("%s:%u", name_.c_str(), retval.sequence);
-    if (IsTagEnabled(HITRACE_TAG_GRAPHIC_AGP) && isUniRender_) {
-        static SyncFenceTracker releaseFenceThread("Release Fence");
-        releaseFenceThread.TrackFence(retval.fence);
-    }
     return GSERROR_OK;
 }
 
@@ -748,10 +737,6 @@ GSError BufferQueue::DoFlushBufferLocked(uint32_t sequence, sptr<BufferExtraData
 
     SetDesiredPresentTimestampAndUiTimestamp(sequence, config.desiredPresentTimestamp, config.timestamp);
     lastFlushedDesiredPresentTimeStamp_ = bufferQueueCache_[sequence].desiredPresentTimestamp;
-    bool traceTag = IsTagEnabled(HITRACE_TAG_GRAPHIC_AGP);
-    if (isUniRender_) {
-        AcquireFenceTracker::TrackFence(fence, traceTag);
-    }
     // if you need dump SurfaceBuffer to file, you should execute hdc shell param set persist.dumpbuffer.enabled 1
     // and reboot your device
     static bool dumpBufferEnabled = system::GetParameter("persist.dumpbuffer.enabled", "0") != "0";
@@ -1593,6 +1578,9 @@ GSError BufferQueue::CleanCache(bool cleanAll, uint32_t *bufSeqNum)
         }
     }
     std::unique_lock<std::mutex> lock(mutex_);
+    if (!cleanAll && bufSeqNum != nullptr) {
+        MarkBufferReclaimableByIdLocked(*bufSeqNum);
+    }
     ClearLocked(lock);
     waitReqCon_.notify_all();
     return GSERROR_OK;
@@ -2331,5 +2319,19 @@ GSError BufferQueue::PreAllocBuffers(const BufferRequestConfig &config, uint32_t
         }
     }
     return GSERROR_OK;
+}
+void BufferQueue::MarkBufferReclaimableByIdLocked(uint32_t sequence)
+{
+    auto it = bufferQueueCache_.find(sequence);
+    if (it != bufferQueueCache_.end()) {
+        auto buffer = bufferQueueCache_[sequence].buffer;
+        if (buffer != nullptr) {
+            SURFACE_TRACE_NAME_FMT("MarkBufferReclaimableByIdLocked name: %s, queueId: %" PRIu64 " fd: %d size: %u",
+                name_.c_str(), uniqueId_, buffer->GetFileDescriptor(), buffer->GetSize());
+            int32_t ret = ioctl(buffer->GetFileDescriptor(), DMA_BUF_SET_TYPE, "last_buffer");
+            BLOGI("MarkBufferReclaimable fd=%{public}d, type=last_buffer, ret=%{public}d",
+                buffer->GetFileDescriptor(), ret);
+        }
+    }
 }
 }; // namespace OHOS
