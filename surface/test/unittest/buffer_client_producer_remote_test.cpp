@@ -807,8 +807,10 @@ HWTEST_F(BufferClientProducerRemoteTest, UnRegisterPropertyListener001, Function
 * Type: Function
 * Rank: Important(1)
 * EnvConditions: N/A
-* CaseDescription: 1. call PreAllocBuffers and check the ret
- */
+* CaseDescription: 1. preSetUp: call PreAllocBuffers and check the ret
+*                  2. operation: clents sends config to producer
+*                  3. result: All server-side asynchronous execution results return sucess
+*/
 HWTEST_F(BufferClientProducerRemoteTest, PreAllocBuffers001, Function | MediumTest | Level2)
 {
     BufferRequestConfig requestConfigTmp = {

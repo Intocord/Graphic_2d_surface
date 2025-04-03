@@ -123,10 +123,10 @@ public:
     GSError ConnectStrictly() override;
     GSError DisconnectStrictly() override;
     /*
-    1、The interface needs to be used before requestBuffer;otherwise,the buffer is already allocated,
-        causing the preAlloc interface to fail to optimize the buffer allocation time；
-    2、The specifications of the SurfaceBuffer preAlloc cannot exceed the size of the bufferQueueCache;
-    3、The interface is an asynchronous interface;
+    1.The interface needs to be used before requestBuffer;otherwise,the buffer is already allocated,
+        causing the preAlloc interface to fail to optimize the buffer allocation time;
+    2.The specifications of the SurfaceBuffer preAlloc cannot exceed the size of the bufferQueueCache;
+    3.The interface is an asynchronous interface;
     */
     GSError PreAllocBuffers(const BufferRequestConfig &config, uint32_t allocBufferCount) override;
 private:

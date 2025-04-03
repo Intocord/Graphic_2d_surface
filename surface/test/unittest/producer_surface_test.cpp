@@ -2547,11 +2547,13 @@ HWTEST_F(ProducerSurfaceTest, UnRegisterPropertyListenerInner001, Function | Med
 }
 
 /*
-* Function: PreAllocBuffersTest1
+* Function: PreAllocBuffers
 * Type: Function
-* Rank: Important(2)
+* Rank: Important(1)
 * EnvConditions: N/A
-* CaseDescription: 1. call PreAllocBuffers and check ret
+* CaseDescription: 1. preSetUp: producer calls PreAllocBuffers and check the ret
+*                  2. operation: producer sends valid config to bufferQueue then RequestBuffer
+*                  3. result: bufferQueue return GSERROR_OK
 */
 HWTEST_F(ProducerSurfaceTest, PreAllocBuffersTest1, Function | MediumTest | Level2)
 {
@@ -2589,11 +2591,13 @@ HWTEST_F(ProducerSurfaceTest, PreAllocBuffersTest1, Function | MediumTest | Leve
 }
 
 /*
-* Function: PreAllocBuffersTest2
+* Function: PreAllocBuffers
 * Type: Function
-* Rank: Important(2)
+* Rank: Important(1)
 * EnvConditions: N/A
-* CaseDescription: 1. call PreAllocBuffers and check ret
+* CaseDescription: 1. preSetUp: producer calls PreAllocBuffers and check the ret
+*                  2. operation: producer sends valid config to bufferQueue
+*                  3. result: bufferQueue return GSERROR_OK
 */
 HWTEST_F(ProducerSurfaceTest, PreAllocBuffersTest2, Function | MediumTest | Level2)
 {
@@ -2623,11 +2627,13 @@ HWTEST_F(ProducerSurfaceTest, PreAllocBuffersTest2, Function | MediumTest | Leve
 }
 
 /*
-* Function: PreAllocBuffersTest3
+* Function: PreAllocBuffers
 * Type: Function
-* Rank: Important(2)
+* Rank: Important(1)
 * EnvConditions: N/A
-* CaseDescription: 1. call PreAllocBuffers and check ret
+* CaseDescription: 1. preSetUp: calls RequestBuffer with max queue size, then calls PreAllocBuffers and check the ret
+*                  2. operation: producer sends non-zero allocBufferCount config to bufferQueue then RequestBuffer
+*                  3. result: calls RequestBuffer return ok, calls RequestBuffer return buffer queue full
 */
 HWTEST_F(ProducerSurfaceTest, PreAllocBuffersTest3, Function | MediumTest | Level2)
 {
@@ -2663,11 +2669,13 @@ HWTEST_F(ProducerSurfaceTest, PreAllocBuffersTest3, Function | MediumTest | Leve
 }
 
 /*
-* Function: PreAllocBuffersTest4
+* Function: PreAllocBuffers
 * Type: Function
-* Rank: Important(2)
+* Rank: Important(1)
 * EnvConditions: N/A
-* CaseDescription: 1. call PreAllocBuffers and check ret
+* CaseDescription: 1. preSetUp: calls PreAllocBuffers with max queue size, then calls RequestBuffer and check the ret
+*                  2. operation: producer sends valid config to bufferQueue then RequestBuffer
+*                  3. result: calls PreAllocBuffers return ok, calls RequestBuffer return ok
 */
 HWTEST_F(ProducerSurfaceTest, PreAllocBuffersTest4, Function | MediumTest | Level2)
 {
@@ -2704,11 +2712,13 @@ HWTEST_F(ProducerSurfaceTest, PreAllocBuffersTest4, Function | MediumTest | Leve
 }
 
 /*
-* Function: PreAllocBuffersTest5
+* Function: PreAllocBuffers
 * Type: Function
-* Rank: Important(2)
+* Rank: Important(1)
 * EnvConditions: N/A
-* CaseDescription: 1. call PreAllocBuffers and check ret
+* CaseDescription: 1. preSetUp: calls PreAllocBuffers and check the ret
+*                  2. operation: calls PreAllocBuffers, then calls PreAllocBuffers with new valid config
+*                  3. result: calls PreAllocBuffers return ok, calls RequestBuffer return ok
 */
 HWTEST_F(ProducerSurfaceTest, PreAllocBuffersTest5, Function | MediumTest | Level2)
 {
@@ -2753,11 +2763,13 @@ HWTEST_F(ProducerSurfaceTest, PreAllocBuffersTest5, Function | MediumTest | Leve
 }
 
 /*
-* Function: PreAllocBuffersTest6
+* Function: PreAllocBuffers
 * Type: Function
-* Rank: Important(2)
+* Rank: Important(1)
 * EnvConditions: N/A
-* CaseDescription: 1. call PreAllocBuffers and check ret
+* CaseDescription: 1. preSetUp: calls PreAllocBuffers and check the ret
+*                  2. operation: calls PreAllocBuffers with invalid allocBufferCount/width/height/format config
+*                  3. result: calls PreAllocBuffers return ok, calls RequestBuffer return ok
 */
 HWTEST_F(ProducerSurfaceTest, PreAllocBuffersTest6, Function | MediumTest | Level2)
 {

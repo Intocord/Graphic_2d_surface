@@ -943,9 +943,11 @@ HWTEST_F(BufferQueueTest, SetTransformHint001, Function | MediumTest | Level2)
 /*
 * Function: PreAllocBuffers
 * Type: Function
-* Rank: Important(2)
+* Rank: Important(1)
 * EnvConditions: N/A
-* CaseDescription: 1. call PreAllocBuffers and check value
+* CaseDescription: 1. preSetUp: producer calls PreAllocBuffers and check the ret
+*                  2. operation: producer sends invalid width/height/format/allocBufferCount config to bufferQueue
+*                  3. result: bufferQueue return GSERROR_INVALID_ARGUMENTS
 */
 HWTEST_F(BufferQueueTest, PreAllocBuffers, Function | MediumTest | Level2)
 {

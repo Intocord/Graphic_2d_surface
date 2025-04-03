@@ -1060,7 +1060,7 @@ void BufferQueue::OnBufferDeleteForRS(uint32_t sequence)
 
 void BufferQueue::DeleteFreeListCacheLocked(uint32_t sequence)
 {
-    for (auto iter = freeList_.begin(); iter != freeList_.end(); iter++) {
+    for (auto iter = freeList_.begin(); iter != freeList_.end(); ++iter) {
         if (sequence == *iter) {
             freeList_.erase(iter);
             break;
@@ -1072,7 +1072,7 @@ void BufferQueue::DeleteBufferInCacheNoWaitForAllocatingState(uint32_t sequence)
 {
     auto it = bufferQueueCache_.find(sequence);
     if (it != bufferQueueCache_.end()) {
-        if (bufferQueueCache_[sequence].isPreAllocBuffer) {
+        if (it->second.isPreAllocBuffer) {
             bufferQueueCache_.erase(it);
             DeleteFreeListCacheLocked(sequence);
             return;
@@ -2267,13 +2267,6 @@ void BufferQueue::AllocBuffers(const BufferRequestConfig &config, uint32_t alloc
             surfaceBufferCache[sequence] = bufferImpl;
             continue;
         }
-
-        ret = bufferImpl->Map();
-        if (ret == GSERROR_OK) {
-            surfaceBufferCache[sequence] = bufferImpl;
-        } else {
-            BLOGE("Map failed, seq:%{public}u, ret:%{public}d, queId: %{public}" PRIu64 ".", sequence, ret, uniqueId_);
-        }
     }
 }
 
@@ -2299,7 +2292,7 @@ GSError BufferQueue::PreAllocBuffers(const BufferRequestConfig &config, uint32_t
     AllocBuffers(config, allocBufferCount, surfaceBufferCache);
     {
         std::lock_guard<std::mutex> lockGuard(mutex_);
-        for (auto iter = surfaceBufferCache.begin(); iter != surfaceBufferCache.end(); iter++) {
+        for (auto iter = surfaceBufferCache.begin(); iter != surfaceBufferCache.end(); ++iter) {
             if (bufferQueueCache_.size() >= bufferQueueSize_) {
                 BLOGW("CacheSize: %{public}zu, QueueSize: %{public}d, allocBufferCount: %{public}zu,"
                    " queId: %{public}" PRIu64, bufferQueueCache_.size(), bufferQueueSize_,
