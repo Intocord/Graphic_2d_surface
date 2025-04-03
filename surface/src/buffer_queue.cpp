@@ -1131,7 +1131,7 @@ GSError BufferQueue::AttachBufferUpdateStatus(std::unique_lock<std::mutex> &lock
         mapIter->second.state = BUFFER_STATE_ATTACHED;
     } else {
         waitAttachCon_.wait_for(lock, std::chrono::milliseconds(timeOut),
-            [this, sequence]() { return (mapIter->second.state == BUFFER_STATE_RELEASED); });
+            [this, mapIter]() { return (mapIter->second.state == BUFFER_STATE_RELEASED); });
         if (mapIter->second.state == BUFFER_STATE_RELEASED) {
             mapIter->second.state = BUFFER_STATE_ATTACHED;
         } else {
