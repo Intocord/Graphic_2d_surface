@@ -163,6 +163,7 @@ public:
     *        GSERROR_CONSUMER_DISCONNECTED.
     */
     GSError DisconnectStrictly() override;
+    GSError PreAllocBuffers(const BufferRequestConfig &config, uint32_t allocBufferCount) override;
 private:
     GSError PropertyChangeCallback(const SurfaceProperty& property);
     GSError RegisterPropertyListenerInner(OnPropertyChangeFunc func, uint64_t producerId);

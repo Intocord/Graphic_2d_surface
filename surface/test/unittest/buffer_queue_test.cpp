@@ -941,6 +941,52 @@ HWTEST_F(BufferQueueTest, SetTransformHint001, Function | MediumTest | Level2)
 }
 
 /*
+* Function: PreAllocBuffers
+* Type: Function
+* Rank: Important(2)
+* EnvConditions: N/A
+* CaseDescription: 1. call PreAllocBuffers and check value
+*/
+HWTEST_F(BufferQueueTest, PreAllocBuffers, Function | MediumTest | Level2)
+{
+    BufferRequestConfig requestConfigTmp = {
+        .width = 0x0,
+        .height = 0x100,
+        .format = GRAPHIC_PIXEL_FMT_RGBA_8888,
+        .usage = BUFFER_USAGE_CPU_READ | BUFFER_USAGE_CPU_WRITE | BUFFER_USAGE_MEM_DMA,
+    };
+    uint32_t allocBufferCount = 3;
+    GSError ret = bq->PreAllocBuffers(requestConfigTmp, allocBufferCount);
+    ASSERT_EQ(ret, OHOS::GSERROR_INVALID_ARGUMENTS);
+
+    requestConfigTmp = {
+        .width = 0x100,
+        .height = 0x0,
+        .format = GRAPHIC_PIXEL_FMT_RGBA_8888,
+        .usage = BUFFER_USAGE_CPU_READ | BUFFER_USAGE_CPU_WRITE | BUFFER_USAGE_MEM_DMA,
+    };
+    ret = bq->PreAllocBuffers(requestConfigTmp, allocBufferCount);
+    ASSERT_EQ(ret, OHOS::GSERROR_INVALID_ARGUMENTS);
+
+    requestConfigTmp = {
+        .width = 0x100,
+        .height = 0x100,
+        .format = GRAPHIC_PIXEL_FMT_BUTT,
+        .usage = BUFFER_USAGE_CPU_READ | BUFFER_USAGE_CPU_WRITE | BUFFER_USAGE_MEM_DMA,
+    };
+    ret = bq->PreAllocBuffers(requestConfigTmp, allocBufferCount);
+    ASSERT_EQ(ret, OHOS::GSERROR_INVALID_ARGUMENTS);
+
+    requestConfigTmp = {
+        .width = 0x100,
+        .height = 0x100,
+        .format = GRAPHIC_PIXEL_FMT_RGBA_8888,
+        .usage = BUFFER_USAGE_CPU_READ | BUFFER_USAGE_CPU_WRITE | BUFFER_USAGE_MEM_DMA,
+    };
+    allocBufferCount = 0;
+    ret = bq->PreAllocBuffers(requestConfigTmp, allocBufferCount);
+    ASSERT_EQ(ret, OHOS::GSERROR_INVALID_ARGUMENTS);
+}
 * Function: MarkBufferReclaimableByIdLocked
 * Type: Function
 * Rank: Important(2)
