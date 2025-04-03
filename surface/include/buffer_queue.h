@@ -310,7 +310,6 @@ private:
     bool producerCacheClean_ = false;
     const bool isLocalRender_;
     uint32_t lastFlusedSequence_ = 0;
-    sptr<SyncFence> lastFlusedFence_;
     wptr<ConsumerSurfaceDelegator> wpCSurfaceDelegator_;
     bool isCpuAccessable_ = false;
     GraphicTransformType transformHint_ = GraphicTransformType::GRAPHIC_ROTATE_NONE;
