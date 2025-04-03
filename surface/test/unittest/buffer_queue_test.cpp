@@ -941,6 +941,56 @@ HWTEST_F(BufferQueueTest, SetTransformHint001, Function | MediumTest | Level2)
 }
 
 /*
+* Function: PreAllocBuffers
+* Type: Function
+* Rank: Important(1)
+* EnvConditions: N/A
+* CaseDescription: 1. preSetUp: producer calls PreAllocBuffers and check the ret
+*                  2. operation: producer sends invalid width/height/format/allocBufferCount config to bufferQueue
+*                  3. result: bufferQueue return GSERROR_INVALID_ARGUMENTS
+*/
+HWTEST_F(BufferQueueTest, PreAllocBuffers, Function | MediumTest | Level2)
+{
+    BufferRequestConfig requestConfigTmp = {
+        .width = 0x0,
+        .height = 0x100,
+        .format = GRAPHIC_PIXEL_FMT_RGBA_8888,
+        .usage = BUFFER_USAGE_CPU_READ | BUFFER_USAGE_CPU_WRITE | BUFFER_USAGE_MEM_DMA,
+    };
+    uint32_t allocBufferCount = 3;
+    GSError ret = bq->PreAllocBuffers(requestConfigTmp, allocBufferCount);
+    ASSERT_EQ(ret, OHOS::GSERROR_INVALID_ARGUMENTS);
+
+    requestConfigTmp = {
+        .width = 0x100,
+        .height = 0x0,
+        .format = GRAPHIC_PIXEL_FMT_RGBA_8888,
+        .usage = BUFFER_USAGE_CPU_READ | BUFFER_USAGE_CPU_WRITE | BUFFER_USAGE_MEM_DMA,
+    };
+    ret = bq->PreAllocBuffers(requestConfigTmp, allocBufferCount);
+    ASSERT_EQ(ret, OHOS::GSERROR_INVALID_ARGUMENTS);
+
+    requestConfigTmp = {
+        .width = 0x100,
+        .height = 0x100,
+        .format = GRAPHIC_PIXEL_FMT_BUTT,
+        .usage = BUFFER_USAGE_CPU_READ | BUFFER_USAGE_CPU_WRITE | BUFFER_USAGE_MEM_DMA,
+    };
+    ret = bq->PreAllocBuffers(requestConfigTmp, allocBufferCount);
+    ASSERT_EQ(ret, OHOS::GSERROR_INVALID_ARGUMENTS);
+
+    requestConfigTmp = {
+        .width = 0x100,
+        .height = 0x100,
+        .format = GRAPHIC_PIXEL_FMT_RGBA_8888,
+        .usage = BUFFER_USAGE_CPU_READ | BUFFER_USAGE_CPU_WRITE | BUFFER_USAGE_MEM_DMA,
+    };
+    allocBufferCount = 0;
+    ret = bq->PreAllocBuffers(requestConfigTmp, allocBufferCount);
+    ASSERT_EQ(ret, OHOS::GSERROR_INVALID_ARGUMENTS);
+}
+
+/*
 * Function: MarkBufferReclaimableByIdLocked
 * Type: Function
 * Rank: Important(2)
