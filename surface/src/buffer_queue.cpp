@@ -1188,7 +1188,7 @@ GSError BufferQueue::AttachBufferToQueueLocked(sptr<SurfaceBuffer> buffer, Invok
         }
     }
     AttachBufferUpdateBufferInfo(buffer, needMap);
-    mapIter->second = ele;
+    bufferQueueCache_[sequence] = ele;
     return GSERROR_OK;
 }
 
