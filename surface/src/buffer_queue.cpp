@@ -1290,13 +1290,13 @@ GSError BufferQueue::AttachBuffer(sptr<SurfaceBuffer> &buffer, int32_t timeOut)
         int32_t freeSize = static_cast<int32_t>(dirtyList_.size() + freeList_.size());
         if (freeSize >= usedSize - queueSize + 1) {
             DeleteBuffersLocked(usedSize - queueSize + 1, lock);
-            mapIter->second = ele;
+            bufferQueueCache_[sequence] = ele;
             return GSERROR_OK;
         } else {
             BLOGN_FAILURE_RET(GSERROR_OUT_OF_RANGE);
         }
     } else {
-        mapIter->second = ele;
+        bufferQueueCache_[sequence] = ele;
         return GSERROR_OK;
     }
 }
