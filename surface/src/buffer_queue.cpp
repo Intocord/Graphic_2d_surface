@@ -1124,15 +1124,15 @@ void BufferQueue::DeleteBuffersLocked(int32_t count, std::unique_lock<std::mutex
     }
 }
 
-GSError BufferQueue::AttachBufferUpdateStatus(std::unique_lock<std::mutex> &lock, uint32_t sequence, int32_t timeOut)
+GSError BufferQueue::AttachBufferUpdateStatus(std::unique_lock<std::mutex> &lock, uint32_t sequence,
+    int32_t timeOut, std::map<uint32_t, BufferElement>::iterator &mapIter)
 {
-    auto mapIter = bufferQueueCache_.find(sequence);
     BufferState state = mapIter->second.state;
     if (state == BUFFER_STATE_RELEASED) {
         mapIter->second.state = BUFFER_STATE_ATTACHED;
     } else {
         waitAttachCon_.wait_for(lock, std::chrono::milliseconds(timeOut),
-            [mapIter]() { return (mapIter->second.state == BUFFER_STATE_RELEASED); });
+            [&mapIter]() { return (mapIter->second.state == BUFFER_STATE_RELEASED); });
         if (mapIter->second.state == BUFFER_STATE_RELEASED) {
             mapIter->second.state = BUFFER_STATE_ATTACHED;
         } else {
@@ -1271,7 +1271,7 @@ GSError BufferQueue::AttachBuffer(sptr<SurfaceBuffer> &buffer, int32_t timeOut)
     std::unique_lock<std::mutex> lock(mutex_);
     auto mapIter = bufferQueueCache_.find(sequence);
     if (mapIter != bufferQueueCache_.end()) {
-        return AttachBufferUpdateStatus(lock, sequence, timeOut);
+        return AttachBufferUpdateStatus(lock, sequence, timeOut, mapIter);
     }
 
     buffer->SetSurfaceBufferScalingMode(scalingMode_);
