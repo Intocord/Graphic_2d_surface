@@ -656,7 +656,7 @@ GSError BufferQueue::GetLastFlushedBuffer(sptr<SurfaceBuffer>& buffer,
         return SURFACE_ERROR_NOT_SUPPORT;
     }
 
-    fence = mapIter->second.fence;
+    fence = lastFlusedFence_;
     Rect damage = {};
     damage.w = buffer->GetWidth();
     damage.h = buffer->GetHeight();
@@ -734,6 +734,7 @@ GSError BufferQueue::DoFlushBufferLocked(uint32_t sequence, sptr<BufferExtraData
     mapIter->second.damages = config.damages;
     dirtyList_.push_back(sequence);
     lastFlusedSequence_ = sequence;
+    lastFlusedFence_ = fence;
     lastFlushedTransform_ = transform_;
     bufferSupportFastCompose_ = (bool)supportFastCompose;
 
