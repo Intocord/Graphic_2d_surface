@@ -39,7 +39,7 @@
           "//foundation/graphic/graphic_surface/utils/frame_report:frame_report",
           "//foundation/graphic/graphic_surface/utils/hebc_white_list:hebc_white_list",
           "//foundation/graphic/graphic_surface/surface:surface_static",
-          "//foundation/graphic/graphic_surface/sync_fence:sync_fence_static",
+          "//foundation/graphic/graphic_surface/sync_fence:sync_fence_static"
         ],
         "inner_kits": [
           {
