@@ -25,6 +25,7 @@ ohos_unittest("rs_frame_report_ext_test") {
   module_out_path = module_output_path
   sources = [ "rs_frame_report_ext_test.cpp" ]
   deps = [ ":rs_frame_report_ext_test_common" ]
+  external_deps = [ "hilog:libhilog" ]
 }
 
 config("rs_frame_report_ext_test_config") {
@@ -42,7 +43,7 @@ ohos_static_library("rs_frame_report_ext_test_common") {
   testonly = true
   public_configs = [ ":rs_frame_report_ext_test_config" ]
 
-  public_deps = [ "$graphic_surface_root/surface:surface" ]
+  public_deps = [ "$graphic_surface_root/surface:surface_static" ]
 
   subsystem_name = "graphic"
   part_name = "graphic_surface"
