@@ -62,7 +62,7 @@ ohos_static_library("surface_headers") {
 }
 
 ohos_shared_library("surface") {
-  deps = [":surface_static"]
+  deps = [ ":surface_static" ]
 
   sanitize = {
     boundary_sanitize = true
