@@ -65,7 +65,7 @@
           },
           {
             "type": "none",
-            "name": "//foundation/graphic/graphic_surface/surface::surface_static"
+            "name": "//foundation/graphic/graphic_surface/surface:surface_static"
           },
           {
             "type": "so",
