@@ -129,6 +129,11 @@ GSError BufferQueue::PopFromFreeListLocked(sptr<SurfaceBuffer> &buffer,
 {
     for (auto it = freeList_.begin(); it != freeList_.end(); it++) {
         auto mapIter = bufferQueueCache_.find(*it);
+        // 删除无效元素并继续
+        if (mapIter == bufferQueueCache_.end()) {
+            it = freeList_.erase(it);
+            continue;
+        }
         if (mapIter != bufferQueueCache_.end() && mapIter->second.config == config) {
             if (mapIter->first == acquireLastFlushedBufSequence_) {
                 continue;
@@ -159,14 +164,20 @@ GSError BufferQueue::PopFromFreeListLocked(sptr<SurfaceBuffer> &buffer,
 
 GSError BufferQueue::PopFromDirtyListLocked(sptr<SurfaceBuffer> &buffer)
 {
-    if (!dirtyList_.empty()) {
-        buffer = bufferQueueCache_[dirtyList_.front()].buffer;
-        dirtyList_.pop_front();
-        return GSERROR_OK;
-    } else {
+    if (dirtyList_.empty()) {
         buffer = nullptr;
         return GSERROR_NO_BUFFER;
     }
+    for (auto it = dirtyList_.begin(); it != dirtyList_.end(); it++) {
+        // 删除无效元素并继续
+        if (bufferQueueCache_.find(*it) == bufferQueueCache_.end()) {
+            it = dirtyList_.erase(it);
+            continue;
+        }
+    }
+    buffer = bufferQueueCache_[dirtyList_.front()].buffer;
+    dirtyList_.pop_front();
+    return GSERROR_OK;
 }
 
 GSError BufferQueue::CheckRequestConfig(const BufferRequestConfig &config)
@@ -836,8 +847,17 @@ GSError BufferQueue::AcquireBuffer(IConsumerSurface::AcquireBufferReturnValue &r
             LogAndTraceAllBufferInBufferQueueCache();
             return GSERROR_NO_BUFFER;
         }
-        int64_t frontDesiredPresentTimestamp = bufferQueueCache_[*frontSequence].desiredPresentTimestamp;
-        bool frontIsAutoTimestamp = bufferQueueCache_[*frontSequence].isAutoTimestamp;
+        // 防止dirtyList_被污染，bufferQueueCache_中找不到buffer的场景
+        while (bufferQueueCache_.find(*frontSequence) == bufferQueueCache_.end()) {
+            it = it.erase(it);
+            if (it == dirtyList_.end()) {
+                LogAndTraceAllBufferInBufferQueueCache();
+                return GSERROR_NO_BUFFER;
+            }
+        }
+        BufferElement& frontBufferElement = bufferQueueCache_.find(*frontSequence)->second;
+        int64_t frontDesiredPresentTimestamp = frontBufferElement.desiredPresentTimestamp;
+        bool frontIsAutoTimestamp = frontBufferElement.isAutoTimestamp;
         if (!frontIsAutoTimestamp && frontDesiredPresentTimestamp > expectPresentTimestamp
             && frontDesiredPresentTimestamp - ONE_SECOND_TIMESTAMP <= expectPresentTimestamp) {
             SURFACE_TRACE_NAME_FMT("Acquire no buffer ready");
@@ -846,7 +866,6 @@ GSError BufferQueue::AcquireBuffer(IConsumerSurface::AcquireBufferReturnValue &r
         }
         while (!(frontIsAutoTimestamp && !isUsingAutoTimestamp)
             && frontDesiredPresentTimestamp <= expectPresentTimestamp) {
-            BufferElement& frontBufferElement = bufferQueueCache_[*frontSequence];
             if (++frontSequence == dirtyList_.end()) {
                 BLOGD("Buffer seq(%{public}d) is the last buffer, do acquire.", dirtyList_.front());
                 break;
