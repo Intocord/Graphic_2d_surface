@@ -113,7 +113,7 @@ public:
      * empty until attachbuffer is used to fill the slot.
      * if isReserveSlot is true, it must used with AttachBufferToQueue together.
      */
-    GSError DetachBufferFromQueue(sptr<SurfaceBuffer> buffer, bool isReserveSlot = false) override;
+    GSError DetachBufferFromQueue(sptr<SurfaceBuffer> buffer, bool isReserveSlot = false, bool isBufferReserve = false) override;
     GraphicTransformType GetTransformHint() const override;
     GSError SetTransformHint(GraphicTransformType transformHint) override;
     inline bool IsBufferHold() override

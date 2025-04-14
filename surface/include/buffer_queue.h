@@ -209,7 +209,7 @@ public:
 
     void SetConnectedPid(int32_t connectedPid);
     GSError RequestAndDetachBuffer(const BufferRequestConfig& config, sptr<BufferExtraData>& bedata,
-        struct IBufferProducer::RequestBufferReturnValue& retval);
+        struct IBufferProducer::RequestBufferReturnValue& retval, bool isBufferReserve);
     GSError AttachAndFlushBuffer(sptr<SurfaceBuffer>& buffer, sptr<BufferExtraData>& bedata,
         const sptr<SyncFence>& fence, BufferFlushConfigWithDamages& config, bool needMap);
     GSError GetLastFlushedDesiredPresentTimeStamp(int64_t &lastFlushedDesiredPresentTimeStamp);
@@ -223,7 +223,7 @@ public:
 private:
     GSError AllocBuffer(sptr<SurfaceBuffer>& buffer, const BufferRequestConfig &config,
         std::unique_lock<std::mutex> &lock);
-    void DeleteBufferInCache(uint32_t sequence, std::unique_lock<std::mutex> &lock);
+    void DeleteBufferInCache(uint32_t sequence, std::unique_lock<std::mutex> &lock, bool isNeedDeleting = true);
 
     uint32_t GetUsedSize();
     void DeleteBuffersLocked(int32_t count, std::unique_lock<std::mutex> &lock);
@@ -263,9 +263,9 @@ private:
                               std::vector<BufferAndFence> &dropBuffers);
     void ReleaseDropBuffers(std::vector<BufferAndFence> &dropBuffers);
     void OnBufferDeleteForRS(uint32_t sequence);
-    void DeleteBufferInCacheNoWaitForAllocatingState(uint32_t sequence);
+    void DeleteBufferInCacheNoWaitForAllocatingState(uint32_t sequence, bool isNeedDeleting);
     void AddDeletingBuffersLocked(std::vector<uint32_t> &deletingBuffers);
-    GSError DetachBufferFromQueueLocked(uint32_t sequence, InvokerType invokerType,
+    GSError DetachBufferFromQueueLocked(struct IBufferProducer::RequestBufferReturnValue &retval, InvokerType invokerType,
         std::unique_lock<std::mutex> &lock, bool isReserveSlot);
     GSError AttachBufferToQueueLocked(sptr<SurfaceBuffer> buffer, InvokerType invokerType, bool needMap);
     GSError FlushBufferImprovedLocked(uint32_t sequence, sptr<BufferExtraData> &bedata,
@@ -339,6 +339,8 @@ private:
     uint32_t rotatingBufferNumber_ = 0;
     uint32_t detachReserveSlotNum_ = 0;
     int64_t lastConsumeTime_ = 0;
+    std::map<uint32_t, sptr<SurfaceBuffer>> cycleBufferCache_;
+    std::queue<uint32_t> detachReserveQueue_;
 };
 }; // namespace OHOS
 

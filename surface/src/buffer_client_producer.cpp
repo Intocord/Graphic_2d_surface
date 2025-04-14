@@ -94,7 +94,7 @@ GSError BufferClientProducer::CheckRetval(MessageParcel &reply)
 }
 
 GSError BufferClientProducer::RequestBufferCommon(const BufferRequestConfig &config, sptr<BufferExtraData> &bedata,
-                                                  RequestBufferReturnValue &retval, uint32_t command)
+                                                  RequestBufferReturnValue &retval, uint32_t command, bool &isBufferReserve)
 {
     DEFINE_MESSAGE_VARIABLES(arguments, reply, option);
 
@@ -129,6 +129,11 @@ GSError BufferClientProducer::RequestBufferCommon(const BufferRequestConfig &con
     if (!reply.ReadUInt32Vector(&retval.deletingBuffers)) {
         return GSERROR_BINDER;
     }
+    if (command == BUFFER_PRODUCER_REQUEST_AND_DETACH_BUFFER) {
+        if (!arguments.ReadBool(retval.isCycleBuffer)) {
+            return GSERROR_BINDER;
+        }
+    }
 
     return GSERROR_OK;
 }
@@ -136,7 +141,7 @@ GSError BufferClientProducer::RequestBufferCommon(const BufferRequestConfig &con
 GSError BufferClientProducer::RequestBuffer(const BufferRequestConfig &config, sptr<BufferExtraData> &bedata,
                                             RequestBufferReturnValue &retval)
 {
-    return RequestBufferCommon(config, bedata, retval, BUFFER_PRODUCER_REQUEST_BUFFER);
+    return RequestBufferCommon(config, bedata, retval, BUFFER_PRODUCER_REQUEST_BUFFER, false);
 }
 
 GSError BufferClientProducer::RequestBuffers(const BufferRequestConfig &config,
@@ -928,9 +933,9 @@ GSError BufferClientProducer::SetGlobalAlpha(int32_t alpha)
 }
 
 GSError BufferClientProducer::RequestAndDetachBuffer(const BufferRequestConfig& config,
-    sptr<BufferExtraData>& bedata, RequestBufferReturnValue& retval)
+    sptr<BufferExtraData>& bedata, RequestBufferReturnValue& retval, bool isBufferReserve)
 {
-    return RequestBufferCommon(config, bedata, retval, BUFFER_PRODUCER_REQUEST_AND_DETACH_BUFFER);
+    return RequestBufferCommon(config, bedata, retval, BUFFER_PRODUCER_REQUEST_AND_DETACH_BUFFER, isBufferReserve);
 }
 
 GSError BufferClientProducer::AttachAndFlushBuffer(sptr<SurfaceBuffer>& buffer, sptr<BufferExtraData>& bedata,

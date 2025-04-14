@@ -228,7 +228,10 @@ GSError ProducerSurface::AddCacheLocked(sptr<BufferExtraData>& bedataimpl,
 {
     // add cache
     if (retval.buffer != nullptr) {
-        bufferProducerCache_[retval.sequence] = retval.buffer;
+        auto it = bufferProducerCache_.find(retval.sequence);
+        if (it == bufferProducerCache_.end()) {
+            bufferProducerCache_[retval.sequence] = retval.buffer;
+        }
         ReleasePreCacheBuffer(static_cast<int>(bufferProducerCache_.size()));
         if (bufferName_ != "") {
             int fd = retval.buffer->GetFileDescriptor();
@@ -406,9 +409,10 @@ GSError ProducerSurface::AttachBufferToQueue(sptr<SurfaceBuffer> buffer)
     return ret;
 }
 
-GSError ProducerSurface::DetachBufferFromQueue(sptr<SurfaceBuffer> buffer, bool isReserveSlot)
+GSError ProducerSurface::DetachBufferFromQueue(sptr<SurfaceBuffer> buffer, bool isReserveSlot, bool isBufferReserve)
 {
     (void)isReserveSlot;
+    (void)isBufferReserve;
     if (buffer == nullptr || producer_ == nullptr) {
         return SURFACE_ERROR_UNKOWN;
     }
@@ -1157,7 +1161,7 @@ GSError ProducerSurface::UpdateCacheLocked(sptr<BufferExtraData>& bedataimpl,
 }
 
 GSError ProducerSurface::RequestAndDetachBuffer(sptr<SurfaceBuffer>& buffer, sptr<SyncFence>& fence,
-                                                BufferRequestConfig& config)
+                                                BufferRequestConfig& config, bool isBufferReserve)
 {
     if (producer_ == nullptr) {
         return GSERROR_INVALID_ARGUMENTS;
@@ -1166,7 +1170,7 @@ GSError ProducerSurface::RequestAndDetachBuffer(sptr<SurfaceBuffer>& buffer, spt
     sptr<BufferExtraData> bedataimpl = new BufferExtraDataImpl;
 
     std::lock_guard<std::mutex> lockGuard(mutex_);
-    GSError ret = producer_->RequestAndDetachBuffer(config, bedataimpl, retval);
+    GSError ret = producer_->RequestAndDetachBuffer(config, bedataimpl, retval, isBufferReserve);
     if (ret != GSERROR_OK) {
         if (ret == GSERROR_NO_CONSUMER) {
             CleanCacheLocked(false);
@@ -1185,6 +1189,9 @@ GSError ProducerSurface::RequestAndDetachBuffer(sptr<SurfaceBuffer>& buffer, spt
     UpdateCacheLocked(bedataimpl, retval, config);
     buffer = retval.buffer;
     fence = retval.fence;
+    if (retval.isCycleBuffer) {
+        bufferProducerCache_[retval.sequence] = retval.buffer;
+    }
 
     if (SetMetadataValue(buffer) != GSERROR_OK) {
         BLOGD("SetMetadataValue fail, uniqueId: %{public}" PRIu64 ".", queueId_);

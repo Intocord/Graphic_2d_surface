@@ -1071,21 +1071,23 @@ void BufferQueue::OnBufferDeleteForRS(uint32_t sequence)
     }
 }
 
-void BufferQueue::DeleteBufferInCacheNoWaitForAllocatingState(uint32_t sequence)
+void BufferQueue::DeleteBufferInCacheNoWaitForAllocatingState(uint32_t sequence, bool isNeedDeleting)
 {
     auto it = bufferQueueCache_.find(sequence);
     if (it != bufferQueueCache_.end()) {
         OnBufferDeleteForRS(sequence);
         BLOGD("DeleteBufferInCache seq: %{public}u, uniqueId: %{public}" PRIu64 ".", sequence, uniqueId_);
         bufferQueueCache_.erase(it);
-        deletingList_.push_back(sequence);
+        if (isNeedDeleting) {
+            deletingList_.push_back(sequence);
+        }
     }
 }
 
-void BufferQueue::DeleteBufferInCache(uint32_t sequence, std::unique_lock<std::mutex> &lock)
+void BufferQueue::DeleteBufferInCache(uint32_t sequence, std::unique_lock<std::mutex> &lock, bool isNeedDeleting)
 {
     isAllocatingBufferCon_.wait(lock, [this]() { return !isAllocatingBuffer_; });
-    DeleteBufferInCacheNoWaitForAllocatingState(sequence);
+    DeleteBufferInCacheNoWaitForAllocatingState(sequence, isNeedDeleting);
 }
 
 uint32_t BufferQueue::GetQueueSize()
@@ -1167,6 +1169,10 @@ void BufferQueue::AttachBufferUpdateBufferInfo(sptr<SurfaceBuffer>& buffer, bool
 GSError BufferQueue::AttachBufferToQueueLocked(sptr<SurfaceBuffer> buffer, InvokerType invokerType, bool needMap)
 {
     uint32_t sequence = buffer->GetSeqNum();
+    auto iter = cycleBufferCache_.find(sequence);
+    if (iter != cycleBufferCache_.end()) {
+        buffer = iter->second;
+    }
     if (GetUsedSize() >= bufferQueueSize_) {
         BLOGE("seq: %{public}u, buffer queue size:%{public}u, used size:%{public}u,"
             "uniqueId: %{public}" PRIu64 ".", sequence, bufferQueueSize_, GetUsedSize(), uniqueId_);
@@ -1207,14 +1213,40 @@ GSError BufferQueue::AttachBufferToQueue(sptr<SurfaceBuffer> buffer, InvokerType
     return AttachBufferToQueueLocked(buffer, invokerType, true);
 }
 
-GSError BufferQueue::DetachBufferFromQueueLocked(uint32_t sequence, InvokerType invokerType,
-    std::unique_lock<std::mutex> &lock, bool isReserveSlot)
+GSError BufferQueue::DetachBufferFromQueueLocked(struct IBufferProducer::RequestBufferReturnValue &retval,
+    InvokerType invokerType, std::unique_lock<std::mutex> &lock, bool isReserveSlot, bool isBufferReserve)
 {
+    auto sequence = retval.sequence;
     auto mapIter = bufferQueueCache_.find(sequence);
     if (mapIter == bufferQueueCache_.end()) {
         BLOGE("seq: %{public}u, not find in cache, uniqueId: %{public}" PRIu64 ".",
             sequence, uniqueId_);
         return SURFACE_ERROR_BUFFER_NOT_INCACHE;
+    }
+    retval.isCycleBuffer = false;
+    if (isBufferReserve) {
+        if (rotatingBufferNumber_ != 0 && rotatingBufferNumber_ > cycleBufferCache_.size()) {
+            auto iter = cycleBufferCache_.find(sequence);
+            if (iter == cycleBufferCache_.end()) {
+                detachReserveQueue_.push(sequence);
+                cycleBufferCache_[sequece] = mapIter->second.buffer;
+                retval.isCycleBuffer = true;
+            }
+        } else if (rotatingBufferNumber_ != 0 && rotatingBufferNumber_ <= cycleBufferCache_.size()) {
+            auto firstSequence = detachReserveQueue_.front();
+            auto iter = cycleBufferCache_.find(firstSequence);
+            if (iter != cycleBufferCache_.end()) {
+                detachReserveQueue_.pop();
+                cycleBufferCache_.erase(firstSequence);
+                deletingList_.push_back(firstSequence);
+            }
+            iter = cycleBufferCache_.find(sequence);
+            if (iter == cycleBufferCache_.end()) {
+                detachReserveQueue_.push(sequence);
+                cycleBufferCache_[sequece] = mapIter->second.buffer;
+                retval.isCycleBuffer = true;
+            }
+        }
     }
     if (invokerType == InvokerType::PRODUCER_INVOKER) {
         if (mapIter->second.state != BUFFER_STATE_REQUESTED) {
@@ -1230,7 +1262,7 @@ GSError BufferQueue::DetachBufferFromQueueLocked(uint32_t sequence, InvokerType 
                 sequence, mapIter->second.state, uniqueId_);
             return SURFACE_ERROR_BUFFER_STATE_INVALID;
         }
-        DeleteBufferInCache(sequence, lock);
+        DeleteBufferInCache(sequence, lock, !retval.isCycleBuffer);
         if (isReserveSlot) {
             detachReserveSlotNum_++;
         }
@@ -1238,14 +1270,16 @@ GSError BufferQueue::DetachBufferFromQueueLocked(uint32_t sequence, InvokerType 
     return GSERROR_OK;
 }
 
-GSError BufferQueue::DetachBufferFromQueue(sptr<SurfaceBuffer> buffer, InvokerType invokerType, bool isReserveSlot)
+GSError BufferQueue::DetachBufferFromQueue(sptr<SurfaceBuffer> buffer, InvokerType invokerType, bool isReserveSlot, bool isBufferReserve)
 {
     SURFACE_TRACE_NAME_FMT("DetachBufferFromQueue name: %s queueId: %" PRIu64 ""
         "sequence: %u invokerType: %u isReserveSlot: %u",
         name_.c_str(), uniqueId_, buffer->GetSeqNum(), invokerType, isReserveSlot);
     std::unique_lock<std::mutex> lock(mutex_);
     uint32_t sequence = buffer->GetSeqNum();
-    auto ret = DetachBufferFromQueueLocked(sequence, invokerType, lock, isReserveSlot);
+    struct IBufferProducer::RequestBufferReturnValue retval;
+    retval.sequence = sequence;
+    auto ret = DetachBufferFromQueueLocked(retval, invokerType, lock, isReserveSlot, isBufferReserve);
     if (ret != GSERROR_OK) {
         return ret;
     }
@@ -1530,6 +1564,10 @@ void BufferQueue::ClearLocked(std::unique_lock<std::mutex> &lock)
     for (auto &[id, _] : bufferQueueCache_) {
         OnBufferDeleteForRS(id);
     }
+    while (!detachReserveQueue_.empty()) {
+        detachReserveQueue_.pop();
+    }
+    cycleBufferCache_.clear();
     bufferQueueCache_.clear();
     freeList_.clear();
     dirtyList_.clear();
@@ -2181,7 +2219,7 @@ GSError BufferQueue::FlushBufferImprovedLocked(uint32_t sequence, sptr<BufferExt
 }
 
 GSError BufferQueue::RequestAndDetachBuffer(const BufferRequestConfig& config, sptr<BufferExtraData>& bedata,
-    struct IBufferProducer::RequestBufferReturnValue& retval)
+    struct IBufferProducer::RequestBufferReturnValue& retval, bool isBufferReserve)
 {
     SURFACE_TRACE_NAME_FMT("RequestAndDetachBuffer queueId: %" PRIu64, uniqueId_);
     std::unique_lock<std::mutex> lock(mutex_);
@@ -2189,7 +2227,7 @@ GSError BufferQueue::RequestAndDetachBuffer(const BufferRequestConfig& config, s
     if (ret != GSERROR_OK) {
         return ret;
     }
-    return DetachBufferFromQueueLocked(retval.sequence, InvokerType::PRODUCER_INVOKER, lock, false);
+    return DetachBufferFromQueueLocked(retval, InvokerType::PRODUCER_INVOKER, lock, false, isBufferReserve);
 }
 
 GSError BufferQueue::AttachAndFlushBuffer(sptr<SurfaceBuffer>& buffer, sptr<BufferExtraData>& bedata,
