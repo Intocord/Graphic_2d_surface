@@ -322,7 +322,7 @@ public:
     virtual GSError ClearUserDataChangeListener() = 0;
 
     virtual GSError AttachBufferToQueue(sptr<SurfaceBuffer> buffer) = 0;
-    virtual GSError DetachBufferFromQueue(sptr<SurfaceBuffer> buffer, bool isReserveSlot = false) = 0;
+    virtual GSError DetachBufferFromQueue(sptr<SurfaceBuffer> buffer, bool isReserveSlot = false, bool isBufferReserve = false) = 0;
 
     virtual GraphicTransformType GetTransformHint() const = 0;
     virtual GSError SetTransformHint(GraphicTransformType transformHint) = 0;
@@ -428,11 +428,12 @@ public:
      * @brief Merge RequestBuffer and DetachBufferFromQueue function to reduce once ipc.
      */
     virtual GSError RequestAndDetachBuffer(sptr<SurfaceBuffer>& buffer, sptr<SyncFence>& fence,
-                                           BufferRequestConfig& config)
+                                           BufferRequestConfig& config, bool isBufferReserve = false)
     {
         (void)buffer;
         (void)fence;
         (void)config;
+        (void)isBufferReserve;
         return GSERROR_NOT_SUPPORT;
     }
     

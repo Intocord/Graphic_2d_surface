@@ -45,6 +45,7 @@ public:
         sptr<SyncFence> fence;
         std::vector<uint32_t> deletingBuffers;
         bool isConnected;
+        bool isCycleBuffer = false;
     };
     virtual GSError GetProducerInitInfo(ProducerInitInfo &info) = 0;
 
@@ -157,11 +158,12 @@ public:
         return SURFACE_ERROR_NOT_SUPPORT;
     };
     virtual GSError RequestAndDetachBuffer(const BufferRequestConfig& config, sptr<BufferExtraData>& bedata,
-        RequestBufferReturnValue& retval)
+        RequestBufferReturnValue& retval, bool isBufferReserve)
     {
         (void)config;
         (void)bedata;
         (void)retval;
+        (void)isBufferReserve;
         return SURFACE_ERROR_NOT_SUPPORT;
     }
     virtual GSError AttachAndFlushBuffer(sptr<SurfaceBuffer>& buffer, sptr<BufferExtraData>& bedata,
