@@ -81,7 +81,7 @@ public:
 
     void Dump(std::string &result) const override;
 
-    void DumpCurrentFrameLayer(std::string &result) const override;
+    void DumpCurrentFrameLayer() const override;
 
     GSError GoBackground() override;
 

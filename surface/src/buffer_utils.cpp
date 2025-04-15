@@ -52,7 +52,7 @@ GSError WriteFileDescriptor(MessageParcel &parcel, int32_t fd)
     return GSERROR_OK;
 }
 
-bool GetBoolParameter(std::string name, std::string defaultValue)
+bool GetBoolParameter(const std::string &name, const std::string &defaultValue)
 {
     return system::GetParameter(name, defaultValue) != "0";
 }

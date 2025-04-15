@@ -2128,11 +2128,11 @@ void BufferQueue::Dump(std::string &result)
     DumpCache(result);
 }
 
-void BufferQueue::DumpCurrentFrameLayer(std::string &result)
+void BufferQueue::DumpCurrentFrameLayer()
 {
     bool dumpCurrentFrameLayersEnabled = GetBoolParameter("debug.graphic.dumpcurrentframelayers.enabled", "0");
     if (!dumpCurrentFrameLayersEnabled) {
-        BLOGE("debug.graphic.dumpcurrentframelayers.enabled not exist or not enable!");
+        BLOGI("debug.graphic.dumpcurrentframelayers.enabled not exist or not enable!");
         return ;
     }
 
