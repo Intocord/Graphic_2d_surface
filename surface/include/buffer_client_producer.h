@@ -129,7 +129,7 @@ private:
     GSError GetLastFlushedBufferCommon(sptr<SurfaceBuffer>& buffer,
         sptr<SyncFence>& fence, float matrix[16], uint32_t matrixSize, bool isUseNewMatrix, uint32_t command);
     GSError RequestBufferCommon(const BufferRequestConfig &config, sptr<BufferExtraData> &bedata,
-        RequestBufferReturnValue &retval, uint32_t command, bool &isBufferReserve);
+        RequestBufferReturnValue &retval, uint32_t command, bool isBufferReserve);
 
     static inline BrokerDelegator<BufferClientProducer> delegator_;
     static inline const std::string DEFAULT_NAME = "not init";
