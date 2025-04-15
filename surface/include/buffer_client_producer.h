@@ -115,7 +115,7 @@ public:
     GSError ReleaseLastFlushedBuffer(uint32_t sequence) override;
     GSError SetGlobalAlpha(int32_t alpha) override;
     GSError RequestAndDetachBuffer(const BufferRequestConfig& config, sptr<BufferExtraData>& bedata,
-        RequestBufferReturnValue& retval) override;
+        RequestBufferReturnValue& retval, bool isBufferReserve) override;
     GSError AttachAndFlushBuffer(sptr<SurfaceBuffer>& buffer, sptr<BufferExtraData>& bedata,
         const sptr<SyncFence>& fence, BufferFlushConfigWithDamages& config, bool needMap) override;
     GSError GetCycleBuffersNumber(uint32_t& cycleBuffersNumber) override;
@@ -129,7 +129,7 @@ private:
     GSError GetLastFlushedBufferCommon(sptr<SurfaceBuffer>& buffer,
         sptr<SyncFence>& fence, float matrix[16], uint32_t matrixSize, bool isUseNewMatrix, uint32_t command);
     GSError RequestBufferCommon(const BufferRequestConfig &config, sptr<BufferExtraData> &bedata,
-        RequestBufferReturnValue &retval, uint32_t command);
+        RequestBufferReturnValue &retval, uint32_t command, bool isBufferReserve);
 
     static inline BrokerDelegator<BufferClientProducer> delegator_;
     static inline const std::string DEFAULT_NAME = "not init";

@@ -1037,8 +1037,9 @@ int32_t BufferQueueProducer::RequestAndDetachBufferRemote(MessageParcel &argumen
     sptr<BufferExtraData> bedataimpl = new BufferExtraDataImpl;
     BufferRequestConfig config = {};
     ReadRequestConfig(arguments, config);
+    bool isBufferReserve = arguments.ReadBool();
 
-    GSError sRet = RequestAndDetachBuffer(config, bedataimpl, retval);
+    GSError sRet = RequestAndDetachBuffer(config, bedataimpl, retval, isBufferReserve);
     if (!reply.WriteInt32(sRet)) {
         return IPC_STUB_WRITE_PARCEL_ERR;
     }
@@ -1046,7 +1047,7 @@ int32_t BufferQueueProducer::RequestAndDetachBufferRemote(MessageParcel &argumen
         (WriteSurfaceBufferImpl(reply, retval.sequence, retval.buffer) != GSERROR_OK ||
         (retval.buffer != nullptr && !reply.WriteUint64(retval.buffer->GetBufferRequestConfig().usage)) ||
         bedataimpl->WriteToParcel(reply) != GSERROR_OK || !retval.fence->WriteToMessageParcel(reply) ||
-        !reply.WriteUInt32Vector(retval.deletingBuffers))) {
+        !reply.WriteUInt32Vector(retval.deletingBuffers) || !reply.WriteBool(retval.isCycleBuffer))) {
         return IPC_STUB_WRITE_PARCEL_ERR;
     } else if (sRet != GSERROR_OK && !reply.WriteBool(retval.isConnected)) {
         return IPC_STUB_WRITE_PARCEL_ERR;
@@ -1112,7 +1113,7 @@ int32_t BufferQueueProducer::SetRotatingBuffersNumberRemote(MessageParcel &argum
 }
 
 GSError BufferQueueProducer::RequestAndDetachBuffer(const BufferRequestConfig& config, sptr<BufferExtraData>& bedata,
-    RequestBufferReturnValue& retval)
+    RequestBufferReturnValue& retval, bool isBufferReserve)
 {
     if (bufferQueue_ == nullptr) {
         return SURFACE_ERROR_UNKOWN;
@@ -1124,7 +1125,7 @@ GSError BufferQueueProducer::RequestAndDetachBuffer(const BufferRequestConfig& c
         return ret;
     }
     retval.isConnected = true;
-    return bufferQueue_->RequestAndDetachBuffer(config, bedata, retval);
+    return bufferQueue_->RequestAndDetachBuffer(config, bedata, retval, isBufferReserve);
 }
 
 GSError BufferQueueProducer::AttachAndFlushBuffer(sptr<SurfaceBuffer>& buffer, sptr<BufferExtraData>& bedata,
@@ -1278,7 +1279,7 @@ GSError BufferQueueProducer::DetachBufferFromQueue(sptr<SurfaceBuffer> buffer)
     if (bufferQueue_ == nullptr) {
         return SURFACE_ERROR_UNKOWN;
     }
-    return bufferQueue_->DetachBufferFromQueue(buffer, InvokerType::PRODUCER_INVOKER, false);
+    return bufferQueue_->DetachBufferFromQueue(buffer, InvokerType::PRODUCER_INVOKER, false, false);
 }
 
 GSError BufferQueueProducer::AttachBuffer(sptr<SurfaceBuffer>& buffer)
