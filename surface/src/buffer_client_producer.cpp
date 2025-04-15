@@ -94,7 +94,7 @@ GSError BufferClientProducer::CheckRetval(MessageParcel &reply)
 }
 
 GSError BufferClientProducer::RequestBufferCommon(const BufferRequestConfig &config, sptr<BufferExtraData> &bedata,
-                                                  RequestBufferReturnValue &retval, uint32_t command, bool &isBufferReserve)
+                                                  RequestBufferReturnValue &retval, uint32_t command, bool isBufferReserve)
 {
     DEFINE_MESSAGE_VARIABLES(arguments, reply, option);
 

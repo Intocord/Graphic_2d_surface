@@ -20,6 +20,7 @@
 #include <list>
 #include <vector>
 #include <mutex>
+#include <queue>
 
 #include <ibuffer_consumer_listener.h>
 #include <ibuffer_producer.h>
@@ -180,7 +181,7 @@ public:
     }
 
     GSError AttachBufferToQueue(sptr<SurfaceBuffer> buffer, InvokerType invokerType);
-    GSError DetachBufferFromQueue(sptr<SurfaceBuffer> buffer, InvokerType invokerType, bool isReserveSlot);
+    GSError DetachBufferFromQueue(sptr<SurfaceBuffer> buffer, InvokerType invokerType, bool isReserveSlot, bool isBufferReserve);
 
     GSError SetTransformHint(GraphicTransformType transformHint, uint64_t fromId);
     GSError SetTransformHint(GraphicTransformType transformHint);
@@ -263,10 +264,10 @@ private:
                               std::vector<BufferAndFence> &dropBuffers);
     void ReleaseDropBuffers(std::vector<BufferAndFence> &dropBuffers);
     void OnBufferDeleteForRS(uint32_t sequence);
-    void DeleteBufferInCacheNoWaitForAllocatingState(uint32_t sequence, bool isNeedDeleting);
+    void DeleteBufferInCacheNoWaitForAllocatingState(uint32_t sequence, bool isNeedDeleting = true);
     void AddDeletingBuffersLocked(std::vector<uint32_t> &deletingBuffers);
     GSError DetachBufferFromQueueLocked(struct IBufferProducer::RequestBufferReturnValue &retval, InvokerType invokerType,
-        std::unique_lock<std::mutex> &lock, bool isReserveSlot);
+        std::unique_lock<std::mutex> &lock, bool isReserveSlot, bool isBufferReserve);
     GSError AttachBufferToQueueLocked(sptr<SurfaceBuffer> buffer, InvokerType invokerType, bool needMap);
     GSError FlushBufferImprovedLocked(uint32_t sequence, sptr<BufferExtraData> &bedata,
         const sptr<SyncFence> &fence, const BufferFlushConfigWithDamages &config, std::unique_lock<std::mutex> &lock);

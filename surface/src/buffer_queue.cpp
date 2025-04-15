@@ -1229,7 +1229,7 @@ GSError BufferQueue::DetachBufferFromQueueLocked(struct IBufferProducer::Request
             auto iter = cycleBufferCache_.find(sequence);
             if (iter == cycleBufferCache_.end()) {
                 detachReserveQueue_.push(sequence);
-                cycleBufferCache_[sequece] = mapIter->second.buffer;
+                cycleBufferCache_[sequence] = mapIter->second.buffer;
                 retval.isCycleBuffer = true;
             }
         } else if (rotatingBufferNumber_ != 0 && rotatingBufferNumber_ <= cycleBufferCache_.size()) {
@@ -1243,7 +1243,7 @@ GSError BufferQueue::DetachBufferFromQueueLocked(struct IBufferProducer::Request
             iter = cycleBufferCache_.find(sequence);
             if (iter == cycleBufferCache_.end()) {
                 detachReserveQueue_.push(sequence);
-                cycleBufferCache_[sequece] = mapIter->second.buffer;
+                cycleBufferCache_[sequence] = mapIter->second.buffer;
                 retval.isCycleBuffer = true;
             }
         }
