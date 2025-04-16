@@ -148,6 +148,11 @@ public:
         (void)lastConsumeTime;
         return GSERROR_NOT_SUPPORT;
     }
+    virtual GSError GetFrontDesiredPresentTimeStamp(
+        [[maybe_unused]] int64_t &desiredPresentTimeStamp, [[maybe_unused]] int64_t currentTime) const
+    {
+        return SURFACE_ERROR_NOT_SUPPORT;
+    }
 protected:
     IConsumerSurface() = default;
 };

@@ -2360,4 +2360,22 @@ GSError BufferQueue::GetLastConsumeTime(int64_t &lastConsumeTime)
     lastConsumeTime = lastConsumeTime_;
     return GSERROR_OK;
 }
+
+GSError BufferQueue::GetFrontDesiredPresentTimeStamp(int64_t &desiredPresentTimeStamp, int64_t currentTime)
+{
+    std::lock_guard<std::mutex> lockGuard(mutex_);
+    if (frontSequence == dirtyList_.end()) {
+        return GSERROR_NO_BUFFER;
+    }
+    int64_t frontDesiredPresentTimestamp = mapIter->second.desiredPresentTimestamp;
+    bool frontIsAutoTimestamp = mapIter->second.isAutoTimestamp;
+    if (frontIsAutoTimestamp || frontDesiredPresentTimestamp <= expectPresentTimestamp ||
+        frontDesiredPresentTimestamp - ONE_SECOND_TIMESTAMP > expectPresentTimestamp) {
+        desiredPresentTimeStamp = 0;
+        return GSError::GSERROR_OK;
+    }
+    desiredPresentTimeStamp = frontDesiredPresentTimestamp;
+    return GSError::GSERROR_OK;
+}
+
 }; // namespace OHOS

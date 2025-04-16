@@ -244,6 +244,7 @@ HWTEST_F(BufferQueueConsumerTest, AddBranchCoverage001, Function | MediumTest | 
     int32_t alpha = -1;
     int64_t lastFlushedDesiredPresentTimeStamp = -1;
     bool bufferSupportFastCompose = false;
+    int64_t desiredPresentTimeStamp = -1;
     ASSERT_EQ(consumer->AcquireBuffer(buffer, fence, timestamp, damages), OHOS::SURFACE_ERROR_UNKOWN);
     ASSERT_EQ(consumer->ReleaseBuffer(buffer, fence), OHOS::SURFACE_ERROR_UNKOWN);
     ASSERT_EQ(consumer->AttachBufferToQueue(buffer), OHOS::SURFACE_ERROR_UNKOWN);
@@ -277,5 +278,7 @@ HWTEST_F(BufferQueueConsumerTest, AddBranchCoverage001, Function | MediumTest | 
     ASSERT_EQ(consumer->GetLastFlushedDesiredPresentTimeStamp(
         lastFlushedDesiredPresentTimeStamp), OHOS::SURFACE_ERROR_UNKOWN);
     ASSERT_EQ(consumer->GetBufferSupportFastCompose(bufferSupportFastCompose), OHOS::SURFACE_ERROR_UNKOWN);
+    ASSERT_EQ(consumer->GetFrontDesiredPresentTimeStamp(
+        desiredPresentTimeStamp, timestamp), OHOS::SURFACE_ERROR_UNKOWN);
 }
 }

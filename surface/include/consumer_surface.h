@@ -146,6 +146,7 @@ public:
         return GSERROR_NOT_SUPPORT;
     }
     GSError GetLastConsumeTime(int64_t &lastConsumeTime) const override;
+    GSError GetFrontDesiredPresentTimeStamp(int64_t &desiredPresentTimeStamp, int64_t currentTime) const override;
 private:
     std::map<std::string, std::string> userData_;
     sptr<BufferQueueProducer> producer_ = nullptr;
