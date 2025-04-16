@@ -2364,13 +2364,18 @@ GSError BufferQueue::GetLastConsumeTime(int64_t &lastConsumeTime)
 GSError BufferQueue::GetFrontDesiredPresentTimeStamp(int64_t &desiredPresentTimeStamp, int64_t currentTime)
 {
     std::lock_guard<std::mutex> lockGuard(mutex_);
+    std::list<uint32_t>::iterator frontSequence = dirtyList_.begin();
     if (frontSequence == dirtyList_.end()) {
         return GSERROR_NO_BUFFER;
     }
+    auto mapIter = bufferQueueCache_.find(*frontSequence);
+    if (mapIter == bufferQueueCache_.end()) {
+        return GS_ERROR;
+    }
     int64_t frontDesiredPresentTimestamp = mapIter->second.desiredPresentTimestamp;
     bool frontIsAutoTimestamp = mapIter->second.isAutoTimestamp;
-    if (frontIsAutoTimestamp || frontDesiredPresentTimestamp <= expectPresentTimestamp ||
-        frontDesiredPresentTimestamp - ONE_SECOND_TIMESTAMP > expectPresentTimestamp) {
+    if (frontIsAutoTimestamp || frontDesiredPresentTimestamp <= currentTime ||
+        frontDesiredPresentTimestamp - ONE_SECOND_TIMESTAMP > currentTime) {
         desiredPresentTimeStamp = 0;
         return GSError::GSERROR_OK;
     }

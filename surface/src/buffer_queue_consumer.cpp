@@ -347,7 +347,8 @@ GSError BufferQueueConsumer::GetLastConsumeTime(int64_t &lastConsumeTime) const
     return bufferQueue_->GetLastConsumeTime(lastConsumeTime);
 }
 
-GSError BufferQueueConsumer::GetFrontDesiredPresentTimeStamp(int64_t &desiredPresentTimeStamp, int64_t currentTime) const
+GSError BufferQueueConsumer::GetFrontDesiredPresentTimeStamp(int64_t &desiredPresentTimeStamp,
+    int64_t currentTime) const
 {
     if (bufferQueue_ == nullptr) {
         return SURFACE_ERROR_UNKOWN;
