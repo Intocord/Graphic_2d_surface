@@ -1119,7 +1119,7 @@ HWTEST_F(BufferQueueTest, GetFrontDesiredPresentTimeStamp002, Function | MediumT
     bq->bufferQueueCache_[seqenceId].isAutoTimestamp = false;
     bq->bufferQueueCache_[seqenceId].desiredPresentTimestamp = timeStampValue;
     GSError ret = bq->GetFrontDesiredPresentTimeStamp(result, timestamp);
-    ASSERT_EQ(ret, OHOS : GSERROR_OK);
+    ASSERT_EQ(ret, OHOS::GSERROR_OK);
     ASSERT_EQ(result, timeStampValue);
 }
 }
