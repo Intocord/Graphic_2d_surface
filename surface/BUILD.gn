@@ -32,6 +32,7 @@ config("surface_config") {
     "-Wall",
     "-Werror",
     "-g3",
+    "-Os",
   ]
 }
 
