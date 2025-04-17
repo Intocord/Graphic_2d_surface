@@ -2366,11 +2366,11 @@ GSError BufferQueue::GetFrontDesiredPresentTimeStamp(int64_t &desiredPresentTime
     std::lock_guard<std::mutex> lockGuard(mutex_);
     std::list<uint32_t>::iterator frontSequence = dirtyList_.begin();
     if (frontSequence == dirtyList_.end()) {
-        return GSERROR_NO_BUFFER;
+        return GSError::GSERROR_NO_BUFFER;
     }
     auto mapIter = bufferQueueCache_.find(*frontSequence);
     if (mapIter == bufferQueueCache_.end()) {
-        return GS_ERROR;
+        return GSError::GS_ERROR;
     }
     int64_t frontDesiredPresentTimestamp = mapIter->second.desiredPresentTimestamp;
     bool frontIsAutoTimestamp = mapIter->second.isAutoTimestamp;
