@@ -2370,7 +2370,7 @@ GSError BufferQueue::GetFrontDesiredPresentTimeStamp(int64_t &desiredPresentTime
     }
     auto mapIter = bufferQueueCache_.find(*frontSequence);
     if (mapIter == bufferQueueCache_.end()) {
-        return GSError::GS_ERROR;
+        return GSError::GSERROR_NO_ENTRY;
     }
     int64_t frontDesiredPresentTimestamp = mapIter->second.desiredPresentTimestamp;
     bool frontIsAutoTimestamp = mapIter->second.isAutoTimestamp;
