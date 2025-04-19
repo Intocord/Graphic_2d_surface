@@ -88,6 +88,7 @@ public:
     GSError GetBufferCacheConfig(const sptr<SurfaceBuffer>& buffer, BufferRequestConfig& config);
     GSError GetCycleBuffersNumber(uint32_t& cycleBuffersNumber);
     GSError GetLastConsumeTime(int64_t &lastConsumeTime) const;
+    GSError GetFrontDesiredPresentTimeStamp(int64_t &desiredPresentTimeStamp, int64_t currentTime) const;
 private:
     sptr<BufferQueue> bufferQueue_ = nullptr;
     std::string name_ = "not init";

@@ -222,6 +222,7 @@ public:
     GSError DisconnectStrictly();
     GSError PreAllocBuffers(const BufferRequestConfig &config, uint32_t allocBufferCount);
     GSError GetLastConsumeTime(int64_t &lastConsumeTime);
+    GSError GetFrontDesiredPresentTimeStamp(int64_t &desiredPresentTimeStamp, int64_t currentTime);
 private:
     GSError AllocBuffer(sptr<SurfaceBuffer>& buffer, const BufferRequestConfig &config,
         std::unique_lock<std::mutex> &lock);

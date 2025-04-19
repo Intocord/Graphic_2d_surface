@@ -1082,4 +1082,44 @@ HWTEST_F(BufferQueueTest, MarkBufferReclaimableByIdLocked001, Function | MediumT
         ASSERT_GT(bq->bufferQueueCache_.size(), 0);
     }
 }
+
+/*
+* Function: GetFrontDesiredPresentTimeStamp
+* Type: Function
+* Rank: Important(2)
+* EnvConditions: N/A
+* CaseDescription: 1. call GetFrontDesiredPresentTimeStamp and check value
+*/
+HWTEST_F(BufferQueueTest, GetFrontDesiredPresentTimeStamp001, Function | MediumTest | Level2)
+{
+    int64_t timeStampValue = 100000;
+    int64_t timestamp = -1;
+    int64_t result = timeStampValue;
+    bq->dirtyList_.clear();
+    GSError ret = bq->GetFrontDesiredPresentTimeStamp(result, timestamp);
+    ASSERT_EQ(ret, OHOS::GSERROR_NO_BUFFER);
+    ASSERT_EQ(result, timeStampValue);
+}
+
+/*
+* Function: GetFrontDesiredPresentTimeStamp
+* Type: Function
+* Rank: Important(2)
+* EnvConditions: N/A
+* CaseDescription: 1. call GetFrontDesiredPresentTimeStamp and check value
+*/
+HWTEST_F(BufferQueueTest, GetFrontDesiredPresentTimeStamp002, Function | MediumTest | Level2)
+{
+    int64_t timeStampValue = 100000;
+    int64_t timestamp = -1;
+    int64_t result = -1;
+    bq->dirtyList_.clear();
+    uint32_t seqenceId = 100;
+    bq->dirtyList_.push_back(seqenceId);
+    bq->bufferQueueCache_[seqenceId].isAutoTimestamp = false;
+    bq->bufferQueueCache_[seqenceId].desiredPresentTimestamp = timeStampValue;
+    GSError ret = bq->GetFrontDesiredPresentTimeStamp(result, timestamp);
+    ASSERT_EQ(ret, OHOS::GSERROR_OK);
+    ASSERT_EQ(result, timeStampValue);
+}
 }

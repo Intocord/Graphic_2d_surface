@@ -703,4 +703,12 @@ GSError ConsumerSurface::GetLastConsumeTime(int64_t &lastConsumeTime) const
     }
     return consumer_->GetLastConsumeTime(lastConsumeTime);
 }
+
+GSError ConsumerSurface::GetFrontDesiredPresentTimeStamp(int64_t &desiredPresentTimeStamp, int64_t currentTime) const
+{
+    if (consumer_ == nullptr) {
+        return SURFACE_ERROR_UNKOWN;
+    }
+    return consumer_->GetFrontDesiredPresentTimeStamp(desiredPresentTimeStamp, currentTime);
+}
 } // namespace OHOS
