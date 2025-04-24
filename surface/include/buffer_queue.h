@@ -145,6 +145,7 @@ public:
     uint64_t GetUniqueId() const;
 
     void Dump(std::string &result);
+    void DumpBufferMemoryInfo(std::string &result);
 
     GSError SetTransform(GraphicTransformType transform);
     GraphicTransformType GetTransform() const;

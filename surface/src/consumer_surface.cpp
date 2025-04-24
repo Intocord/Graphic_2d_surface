@@ -413,6 +413,14 @@ void ConsumerSurface::Dump(std::string& result) const
     return consumer_->Dump(result);
 }
 
+void ConsumerSurface::DumpBufferMemoryInfo(std::string &result) const
+{
+    if (consumer_ == nullptr) {
+        return;
+    }
+    return consumer_->DumpBufferMemoryInfo(result);
+}
+
 GSError ConsumerSurface::SetTransform(GraphicTransformType transform)
 {
     if (producer_ == nullptr) {

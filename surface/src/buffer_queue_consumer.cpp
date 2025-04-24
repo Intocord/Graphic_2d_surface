@@ -171,6 +171,14 @@ void BufferQueueConsumer::Dump(std::string &result) const
     return bufferQueue_->Dump(result);
 }
 
+void BufferQueueConsumer::DumpBufferMemoryInfo(std::string &result) const
+{
+    if (bufferQueue_ == nullptr) {
+        return;
+    }
+    return bufferQueue_->DumpBufferMemoryInfo(result);
+}
+
 GraphicTransformType BufferQueueConsumer::GetTransform() const
 {
     if (bufferQueue_ == nullptr) {

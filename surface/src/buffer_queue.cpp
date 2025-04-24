@@ -2130,6 +2130,14 @@ void BufferQueue::Dump(std::string &result)
     DumpCache(result);
 }
 
+void BufferQueue::DumpBufferMemoryInfo(std::string &result)
+{
+    if (bufferQueueCache_.size() == 0) {
+        return;
+    }
+    Dump(result);
+}
+
 bool BufferQueue::GetStatusLocked() const
 {
     return isValidStatus_;
