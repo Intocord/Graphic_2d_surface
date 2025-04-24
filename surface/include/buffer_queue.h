@@ -198,6 +198,7 @@ public:
     GSError ReleaseLastFlushedBuffer(uint32_t sequence);
     uint32_t GetAvailableBufferCount();
 
+    void SetConnectedPid(int32_t connectedPid);
 private:
     GSError AllocBuffer(sptr<SurfaceBuffer>& buffer, const BufferRequestConfig &config);
     void DeleteBufferInCache(uint32_t sequence);
@@ -282,6 +283,7 @@ private:
     uint32_t acquireLastFlushedBufSequence_;
     std::string requestBufferStateStr_;
     std::string acquireBufferStateStr_;
+    int32_t connectedPid_ = 0;
 };
 }; // namespace OHOS
 
