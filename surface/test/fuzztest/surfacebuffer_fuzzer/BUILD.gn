@@ -32,7 +32,7 @@ ohos_fuzztest("SurfaceBufferFuzzTest") {
     "-Dprotected=public",
   ]
   sources = [ "surfacebuffer_fuzzer.cpp" ]
-  deps = [ "$graphic_surface_root/surface:surface_static" ]
+  deps = [ "$graphic_surface_root/surface:surface" ]
 
   external_deps = [
     "c_utils:utils",
