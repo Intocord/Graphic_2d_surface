@@ -44,7 +44,7 @@ ohos_static_library("hebc_white_list_test_common") {
   public_configs = [ ":hebc_white_list_test_config" ]
 
   public_deps = [
-    "$graphic_surface_root/surface:surface_static",
+    "$graphic_surface_root/surface:surface",
     "$graphic_surface_root/utils/hebc_white_list:hebc_white_list",
   ]
 
