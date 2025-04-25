@@ -40,8 +40,8 @@ ohos_unittest("attach_and_detach_buffer_with_default_usage_test") {
   ]
 
   deps = [
-    "$graphic_surface_root/surface:surface_static",
-    "$graphic_surface_root/sync_fence:sync_fence_static",
+    "$graphic_surface_root/surface:surface",
+    "$graphic_surface_root/sync_fence:sync_fence",
   ]
 
   external_deps = [
