@@ -41,8 +41,8 @@ ohos_unittest("surface_ipc_with_pts_test_st") {
   ]
 
   deps = [
-    "$graphic_surface_root/surface:surface_static",
-    "$graphic_surface_root/sync_fence:sync_fence_static",
+    "$graphic_surface_root/surface:surface",
+    "$graphic_surface_root/sync_fence:sync_fence",
   ]
 
   external_deps = [
