@@ -34,7 +34,7 @@ ohos_fuzztest("BufferUtilsFuzzTest") {
     "-fno-omit-frame-pointer",
   ]
   sources = [ "bufferutils_fuzzer.cpp" ]
-  deps = [ "$graphic_surface_root/surface:surface_static" ]
+  deps = [ "$graphic_surface_root/surface:surface" ]
   external_deps = [
     "c_utils:utils",
     "hilog:libhilog",
