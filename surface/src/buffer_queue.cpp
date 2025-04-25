@@ -340,19 +340,24 @@ GSError BufferQueue::RequestBufferLocked(const BufferRequestConfig &config, sptr
 
     // check queue size
     if (GetUsedSize() >= bufferQueueSize_ - detachReserveSlotNum_) {
-        waitReqCon_.wait_for(lock, std::chrono::milliseconds(config.timeout),
-            [this]() { return WaitForCondition(); });
-        if (!GetStatusLocked() && !isBatch_) {
-            SURFACE_TRACE_NAME_FMT("Status wrong, status: %d", GetStatusLocked());
-            BLOGN_FAILURE_RET(GSERROR_NO_CONSUMER);
-        }
-        // try dequeue from free list again
-        ret = PopFromFreeListLocked(buffer, updateConfig);
-        if (ret == GSERROR_OK) {
-            return ReuseBuffer(updateConfig, bedata, retval, lock);
-        } else if (GetUsedSize() >= bufferQueueSize_ - detachReserveSlotNum_) {
-            RequestBufferDebugInfoLocked();
-            return GSERROR_NO_BUFFER;
+        if (!WaitForCondition()) {
+            if (freeList_.empty()) {
+                ret = PopFromDirtyListLocked(buffer);
+                if (ret == GSERROR_OK) {
+                    return ReuseBuffer(updateConfig, bedata, retval, lock);
+                } else if(ret == GSERROR_NO_BUFFER) {
+                    LogAndTraceAllBufferInBufferQueueCache();
+                    return GSERROR_NO_BUFFER;
+                }          
+            } else {
+                ret = PopFromFreeListLocked(buffer, updateConfig);
+                if (ret == GSERROR_OK) {
+                    return ReuseBuffer(updateConfig, bedata, retval, lock);
+                } else if (GetUsedSize() >= bufferQueueSize_ - detachReserveSlotNum_) {
+                    RequestBufferDebugInfoLocked();
+                    return GSERROR_NO_BUFFER;
+                }
+            }
         }
     }
 
