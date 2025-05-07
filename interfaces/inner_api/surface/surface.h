@@ -89,6 +89,15 @@ public:
         return GSERROR_NOT_SUPPORT;
     }
 
+    virtual GSError RequestBufferLocked(sptr<SurfaceBuffer>& buffer,
+        sptr<SyncFence>& fence, BufferRequestConfig& config)
+    {
+        (void)buffer;
+        (void)fence;
+        (void)config;
+        return GSERROR_NOT_SUPPORT;  
+    }
+    
     virtual GSError RequestBuffer(sptr<SurfaceBuffer>& buffer,
                                   sptr<SyncFence>& fence, BufferRequestConfig &config)
     {
@@ -524,6 +533,17 @@ public:
     {
         (void)config;
         (void)allocBufferCount;
+        return SURFACE_ERROR_NOT_SUPPORT;
+    }
+    virtual GSError ProducerSurfaceLockBuffer(BufferRequestConfig &config, Region region, sptr<SurfaceBuffer>& buffer)
+    {
+        (void)config;
+        (void)region;
+        (void)buffer;
+        return SURFACE_ERROR_NOT_SUPPORT;
+    }
+    virtual GSError ProducerSurfaceUnlockAndFlushBuffer()
+    {
         return SURFACE_ERROR_NOT_SUPPORT;
     }
 protected:
