@@ -172,6 +172,8 @@ public:
     * 3.The interface is an asynchronous interface;
     */
     GSError PreAllocBuffers(const BufferRequestConfig &config, uint32_t allocBufferCount) override;
+    GSError ProducerSurfaceLockBuffer(BufferRequestConfig &config, Region region, sptr<SurfaceBuffer>& buffer) override;
+    GSError ProducerSurfaceUnLockAndFlushBuffer() override;
 private:
     GSError PropertyChangeCallback(const SurfaceProperty& property);
     GSError ResetPropertyListenerInner(uint64_t producerId);
@@ -212,6 +214,8 @@ private:
     BufferRequestConfig windowConfig_ = {0};
     ProducerInitInfo initInfo_ = {0};
     sptr<SurfaceBuffer> preCacheBuffer_ = nullptr;
+    sptr<SurfaceBuffer> mLockedBuffer_ = nullptr;
+    Region region_ = {0};
 };
 } // namespace OHOS
 
