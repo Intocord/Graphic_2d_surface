@@ -36,7 +36,6 @@ struct NativeWindow : public NativeWindowMagic {
     ~NativeWindow();
     OHOS::sptr<OHOS::Surface> surface;
     int64_t uiTimestamp = 0;
-    uint32_t lastBufferSeqNum = 0;
     std::unordered_map<uint32_t, NativeWindowBuffer*> bufferCache_;
     std::atomic<int64_t> desiredPresentTimestamp{0};
     char* appFrameworkType_ = nullptr;
