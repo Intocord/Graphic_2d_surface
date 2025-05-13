@@ -983,4 +983,24 @@ GSError BufferClientProducer::SetCycleBuffersNumber(uint32_t cycleBuffersNumber)
     SEND_REQUEST(BUFFER_PRODUCER_SET_ROTATING_BUFFERS_NUMBER, arguments, reply, option);
     return CheckRetval(reply);
 }
+
+GSError BufferClientProducer::SetFrameGravity(int32_t frameGravity)
+{
+    DEFINE_MESSAGE_VARIABLES(arguments, reply, option);
+    if (!arguments.WriteInt32(frameGravity)) {
+        return GSERROR_BINDER;
+    }
+    SEND_REQUEST(BUFFER_PRODUCER_SET_FRAME_GRAVITY, arguments, reply, option);
+    return CheckRetval(reply);
+}
+
+GSError BufferClientProducer::SetFixedRotation(int32_t fixedRotation)
+{
+    DEFINE_MESSAGE_VARIABLES(arguments, reply, option);
+    if (!arguments.WriteInt32(fixedRotation)) {
+        return GSERROR_BINDER;
+    }
+    SEND_REQUEST(BUFFER_PRODUCER_SET_FIXED_ROTATION, arguments, reply, option);
+    return CheckRetval(reply);
+}
 }; // namespace OHOS

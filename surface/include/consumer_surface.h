@@ -145,6 +145,8 @@ public:
         (void)cycleBuffersNumber;
         return GSERROR_NOT_SUPPORT;
     }
+    GSError GetFrameGravity(int32_t &frameGravity) override;
+    GSError GetFixedRotation(int32_t &fixedRotation) override;
     GSError GetLastConsumeTime(int64_t &lastConsumeTime) const override;
 private:
     std::map<std::string, std::string> userData_;
