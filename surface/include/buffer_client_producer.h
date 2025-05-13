@@ -113,6 +113,8 @@ public:
         RequestBufferReturnValue& retval) override;
     GSError AttachAndFlushBuffer(sptr<SurfaceBuffer>& buffer, sptr<BufferExtraData>& bedata,
         const sptr<SyncFence>& fence, BufferFlushConfigWithDamages& config, bool needMap) override;
+    GSError SetFrameGravity(int32_t frameGravity) override;
+    GSError SetFixedRotation(int32_t fixedRotation) override;        
 private:
     GSError MessageVariables(MessageParcel &arg);
     GSError SendRequest(uint32_t command, MessageParcel &arg, MessageParcel &reply, MessageOption &opt);

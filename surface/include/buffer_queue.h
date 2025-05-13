@@ -203,6 +203,10 @@ public:
     GSError AttachAndFlushBuffer(sptr<SurfaceBuffer>& buffer, sptr<BufferExtraData>& bedata,
         const sptr<SyncFence>& fence, BufferFlushConfigWithDamages& config, bool needMap);
 
+    GSError GetFrameGravity(int32_t &frameGravity);
+    GSError SetFrameGravity(int32_t frameGravity);
+    GSError GetFixedRotation(int32_t &fixedRotation);
+    GSError SetFixedRotation(int32_t fixedRotation);
 private:
     GSError AllocBuffer(sptr<SurfaceBuffer>& buffer, const BufferRequestConfig &config);
     void DeleteBufferInCache(uint32_t sequence);
@@ -298,6 +302,8 @@ private:
     uint32_t acquireLastFlushedBufSequence_;
     std::string requestBufferStateStr_;
     std::string acquireBufferStateStr_;
+    int32_t frameGravity_ = -1;
+    int32_t fixedRotation_ = -1;   
 };
 }; // namespace OHOS
 

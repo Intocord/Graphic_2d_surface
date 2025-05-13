@@ -82,6 +82,8 @@ public:
     float GetSdrWhitePointBrightness() const;
     GSError IsSurfaceBufferInCache(uint32_t seqNum, bool &isInCache);
     uint32_t GetAvailableBufferCount() const;
+    GSError GetFrameGravity(int32_t &frameGravity);
+    GSError GetFixedRotation(int32_t &fixedRotation);
 private:
     sptr<BufferQueue> bufferQueue_ = nullptr;
     std::string name_ = "not init";

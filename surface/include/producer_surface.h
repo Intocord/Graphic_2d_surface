@@ -165,6 +165,8 @@ public:
                                    BufferRequestConfig& config) override;
     GSError AttachAndFlushBuffer(sptr<SurfaceBuffer>& buffer, const sptr<SyncFence>& fence,
                                  BufferFlushConfig& config, bool needMap) override;
+    GSError SetFrameGravity(int32_t frameGravity) override;
+    GSError SetFixedRotation(int32_t fixedRotation) override;
 private:
     bool IsRemote();
     void CleanAllLocked(uint32_t *bufSeqNum);

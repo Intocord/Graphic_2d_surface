@@ -293,4 +293,20 @@ uint32_t BufferQueueConsumer::GetAvailableBufferCount() const
     }
     return bufferQueue_->GetAvailableBufferCount();
 }
+
+GSError BufferQueueConsumer::GetFrameGravity(int32_t &frameGravity)
+{
+    if (bufferQueue_ == nullptr) {
+        return SURFACE_ERROR_UNKOWN;
+    }
+    return bufferQueue_->GetFrameGravity(frameGravity);
+}
+
+GSError BufferQueueConsumer::GetFixedRotation(int32_t &fixedRotation)
+{
+    if (bufferQueue_ == nullptr) {
+        return SURFACE_ERROR_UNKOWN;
+    }
+    return bufferQueue_->GetFixedRotation(fixedRotation);
+}
 } // namespace OHOS
