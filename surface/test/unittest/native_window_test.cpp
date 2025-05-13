@@ -37,6 +37,11 @@ public:
     }
 };
 
+static inline GSError OnBufferRelease(sptr<SurfaceBuffer> &buffer)
+{
+    return GSERROR_OK;
+}
+
 static OHExtDataHandle *AllocOHExtDataHandle(uint32_t reserveInts)
 {
     size_t handleSize = sizeof(OHExtDataHandle) + (sizeof(int32_t) * reserveInts);
@@ -2200,5 +2205,217 @@ HWTEST_F(NativeWindowTest, NativeWindowSetUsageAndFormat, TestSize.Level0)
     ret = OH_NativeWindow_NativeWindowRequestBuffer(nativeWindowTmp, &nativeWindowBuffer2, &fenceFd);
     ASSERT_EQ(ret, GSERROR_OK);
     ASSERT_NE(nativeWindowBuffer2, nullptr);
+}
+
+/*
+* Function: OH_NativeWindow_NativeWindowRequestBuffer
+* Type: Function
+* Rank: Important(2)
+* EnvConditions: N/A
+* CaseDescription: 1. call OH_NativeWindow_NativeWindowRequestBuffer by abnormal input
+*                  2. check ret
+ */
+HWTEST_F(NativeWindowTest, BufferIPC001, TestSize.Level0)
+{
+    int32_t sRet = 0;
+    uint32_t queueSize = 32;
+
+    sptr<OHOS::IConsumerSurface> pConsumerSurface = IConsumerSurface::Create();
+    sptr<IBufferConsumerListener> pListener = new BufferConsumerListener();
+    pConsumerSurface->RegisterConsumerListener(pListener);
+    sptr<OHOS::IBufferProducer> pBufferProducer = pConsumerSurface->GetProducer();
+    sptr<OHOS::Surface> pSurface1 = Surface::CreateSurfaceAsProducer(pBufferProducer);
+    sptr<OHOS::Surface> pSurface2 = Surface::CreateSurfaceAsProducer(pBufferProducer);
+
+    sptr<OHOS::IConsumerSurface> tConsumerSurface = IConsumerSurface::Create();
+    sptr<IBufferConsumerListener> tListener = new BufferConsumerListener();
+    tConsumerSurface->RegisterConsumerListener(tListener);
+    sptr<OHOS::IBufferProducer> tBufferProducer = tConsumerSurface->GetProducer();
+    sptr<OHOS::Surface> tSurface = Surface::CreateSurfaceAsProducer(tBufferProducer);
+
+    pSurface1->RegisterReleaseListener(OnBufferRelease);
+    pSurface2->RegisterReleaseListener(OnBufferRelease);
+    tSurface->RegisterReleaseListener(OnBufferRelease);
+    pSurface1->SetQueueSize(queueSize);
+    pSurface2->SetQueueSize(queueSize);
+    tSurface->SetQueueSize(queueSize);
+
+    OHNativeWindow* nativeWindow1 = OH_NativeWindow_CreateNativeWindow(&pSurface1);
+    OHNativeWindow* nativeWindow2 = OH_NativeWindow_CreateNativeWindow(&pSurface2);
+    OHNativeWindow* nativeWindow3 = OH_NativeWindow_CreateNativeWindow(&tSurface);
+
+    SetNativeWindowConfig(nativeWindow1);
+    SetNativeWindowConfig(nativeWindow2);
+    SetNativeWindowConfig(nativeWindow3);
+
+    int fenceFd = -1;
+    struct Region *region = new Region();
+    struct Region::Rect *rect = new Region::Rect();
+    rect->x = 0x100;
+    rect->y = 0x100;
+    rect->w = 0x100;
+    rect->h = 0x100;
+    region->rects = rect;
+
+    OHNativeWindowBuffer* nativeWindowBuffer1 = nullptr;
+    OHNativeWindowBuffer* nativeWindowBuffer2 = nullptr;
+   
+    // 不同的surface(指不同消费端)创建不同的nativewindow
+    pSurface1->ConnectStrictly();
+    tSurface->DisconnectStrictly();
+    std::cout << "1 is :" << endl;
+    sRet = OH_NativeWindow_NativeWindowRequestBuffer(nativeWindow1, &nativeWindowBuffer1, &fenceFd);
+    EXPECT_EQ(sRet, OHOS::GSERROR_OK);
+    std::cout << "2 :" << endl;
+    sRet = OH_NativeWindow_NativeWindowFlushBuffer(nativeWindow1, nativeWindowBuffer1, fenceFd, *region);
+    EXPECT_EQ(sRet, OHOS::GSERROR_OK);
+    std::cout << "3 :" << endl;
+    sRet = OH_NativeWindow_NativeWindowRequestBuffer(nativeWindow3, &nativeWindowBuffer2, &fenceFd);
+    EXPECT_EQ(sRet, OHOS::GSERROR_CONSUMER_DISCONNECTED);
+    std::cout << "4 :" << endl;
+    tSurface->ConnectStrictly();
+    sRet = OH_NativeWindow_NativeWindowRequestBuffer(nativeWindow3, &nativeWindowBuffer2, &fenceFd);
+    tSurface->DisconnectStrictly();
+    sRet = OH_NativeWindow_NativeWindowFlushBuffer(nativeWindow3, nativeWindowBuffer2, fenceFd, *region);
+    EXPECT_EQ(sRet, OHOS::GSERROR_CONSUMER_DISCONNECTED);
+
+    pSurface1->DisconnectStrictly();
+    tSurface->ConnectStrictly();
+    std::cout << "5 :" << endl;
+    sRet = OH_NativeWindow_NativeWindowRequestBuffer(nativeWindow1, &nativeWindowBuffer1, &fenceFd);
+    EXPECT_EQ(sRet, OHOS::GSERROR_CONSUMER_DISCONNECTED);
+    std::cout << "6 :" << endl;
+    sRet = OH_NativeWindow_NativeWindowFlushBuffer(nativeWindow1, nativeWindowBuffer1, fenceFd, *region);
+    EXPECT_EQ(sRet, OHOS::GSERROR_CONSUMER_DISCONNECTED);
+    std::cout << "7 :" << endl;
+    sRet = OH_NativeWindow_NativeWindowRequestBuffer(nativeWindow3, &nativeWindowBuffer2, &fenceFd);
+    EXPECT_EQ(sRet, OHOS::GSERROR_OK);
+    std::cout << "8 :" << endl;
+    sRet = OH_NativeWindow_NativeWindowFlushBuffer(nativeWindow3, nativeWindowBuffer2, fenceFd, *region);
+    EXPECT_EQ(sRet, OHOS::GSERROR_OK);
+
+    // 同一个surface(指相同消费端)调用不同nativewindow
+    pSurface1->ConnectStrictly();
+    std::cout << "9 :" << endl;
+    sRet = OH_NativeWindow_NativeWindowRequestBuffer(nativeWindow1, &nativeWindowBuffer1, &fenceFd);
+    EXPECT_EQ(sRet, OHOS::GSERROR_OK);
+    std::cout << "10 :" << endl;
+    sRet = OH_NativeWindow_NativeWindowFlushBuffer(nativeWindow1, nativeWindowBuffer1, fenceFd, *region);
+    EXPECT_EQ(sRet, OHOS::GSERROR_OK);
+    std::cout << "11 :" << endl;
+    sRet = OH_NativeWindow_NativeWindowRequestBuffer(nativeWindow2, &nativeWindowBuffer1, &fenceFd);
+    EXPECT_EQ(sRet, OHOS::GSERROR_OK);
+    std::cout << "12 :" << endl;
+    sRet = OH_NativeWindow_NativeWindowFlushBuffer(nativeWindow2, nativeWindowBuffer1, fenceFd, *region);
+    EXPECT_EQ(sRet, OHOS::GSERROR_OK);
+
+
+    pSurface2->DisconnectStrictly();
+    std::cout << "13 :" << endl;
+    sRet = OH_NativeWindow_NativeWindowRequestBuffer(nativeWindow1, &nativeWindowBuffer1, &fenceFd);
+    EXPECT_EQ(sRet, OHOS::GSERROR_CONSUMER_DISCONNECTED);
+    std::cout << "14 :" << endl;
+    sRet = OH_NativeWindow_NativeWindowFlushBuffer(nativeWindow1, nativeWindowBuffer1, fenceFd, *region);
+    EXPECT_EQ(sRet, OHOS::GSERROR_CONSUMER_DISCONNECTED);
+    std::cout << "15 :" << endl;
+    sRet = OH_NativeWindow_NativeWindowRequestBuffer(nativeWindow2, &nativeWindowBuffer1, &fenceFd);
+    EXPECT_EQ(sRet, OHOS::GSERROR_CONSUMER_DISCONNECTED);
+    std::cout << "16 :" << endl;
+    sRet = OH_NativeWindow_NativeWindowFlushBuffer(nativeWindow2, nativeWindowBuffer1, fenceFd, *region);
+    EXPECT_EQ(sRet, OHOS::GSERROR_CONSUMER_DISCONNECTED);
+
+    // 同一个surface调用相同nativewindow
+    pSurface1->ConnectStrictly();
+    std::cout << "17 :" << endl;
+    sRet = OH_NativeWindow_NativeWindowRequestBuffer(nativeWindow1, &nativeWindowBuffer1, &fenceFd);
+    EXPECT_EQ(sRet, OHOS::GSERROR_OK);
+    std::cout << "18 :" << endl;
+    sRet = OH_NativeWindow_NativeWindowFlushBuffer(nativeWindow1, nativeWindowBuffer1, fenceFd, *region);
+    EXPECT_EQ(sRet, OHOS::GSERROR_OK);
+    std::cout << "19 :" << endl;
+    sRet = OH_NativeWindow_NativeWindowRequestBuffer(nativeWindow1, &nativeWindowBuffer1, &fenceFd);
+    EXPECT_EQ(sRet, OHOS::GSERROR_OK);
+    std::cout << "20 :" << endl;
+    sRet = OH_NativeWindow_NativeWindowFlushBuffer(nativeWindow1, nativeWindowBuffer1, fenceFd, *region);
+    EXPECT_EQ(sRet, OHOS::GSERROR_OK);
+
+    pSurface1->DisconnectStrictly();
+    std::cout << "21 :" << endl;
+    sRet = OH_NativeWindow_NativeWindowRequestBuffer(nativeWindow1, &nativeWindowBuffer1, &fenceFd);
+    EXPECT_EQ(sRet, OHOS::GSERROR_CONSUMER_DISCONNECTED);
+    std::cout << "22 :" << endl;
+    sRet = OH_NativeWindow_NativeWindowFlushBuffer(nativeWindow1, nativeWindowBuffer1, fenceFd, *region);
+    EXPECT_EQ(sRet, OHOS::GSERROR_CONSUMER_DISCONNECTED);
+    std::cout << "23 :" << endl;
+    sRet = OH_NativeWindow_NativeWindowRequestBuffer(nativeWindow1, &nativeWindowBuffer1, &fenceFd);
+    EXPECT_EQ(sRet, OHOS::GSERROR_CONSUMER_DISCONNECTED);
+    std::cout << "24 :" << endl;
+    sRet = OH_NativeWindow_NativeWindowFlushBuffer(nativeWindow1, nativeWindowBuffer1, fenceFd, *region);
+    EXPECT_EQ(sRet, OHOS::GSERROR_CONSUMER_DISCONNECTED);
+
+    // 调用1000次ConnectStrictly和DisconnectStrictly
+    uint32_t testCount = 1000;
+    for (int i = 0; i < testCount; i++) {
+        pSurface1->ConnectStrictly();
+    }
+    std::cout << "25 :" << endl;
+    sRet = OH_NativeWindow_NativeWindowRequestBuffer(nativeWindow1, &nativeWindowBuffer1, &fenceFd);
+    EXPECT_EQ(sRet, OHOS::GSERROR_OK);
+    std::cout << "26 :" << endl;
+    sRet = OH_NativeWindow_NativeWindowFlushBuffer(nativeWindow1, nativeWindowBuffer1, fenceFd, *region);
+    EXPECT_EQ(sRet, OHOS::GSERROR_OK);
+    for (int i = 0; i < testCount; i++) {
+        pSurface1->DisconnectStrictly();
+    }
+    std::cout << "27 :" << endl;
+    sRet = OH_NativeWindow_NativeWindowRequestBuffer(nativeWindow1, &nativeWindowBuffer1, &fenceFd);
+    EXPECT_EQ(sRet, OHOS::GSERROR_CONSUMER_DISCONNECTED);
+    std::cout << "28 :" << endl;
+    sRet = OH_NativeWindow_NativeWindowFlushBuffer(nativeWindow1, nativeWindowBuffer1, fenceFd, *region);
+    EXPECT_EQ(sRet, OHOS::GSERROR_CONSUMER_DISCONNECTED);
+
+    // 调用ConnectStrictly->DisconnectStrictly，再调用不同的nativewindow
+    pSurface1->ConnectStrictly();
+    pSurface1->DisconnectStrictly();
+    std::cout << "29 :" << endl;
+    sRet = OH_NativeWindow_NativeWindowRequestBuffer(nativeWindow1, &nativeWindowBuffer1, &fenceFd);
+    EXPECT_EQ(sRet, OHOS::GSERROR_CONSUMER_DISCONNECTED);
+    std::cout << "30 :" << endl;
+    sRet = OH_NativeWindow_NativeWindowFlushBuffer(nativeWindow1, nativeWindowBuffer1, fenceFd, *region);
+    EXPECT_EQ(sRet, OHOS::GSERROR_CONSUMER_DISCONNECTED);
+    std::cout << "31 :" << endl;
+    sRet = OH_NativeWindow_NativeWindowRequestBuffer(nativeWindow2, &nativeWindowBuffer1, &fenceFd);
+    EXPECT_EQ(sRet, OHOS::GSERROR_CONSUMER_DISCONNECTED);
+    std::cout << "32 :" << endl;
+    sRet = OH_NativeWindow_NativeWindowFlushBuffer(nativeWindow2, nativeWindowBuffer1, fenceFd, *region);
+    EXPECT_EQ(sRet, OHOS::GSERROR_CONSUMER_DISCONNECTED);
+
+    // 调用DisconnectStrictly->ConnectStrictly，再调用不同的nativewindow
+    pSurface1->DisconnectStrictly();
+    pSurface1->ConnectStrictly();
+    std::cout << "33 :" << endl;
+    sRet = OH_NativeWindow_NativeWindowRequestBuffer(nativeWindow1, &nativeWindowBuffer1, &fenceFd);
+    EXPECT_EQ(sRet, OHOS::GSERROR_OK);
+    std::cout << "34 :" << endl;
+    sRet = OH_NativeWindow_NativeWindowFlushBuffer(nativeWindow1, nativeWindowBuffer1, fenceFd, *region);
+    EXPECT_EQ(sRet, OHOS::GSERROR_OK);
+    std::cout << "35 :" << endl;
+    sRet = OH_NativeWindow_NativeWindowRequestBuffer(nativeWindow2, &nativeWindowBuffer1, &fenceFd);
+    EXPECT_EQ(sRet, OHOS::GSERROR_OK);
+    std::cout << "36 :" << endl;
+    sRet = OH_NativeWindow_NativeWindowFlushBuffer(nativeWindow2, nativeWindowBuffer1, fenceFd, *region);
+    EXPECT_EQ(sRet, OHOS::GSERROR_OK);
+
+	// 验证OH_NativeWindow_CleanCache在消费端断连后的错误码
+	pSurface1->Connect();
+	sRet = OH_NativeWindow_NativeWindowRequestBuffer(nativeWindow1, &nativeWindowBuffer1, &fenceFd);
+	pSurface1->Disconnect();
+	std::cout << "37 :" << endl;
+	sRet = OH_NativeWindow_CleanCache(nativeWindow1);
+	EXPECT_EQ(sRet, OHOS::GSERROR_CONSUMER_DISCONNECTED);
+    rect = nullptr;
+    region = nullptr;
+    delete rect;
+    delete region;
 }
 }
