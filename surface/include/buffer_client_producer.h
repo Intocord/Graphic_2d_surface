@@ -122,6 +122,8 @@ public:
     GSError SetCycleBuffersNumber(uint32_t cycleBuffersNumber) override;
     GSError ConnectStrictly() override;
     GSError DisconnectStrictly() override;
+    GSError SetFrameGravity(int32_t frameGravity) override;
+    GSError SetFixedRotation(int32_t fixedRotation) override;
 private:
     GSError MessageVariables(MessageParcel &arg);
     GSError SendRequest(uint32_t command, MessageParcel &arg, MessageParcel &reply, MessageOption &opt);

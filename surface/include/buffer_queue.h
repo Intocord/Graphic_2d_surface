@@ -219,6 +219,10 @@ public:
     GSError SetCycleBuffersNumber(uint32_t cycleBuffersNumber);
     GSError ConnectStrictly();
     GSError DisconnectStrictly();
+    GSError GetFrameGravity(int32_t &frameGravity);
+    GSError SetFrameGravity(int32_t frameGravity);
+    GSError GetFixedRotation(int32_t &fixedRotation);
+    GSError SetFixedRotation(int32_t fixedRotation);
     GSError GetLastConsumeTime(int64_t &lastConsumeTime);
 private:
     GSError AllocBuffer(sptr<SurfaceBuffer>& buffer, const BufferRequestConfig &config,
@@ -334,6 +338,8 @@ private:
     int64_t lastFlushedDesiredPresentTimeStamp_ = 0;
     bool bufferSupportFastCompose_ = false;
     uint32_t rotatingBufferNumber_ = 0;
+    int32_t frameGravity_ = -1;
+    int32_t fixedRotation_ = -1;
     uint32_t detachReserveSlotNum_ = 0;
     int64_t lastConsumeTime_ = 0;
 };
