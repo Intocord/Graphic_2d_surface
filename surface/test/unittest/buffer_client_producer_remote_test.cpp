@@ -725,4 +725,30 @@ HWTEST_F(BufferClientProducerRemoteTest, SetWhitePointBrightness001, Function | 
     EXPECT_EQ(bp->SetHdrWhitePointBrightness(1), GSERROR_OK);
     EXPECT_EQ(bp->SetSdrWhitePointBrightness(1), GSERROR_OK);
 }
+
+/*
+* Function: SetGlobalAlpha
+* Type: Function
+* Rank: Important(1)
+* EnvConditions: N/A
+* CaseDescription: 1. call SetGlobalAlpha and check the ret
+ */
+HWTEST_F(BufferClientProducerRemoteTest, SetFrameGravity001, TestSize.Level0)
+{
+    ASSERT_EQ(bp->SetFrameGravity(-1), OHOS::GSERROR_OK);
+    ASSERT_EQ(bp->SetFrameGravity(15), OHOS::GSERROR_OK);
+}
+
+/*
+* Function: SetGlobalAlpha
+* Type: Function
+* Rank: Important(1)
+* EnvConditions: N/A
+* CaseDescription: 1. call SetGlobalAlpha and check the ret
+ */
+HWTEST_F(BufferClientProducerRemoteTest, SetFixedRotation001, TestSize.Level0)
+{
+    ASSERT_EQ(bp->SetFixedRotation(-1), OHOS::GSERROR_OK);
+    ASSERT_EQ(bp->SetFixedRotation(1), OHOS::GSERROR_OK);
+}
 }

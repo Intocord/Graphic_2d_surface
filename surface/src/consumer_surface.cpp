@@ -811,4 +811,20 @@ uint32_t ConsumerSurface::GetAvailableBufferCount() const
     }
     return consumer_->GetAvailableBufferCount();
 }
+
+GSError ConsumerSurface::GetFrameGravity(int32_t &frameGravity)
+{
+    if (consumer_ == nullptr) {
+        return SURFACE_ERROR_UNKOWN;
+    }
+    return consumer_->GetFrameGravity(frameGravity);
+}
+
+GSError ConsumerSurface::GetFixedRotation(int32_t &fixedRotation)
+{
+    if (consumer_ == nullptr) {
+        return SURFACE_ERROR_UNKOWN;
+    }
+    return consumer_->GetFixedRotation(fixedRotation);
+}
 } // namespace OHOS

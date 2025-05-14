@@ -94,6 +94,8 @@ BufferQueueProducer::BufferQueueProducer(sptr<BufferQueue> bufferQueue)
         BUFFER_PRODUCER_API_FUNC_PAIR(BUFFER_PRODUCER_RELEASE_LAST_FLUSHED_BUFFER, ReleaseLastFlushedBufferRemote),
         BUFFER_PRODUCER_API_FUNC_PAIR(BUFFER_PRODUCER_REQUEST_AND_DETACH_BUFFER, RequestAndDetachBufferRemote),
         BUFFER_PRODUCER_API_FUNC_PAIR(BUFFER_PRODUCER_ATTACH_AND_FLUSH_BUFFER, AttachAndFlushBufferRemote),
+        BUFFER_PRODUCER_API_FUNC_PAIR(BUFFER_PRODUCER_SET_FRAME_GRAVITY, SetFrameGravityRemote),
+        BUFFER_PRODUCER_API_FUNC_PAIR(BUFFER_PRODUCER_SET_FIXED_ROTATION, SetFixedRotationRemote),
     };
 }
 
@@ -812,6 +814,30 @@ int32_t BufferQueueProducer::AttachAndFlushBufferRemote(MessageParcel &arguments
     return ERR_NONE;
 }
 
+int32_t BufferQueueProducer::SetFrameGravityRemote(MessageParcel &arguments,
+    MessageParcel &reply, MessageOption &option)
+{
+    int32_t frameGravity = arguments.ReadInt32();
+    auto ret = SetFrameGravity(frameGravity);
+    if (!reply.WriteInt32(static_cast<int32_t>(ret))) {
+        return IPC_STUB_WRITE_PARCEL_ERR;
+    }
+
+    return ERR_NONE;
+}
+
+int32_t BufferQueueProducer::SetFixedRotationRemote(MessageParcel &arguments,
+    MessageParcel &reply, MessageOption &option)
+{
+    int32_t fixedRotation = arguments.ReadInt32();
+    auto ret = SetFixedRotation(fixedRotation);
+    if (!reply.WriteInt32(static_cast<int32_t>(ret))) {
+        return IPC_STUB_WRITE_PARCEL_ERR;
+    }
+
+    return ERR_NONE;
+}
+
 GSError BufferQueueProducer::RequestAndDetachBuffer(const BufferRequestConfig& config, sptr<BufferExtraData>& bedata,
     RequestBufferReturnValue& retval)
 {
@@ -1391,5 +1417,21 @@ void BufferQueueProducer::ProducerSurfaceDeathRecipient::OnRemoteDied(const wptr
     }
     BLOGD("remote object died, uniqueId: %{public}" PRIu64 ".", producer->GetUniqueId());
     producer->OnBufferProducerRemoteDied();
+}
+
+GSError BufferQueueProducer::SetFrameGravity(int32_t frameGravity)
+{
+    if (bufferQueue_ == nullptr) {
+        return SURFACE_ERROR_UNKOWN;
+    }
+    return bufferQueue_->SetFrameGravity(frameGravity);
+}
+
+GSError BufferQueueProducer::SetFixedRotation(int32_t fixedRotation)
+{
+    if (bufferQueue_ == nullptr) {
+        return SURFACE_ERROR_UNKOWN;
+    }
+    return bufferQueue_->SetFixedRotation(fixedRotation);
 }
 }; // namespace OHOS

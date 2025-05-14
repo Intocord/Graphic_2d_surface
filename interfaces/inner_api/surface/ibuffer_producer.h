@@ -155,6 +155,19 @@ public:
         (void)needMap;
         return SURFACE_ERROR_NOT_SUPPORT;
     }
+
+    virtual GSError SetFrameGravity(int32_t frameGravity)
+    {
+        (void)frameGravity;
+        return SURFACE_ERROR_NOT_SUPPORT;
+    }
+
+    virtual GSError SetFixedRotation(int32_t fixedRotation)
+    {
+        (void)fixedRotation;
+        return SURFACE_ERROR_NOT_SUPPORT;
+    }
+
     DECLARE_INTERFACE_DESCRIPTOR(u"surf.IBufferProducer");
 
 protected:
@@ -207,6 +220,8 @@ protected:
         BUFFER_PRODUCER_RELEASE_LAST_FLUSHED_BUFFER,
         BUFFER_PRODUCER_REQUEST_AND_DETACH_BUFFER,
         BUFFER_PRODUCER_ATTACH_AND_FLUSH_BUFFER,
+        BUFFER_PRODUCER_SET_FRAME_GRAVITY,
+        BUFFER_PRODUCER_SET_FIXED_ROTATION,
     };
 };
 } // namespace OHOS
