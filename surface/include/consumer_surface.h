@@ -176,7 +176,7 @@ public:
     GSError ReleaseLastFlushedBuffer(sptr<SurfaceBuffer> buffer) override;
     uint32_t GetAvailableBufferCount() const override;
     GSError GetFrameGravity(int32_t &frameGravity) override;
-    GSError GetFixedRotation(int32_t &fixedRotation) override;   
+    GSError GetFixedRotation(int32_t &fixedRotation) override;
 private:
     std::map<std::string, std::string> userData_;
     sptr<BufferQueueProducer> producer_ = nullptr;

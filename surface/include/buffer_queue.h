@@ -303,7 +303,7 @@ private:
     std::string requestBufferStateStr_;
     std::string acquireBufferStateStr_;
     int32_t frameGravity_ = -1;
-    int32_t fixedRotation_ = -1;   
+    int32_t fixedRotation_ = -1;
 };
 }; // namespace OHOS
 

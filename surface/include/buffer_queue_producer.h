@@ -125,7 +125,7 @@ public:
     GSError AttachAndFlushBuffer(sptr<SurfaceBuffer>& buffer, sptr<BufferExtraData>& bedata,
         const sptr<SyncFence>& fence, BufferFlushConfigWithDamages& config, bool needMap) override;
     GSError SetFrameGravity(int32_t frameGravity) override;
-    GSError SetFixedRotation(int32_t fixedRotation) override;     
+    GSError SetFixedRotation(int32_t fixedRotation) override;
 
 private:
     GSError CheckConnectLocked();
@@ -183,7 +183,7 @@ private:
     int32_t RequestAndDetachBufferRemote(MessageParcel &arguments, MessageParcel &reply, MessageOption &option);
     int32_t AttachAndFlushBufferRemote(MessageParcel &arguments, MessageParcel &reply, MessageOption &option);
     int32_t SetFrameGravityRemote(MessageParcel &arguments, MessageParcel &reply, MessageOption &option);
-    int32_t SetFixedRotationRemote(MessageParcel &arguments, MessageParcel &reply, MessageOption &option);    
+    int32_t SetFixedRotationRemote(MessageParcel &arguments, MessageParcel &reply, MessageOption &option);
 
     int32_t AttachBufferToQueueReadBuffer(MessageParcel &arguments,
         MessageParcel &reply, MessageOption &option, sptr<SurfaceBuffer> &buffer);
