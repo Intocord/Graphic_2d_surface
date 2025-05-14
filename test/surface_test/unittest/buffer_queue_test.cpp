@@ -143,7 +143,20 @@ HWTEST_F(BufferQueueTest, ReqCanFluAcqRel001, Function | MediumTest | Level2)
     IBufferProducer::RequestBufferReturnValue retval;
 
     // first request
+    // 当freeLiet_为空，GetUsedSize() >= bufferQueueSize_ - detachReserveSlotNum_不成立,申请新的缓冲区
+    ASSERT_EQ(bq->freeList_.size(), 0);
+    ASSERT_EQ(bq->dirtyList_.size(), 0);
+    ASSERT_EQ(bq->GetUsedSize(), 0);
+    ASSERT_EQ(bq->bufferQueueSize_, 2);
+    ASSERT_EQ(bq->detachReserveSlotNum_, 0);
+
+    auto start = std::chrono::high_resolution_clock::now();
     GSError ret = bq->RequestBuffer(requestConfig, bedata, retval);
+    auto end = std::chrono::high_resolution_clock::now();
+    // 计算时间差（毫秒）
+    auto duration = std::chrono::duration_cast<std::chrono::milliseconds>(end - start);
+    std::cout << "接口耗时: " << duration.count() << " 毫秒" << std::endl;
+
     ASSERT_EQ(ret, OHOS::GSERROR_OK);
     ASSERT_NE(retval.buffer, nullptr);
     ASSERT_GE(retval.sequence, 0);
@@ -189,7 +202,20 @@ HWTEST_F(BufferQueueTest, ReqCanFluAcqRel002, Function | MediumTest | Level2)
     IBufferProducer::RequestBufferReturnValue retval;
 
     // not first request
+    // 当freeLiet_不为空,复用freeliet_
+    ASSERT_EQ(bq->freeList_.size(), 1);
+    ASSERT_EQ(bq->dirtyList_.size(), 0);
+    ASSERT_EQ(bq->GetUsedSize(), 1);
+    ASSERT_EQ(bq->bufferQueueSize_, 2);
+    ASSERT_EQ(bq->detachReserveSlotNum_, 0);
+
+    auto start = std::chrono::high_resolution_clock::now();
     GSError ret = bq->RequestBuffer(requestConfig, bedata, retval);
+    auto end = std::chrono::high_resolution_clock::now();
+    // 计算时间差（毫秒）
+    auto duration = std::chrono::duration_cast<std::chrono::milliseconds>(end - start);
+    std::cout << "接口耗时: " << duration.count() << " 毫秒" << std::endl;
+
     ASSERT_EQ(ret, OHOS::GSERROR_OK);
     ASSERT_GE(retval.sequence, 0);
     ASSERT_EQ(retval.buffer, nullptr);
@@ -305,7 +331,6 @@ HWTEST_F(BufferQueueTest, ReqCanFluAcqRel006, Function | MediumTest | Level2)
 
     cache[retval2.sequence] = retval2.buffer;
 
-    // no buffer
     ret = bq->RequestBuffer(requestConfig, bedata, retval3);
     ASSERT_NE(ret, OHOS::GSERROR_OK);
     ASSERT_EQ(retval3.buffer, nullptr);
@@ -409,6 +434,146 @@ HWTEST_F(BufferQueueTest, ReqCanFluAcqRel009, Function | MediumTest | Level2)
 
     ret = bq->CancelBuffer(retval.sequence, bedata);
     ASSERT_EQ(ret, OHOS::GSERROR_OK);
+}
+
+/*
+* Function: RequestBuffer, FlushBuffer, AcquireBuffer and ReleaseBuffer
+* Type: Function
+* Rank: Important(2)
+* EnvConditions: N/A
+* CaseDescription: 1. call RequestBuffer and FlushBuffer
+*                  2. call AcquireBuffer and ReleaseBuffer
+*                  3. check ret
+ */
+HWTEST_F(BufferQueueTest, ReqCanFluAcqRel0010, Function | MediumTest | Level2)
+{
+    IBufferProducer::RequestBufferReturnValue retval;
+    IBufferProducer::RequestBufferReturnValue retval1;
+    IBufferProducer::RequestBufferReturnValue retval2;
+
+    GSError ret = bq->RequestBuffer(requestConfig, bedata, retval);
+    ASSERT_EQ(ret, OHOS::GSERROR_OK);
+    ASSERT_GE(retval.sequence, 0);
+    ASSERT_EQ(retval.buffer, nullptr);
+
+    ret = bq->RequestBuffer(requestConfig, bedata, retval1);
+    ASSERT_EQ(ret, OHOS::GSERROR_OK);
+    ASSERT_GE(retval1.sequence, 0);
+    ASSERT_NE(retval1.buffer, nullptr);
+
+    // no buffer
+    
+    // 非阻塞模式下：当freeLiet_为空，GetUsedSize() >= bufferQueueSize_ - detachReserveSlotNum_成立，从dirtyList_获取缓冲区失败
+    ASSERT_EQ(bq->freeList_.size(), 0);
+    ASSERT_EQ(bq->GetUsedSize(), 2u);
+    ASSERT_EQ(bq->bufferQueueSize_, 2);
+    ASSERT_EQ(bq->detachReserveSlotNum_, 0);
+    ASSERT_EQ(bq->dirtyList_.size(), 0);
+
+    bq->SetMode(false);
+    auto start = std::chrono::high_resolution_clock::now();
+    ret = bq->RequestBuffer(requestConfig, bedata, retval2);
+    auto end = std::chrono::high_resolution_clock::now();
+    // 计算时间差（毫秒）
+    auto duration = std::chrono::duration_cast<std::chrono::milliseconds>(end - start);
+    std::cout << "接口耗时: " << duration.count() << " 毫秒" << std::endl;
+
+    
+    ASSERT_NE(ret, OHOS::GSERROR_OK);
+
+    ret = bq->CancelBuffer(retval.sequence, bedata);
+    ASSERT_EQ(ret, OHOS::GSERROR_OK);
+
+    ret = bq->CancelBuffer(retval1.sequence, bedata);
+    ASSERT_EQ(ret, OHOS::GSERROR_OK);
+}
+
+
+/*
+* Function: RequestBuffer and CancelBuffer
+* Type: Function
+* Rank: Important(2)
+* EnvConditions: N/A
+* CaseDescription: 1. call RequestBuffer
+*                  2. call CancelBuffer
+*                  3. check retval and ret
+ */
+HWTEST_F(BufferQueueTest, ReqCanFluAcqRel0011, Function | MediumTest | Level2)
+{
+    IBufferProducer::RequestBufferReturnValue retval;
+    IBufferProducer::RequestBufferReturnValue retval1;
+    IBufferProducer::RequestBufferReturnValue retval2;
+
+    GSError ret = bq->RequestBuffer(requestConfig, bedata, retval);
+    ASSERT_EQ(ret, OHOS::GSERROR_OK);
+    ASSERT_GE(retval.sequence, 0);
+    ASSERT_EQ(retval.buffer, nullptr);
+
+    ret = bq->RequestBuffer(requestConfig, bedata, retval1);
+    ASSERT_EQ(ret, OHOS::GSERROR_OK);
+    ASSERT_GE(retval1.sequence, 0);
+    ASSERT_EQ(retval1.buffer, nullptr);
+
+
+    sptr<SyncFence> acquireFence = SyncFence::INVALID_FENCE;
+    ret = bq->FlushBuffer(retval1.sequence, bedata, acquireFence, flushConfig);
+    ASSERT_EQ(ret, OHOS::GSERROR_OK);
+
+    // no buffer
+    // 非阻塞模式下：当freeLiet_为空，GetUsedSize() >= bufferQueueSize_ - detachReserveSlotNum_成立，从dirtyList_获取缓冲区成功
+    ASSERT_EQ(bq->freeList_.size(), 0);
+    ASSERT_EQ(bq->GetUsedSize(), 2u);
+    ASSERT_EQ(bq->bufferQueueSize_, 2);
+    ASSERT_EQ(bq->detachReserveSlotNum_, 0);
+    ASSERT_EQ(bq->dirtyList_.size(), 1);
+
+    auto start = std::chrono::high_resolution_clock::now();
+    ret = bq->RequestBuffer(requestConfig, bedata, retval2);
+    auto end = std::chrono::high_resolution_clock::now();
+    // 计算时间差（毫秒）
+    auto duration = std::chrono::duration_cast<std::chrono::milliseconds>(end - start);
+    std::cout << "接口耗时: " << duration.count() << " 毫秒" << std::endl;
+
+    ASSERT_EQ(ret, OHOS::GSERROR_OK);
+    ASSERT_EQ(retval2.buffer, nullptr);
+
+    ret = bq->CancelBuffer(retval.sequence, bedata);
+    ASSERT_EQ(ret, OHOS::GSERROR_OK);
+
+    acquireFence = SyncFence::INVALID_FENCE;
+    ret = bq->FlushBuffer(retval2.sequence, bedata, acquireFence, flushConfig);
+    ASSERT_EQ(ret, OHOS::GSERROR_OK);
+
+    ret = bq->AcquireBuffer(retval2.buffer, retval.fence, timestamp, damages);
+    ASSERT_EQ(ret, OHOS::GSERROR_OK);
+
+    sptr<SyncFence> releaseFence = SyncFence::INVALID_FENCE;
+    ret = bq->ReleaseBuffer(retval2.buffer, releaseFence);
+    ASSERT_EQ(ret, OHOS::GSERROR_OK);
+    bq->SetMode(true);
+}
+
+/*
+* Function: RequestBuffer and CancelBuffer
+* Type: Function
+* Rank: Important(2)
+* EnvConditions: N/A
+* CaseDescription: 1. call RequestBuffer
+*                  2. call CancelBuffer
+*                  3. check ret
+ */
+HWTEST_F(BufferQueueTest, ReqCanFluAcqRel0012, Function | MediumTest | Level2)
+{
+    IBufferProducer::RequestBufferReturnValue retval;
+
+    // 循环调用接口1000次，测试稳定性
+    for (auto i = 0; i != 1000; i++) {
+        GSError ret = bq->RequestBuffer(requestConfig, bedata, retval);
+        ASSERT_EQ(ret, OHOS::GSERROR_OK);
+
+        ret = bq->CancelBuffer(retval.sequence, bedata);
+        ASSERT_EQ(ret, OHOS::GSERROR_OK);
+    }
 }
 
 /*

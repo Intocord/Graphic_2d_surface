@@ -346,19 +346,32 @@ GSError BufferQueue::RequestBufferLocked(const BufferRequestConfig &config, sptr
 
     // check queue size
     if (GetUsedSize() >= bufferQueueSize_ - detachReserveSlotNum_) {
-        waitReqCon_.wait_for(lock, std::chrono::milliseconds(config.timeout),
+        if (GetMode() == true) {
+            waitReqCon_.wait_for(lock, std::chrono::milliseconds(config.timeout),
             [this]() { return WaitForCondition(); });
-        if (!GetStatusLocked() && !isBatch_) {
-            SURFACE_TRACE_NAME_FMT("Status wrong, status: %d", GetStatusLocked());
-            BLOGN_FAILURE_RET(GSERROR_NO_CONSUMER);
-        }
-        // try dequeue from free list again
-        ret = PopFromFreeListLocked(buffer, updateConfig);
-        if (ret == GSERROR_OK) {
-            return ReuseBuffer(updateConfig, bedata, retval, lock);
-        } else if (GetUsedSize() >= bufferQueueSize_ - detachReserveSlotNum_) {
-            RequestBufferDebugInfoLocked();
-            return GSERROR_NO_BUFFER;
+            if (!GetStatusLocked() && !isBatch_) {
+                SURFACE_TRACE_NAME_FMT("Status wrong, status: %d", GetStatusLocked());
+                BLOGN_FAILURE_RET(GSERROR_NO_CONSUMER);
+            }
+            // try dequeue from free list again
+            ret = PopFromFreeListLocked(buffer, updateConfig);
+            if (ret == GSERROR_OK) {
+                return ReuseBuffer(updateConfig, bedata, retval, lock);
+            } else if (GetUsedSize() >= bufferQueueSize_ - detachReserveSlotNum_) {
+                RequestBufferDebugInfoLocked();
+                return GSERROR_NO_BUFFER;
+            }
+        } else {
+            ret = PopFromDirtyListLocked(buffer);
+            if (ret == GSERROR_OK) {
+                buffer->SetSurfaceBufferColorGamut(config.colorGamut);
+                buffer->SetSurfaceBufferTransform(config.transform);
+
+                return ReuseBuffer(updateConfig, bedata, retval, lock);
+            } else if(ret == GSERROR_NO_BUFFER) {
+                LogAndTraceAllBufferInBufferQueueCache();
+                return GSERROR_NO_BUFFER;
+            }
         }
     }
 
@@ -2138,6 +2151,16 @@ void BufferQueue::SetStatus(bool status)
     std::lock_guard<std::mutex> lockGuard(mutex_);
     isValidStatus_ = status;
     waitReqCon_.notify_all();
+}
+
+bool BufferQueue::GetMode() const
+{
+    return blockingMode_;
+}
+
+void BufferQueue::SetMode(bool modes)
+{
+    blockingMode_ = status;
 }
 
 uint32_t BufferQueue::GetAvailableBufferCount()
