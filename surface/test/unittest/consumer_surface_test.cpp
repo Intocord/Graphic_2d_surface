@@ -1719,7 +1719,7 @@ HWTEST_F(ConsumerSurfaceTest, ReqCanFluAcqRel005, TestSize.Level0)
     ASSERT_EQ(ret, OHOS::GSERROR_OK);
     ASSERT_NE(buffer, nullptr);
 
-    ret = ps->FlushBuffer(buffer, SyncFence::INVALID_FENCE, flushConfigWithDamages);
+    ret = ps->FlushBuffer(buffer, SyncFence::INVALID_FENCE, flushConfigWithDamages, true);
     ASSERT_EQ(ret, OHOS::GSERROR_OK);
 
     sptr<OHOS::SyncFence> flushFence;
