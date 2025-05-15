@@ -106,6 +106,7 @@ public:
     GSError AcquireBuffer(IConsumerSurface::AcquireBufferReturnValue &returnValue, int64_t expectPresentTimestamp,
                           bool isUsingAutoTimestamp);
     GSError ReleaseBuffer(sptr<SurfaceBuffer>& buffer, const sptr<SyncFence>& fence);
+    GSError ReleaseBuffer(uint32_t sequence, const sptr<SyncFence>& fence);
 
     GSError AttachBuffer(sptr<SurfaceBuffer>& buffer, int32_t timeOut);
 

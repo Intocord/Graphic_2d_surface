@@ -88,7 +88,6 @@ public:
         (void)fence;
         return GSERROR_NOT_SUPPORT;
     }
-
     virtual GSError RequestBuffer(sptr<SurfaceBuffer>& buffer,
                                   sptr<SyncFence>& fence, BufferRequestConfig &config)
     {
@@ -120,7 +119,12 @@ public:
         (void)fence;
         return GSERROR_NOT_SUPPORT;
     }
-
+    virtual GSError ReleaseBuffer(uint32_t sequence, const sptr<SyncFence>& fence)
+    {
+        (void)sequence;
+        (void)fence;
+        return GSERROR_NOT_SUPPORT;
+    }
     virtual GSError AttachBuffer(sptr<SurfaceBuffer>& buffer) = 0;
 
     virtual GSError DetachBuffer(sptr<SurfaceBuffer>& buffer) = 0;

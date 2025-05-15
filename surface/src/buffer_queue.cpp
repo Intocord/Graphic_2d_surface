@@ -964,6 +964,17 @@ void BufferQueue::OnBufferDeleteCbForHardwareThreadLocked(const sptr<SurfaceBuff
     }
 }
 
+GSError BufferQueue::ReleaseBuffer(uint32_t sequence, const sptr<SyncFence>& fence)
+{
+    std::lock_guard<std::mutex> lockGuard(mutex_);
+    auto iter = bufferQueueCache_.find(sequence);
+    if (iter == bufferQueueCache_.end()) {
+        return GSERROR_BUFFER_NOT_INCACHE;
+    }
+    sptr<SurfaceBuffer> buffer = iter->second.buffer;
+    return ReleaseBuffer(buffer, fence);
+}
+
 GSError BufferQueue::ReleaseBuffer(sptr<SurfaceBuffer> &buffer, const sptr<SyncFence>& fence)
 {
     if (buffer == nullptr) {
