@@ -310,7 +310,7 @@ HWTEST_F(SurfaceTest, SurfaceTest002, TestSize.Level0)
 {
     EXPECT_EQ(surface->GetNativeSurface(), nullptr);
     EXPECT_EQ(surface->QueryIfBufferAvailable(), false);
-    EXPECT_EQ(surface->FlushBuffer(buffer, fencePtr, bufferFlushConfigWithDamages), GSERROR_NOT_SUPPORT);
+    EXPECT_EQ(surface->FlushBuffer(buffer, fencePtr, bufferFlushConfigWithDamages, true), GSERROR_NOT_SUPPORT);
     EXPECT_EQ(surface->FlushBuffers(buffers, fences, bufferFlushConfigWithDamagesVector), GSERROR_NOT_SUPPORT);
     EXPECT_EQ(surface->UnRegisterReleaseListener(), GSERROR_NOT_SUPPORT);
     EXPECT_EQ(surface->SetWptrNativeWindowToPSurface(nullptr), GSERROR_NOT_SUPPORT);

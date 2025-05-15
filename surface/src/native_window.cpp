@@ -244,7 +244,7 @@ int32_t NativeWindowFlushBuffer(OHNativeWindow *window, OHNativeWindowBuffer *bu
     }
     config.desiredPresentTimestamp = window->desiredPresentTimestamp;
     OHOS::sptr<OHOS::SyncFence> acquireFence = new OHOS::SyncFence(fenceFd);
-    int32_t ret = window->surface->FlushBuffer(buffer->sfbuffer, acquireFence, config);
+    int32_t ret = window->surface->FlushBuffer(buffer->sfbuffer, acquireFence, config, false);
     if (ret != OHOS::GSError::SURFACE_ERROR_OK) {
         BLOGE("FlushBuffer failed, ret:%{public}d, uniqueId: %{public}" PRIu64 ".",
             ret, window->surface->GetUniqueId());
