@@ -171,8 +171,19 @@ public:
     * 2.The specifications of the SurfaceBuffer preAlloc cannot exceed the size of the bufferQueueCache;
     * 3.The interface is an asynchronous interface;
     */
-    GSError PreAllocBuffers(const BufferRequestConfig &config, uint32_t allocBufferCount) override;  
+    GSError PreAllocBuffers(const BufferRequestConfig &config, uint32_t allocBufferCount) override;
+    /**
+    * @brief Request a buffer with lock.
+    * @param config Indicates the buffer config to be requested.
+    * @param region Indicates the info of the dirty region.
+    * @param buffer Indicates the pointer to a <b>SurfaceBuffer</b> instance.
+    * @return Returns the error code of the request of lock.
+    */  
     GSError ProducerSurfaceLockBuffer(BufferRequestConfig &config, Region region, sptr<SurfaceBuffer>& buffer) override;
+    /**
+    * @brief Unlock a buffer with lock.
+    * @return Returns the error code of the request of unlock.
+    */
     GSError ProducerSurfaceUnlockAndFlushBuffer() override;
 private:
     GSError PropertyChangeCallback(const SurfaceProperty& property);
@@ -193,7 +204,7 @@ private:
 
     GSError RequestBufferLocked(sptr<SurfaceBuffer>& buffer,
         sptr<SyncFence>& fence, BufferRequestConfig& config);
-    GSError CleanCacheWithLock(bool cleanAll = false);
+    GSError CleanCacheLocked(bool cleanAll = false);
     
     mutable std::mutex mutex_;
     std::atomic_bool inited_ = false;
