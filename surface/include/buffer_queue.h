@@ -165,6 +165,8 @@ public:
     GSError SetPresentTimestamp(uint32_t sequence, const GraphicPresentTimestamp &timestamp);
     GSError GetPresentTimestamp(uint32_t sequence, GraphicPresentTimestampType type, int64_t &time);
 
+    bool GetMode() const;
+    void SetMode(bool modes);
     bool GetStatus() const;
     void SetStatus(bool status);
 
@@ -305,6 +307,8 @@ private:
     std::condition_variable waitReqCon_;
     std::condition_variable waitAttachCon_;
     sptr<SurfaceTunnelHandle> tunnelHandle_ = nullptr;
+    // 默认是true，true表示阻塞模式，false便是非阻塞模式
+    bool blockingMode_ = true;
     bool isValidStatus_ = true;
     bool producerCacheClean_ = false;
     const bool isLocalRender_;
