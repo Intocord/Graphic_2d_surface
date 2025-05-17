@@ -304,7 +304,7 @@ namespace OHOS {
         SurfaceFuzzTest1(pSurface, cSurface);
         SurfaceFuzzTest3(pSurface, cSurface);
         SurfaceFuzzTest4(pSurface, cSurface);
-        for (uint32_t i = 0; i < 10; i++) { // 循环10次preAllocBuffer、request buffer流程，测稳定性
+        for (uint32_t i = 0; i < 1000; i++) { // 循环1000次preAllocBuffer、request buffer流程，测稳定性
             SurfaceFuzzTest5(pSurface, cSurface);
         }
         listener = nullptr;
