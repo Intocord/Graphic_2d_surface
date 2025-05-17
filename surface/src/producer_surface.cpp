@@ -384,12 +384,19 @@ GSError ProducerSurface::CancelBuffer(sptr<SurfaceBuffer>& buffer)
     if (buffer == nullptr || producer_ == nullptr) {
         return SURFACE_ERROR_UNKOWN;
     }
-
     sptr<BufferExtraData> bedata = buffer->GetExtraData();
     if (bedata == nullptr) {
         return SURFACE_ERROR_UNKOWN;
     }
-    return producer_->CancelBuffer(buffer->GetSeqNum(), bedata);
+    auto ret = producer_->CancelBuffer(buffer->GetSeqNum(), bedata);
+    if (ret == GSERROR_OK) {
+        std::lock_guard<std::mutex> lockGuard(mutex_);
+        mLockedBuffer_ = nullptr;
+        region_.rectNumber = 0;
+        delete[] region_.rects;
+        region_.rects = nullptr;
+    }
+    return ret;
 }
 
 GSError ProducerSurface::FlushBuffer(sptr<SurfaceBuffer>& buffer,
@@ -1290,6 +1297,22 @@ GSError ProducerSurface::PreAllocBuffers(const BufferRequestConfig &config, uint
     return producer_->PreAllocBuffers(config, allocBufferCount);
 }
 
+GSError ProducerSurface::ProducerSurfaceCancelBufferLocked(sptr<SurfaceBuffer>& buffer)
+{
+    sptr<BufferExtraData> bedata = buffer->GetExtraData();
+    if (bedata == nullptr) {
+        return SURFACE_ERROR_UNKOWN;
+    }
+    auto ret = producer_->CancelBuffer(buffer->GetSeqNum(), bedata);
+    if (ret == GSERROR_OK) {
+        mLockedBuffer_ = nullptr;
+        region_.rectNumber = 0;
+        delete[] region_.rects;
+        region_.rects = nullptr;
+    }
+    return ret;
+}
+
 GSError ProducerSurface::ProducerSurfaceLockBuffer(BufferRequestConfig &config, Region region,
                                                    sptr<SurfaceBuffer>& buffer)
 {
@@ -1313,7 +1336,9 @@ GSError ProducerSurface::ProducerSurfaceLockBuffer(BufferRequestConfig &config, 
     ret = buffer->Map();
     if (ret != GSERROR_OK) {
         buffer = nullptr;
-        BLOGE("Map failed, ret:%{public}d, uniqueId: %{public}" PRIu64 ".", ret, GetUniqueId());
+        auto tmpRet = ProducerSurfaceCancelBufferLocked(buffer);
+        BLOGE("Map failed, ret:%{public}d, cancelBuffer tmpRet:%{public}d,"
+            "uniqueId: %{public}" PRIu64 ".", ret, tmpRet, GetUniqueId());
         return ret;
     }
     mLockedBuffer_ = buffer;
@@ -1323,9 +1348,9 @@ GSError ProducerSurface::ProducerSurfaceLockBuffer(BufferRequestConfig &config, 
         auto tmpRet = memcpy_s(region_.rects, region.rectNumber * sizeof(Region::Rect),
                                region.rects, region.rectNumber * sizeof(Region::Rect));
         if (tmpRet != EOK) {
-            delete[] region_.rects;
-            region_.rects = nullptr;
-            BLOGE("memcpy_s failed, ret:%{public}d, uniqueId: %{public}" PRIu64 ".", ret, GetUniqueId());
+            auto tmpRet = ProducerSurfaceCancelBufferLocked(buffer);
+            BLOGE("memcpy_s failed, ret:%{public}d, cancelBuffer tmpRet:%{public}d,"
+                "uniqueId: %{public}" PRIu64 ".", ret, tmpRet, GetUniqueId());
             return SURFACE_ERROR_UNKOWN;
         }
     }
