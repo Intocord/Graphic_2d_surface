@@ -52,36 +52,6 @@ HWTEST_F(FrameSchedTest, SetFrameParam001, Function | MediumTest | Level2)
 }
 
 /*
-* Function: MonitorGpuStart
-* Type: Function
-* Rank: Important(2)
-* EnvConditions: N/A
-* CaseDescription: 1. call MonitorGpuStart
-*                  2. check ret
-*/
-HWTEST_F(FrameSchedTest, MonitorGpuStart001, Function | MediumTest | Level2)
-{
-    Rosen::FrameSched frameSched_;
-    EXPECT_EQ(frameSched_.monitorGpuStartFunc_, nullptr);
-    frameSched_.MonitorGpuStart();
-}
-
-/*
-* Function: MonitorGpuEnd
-* Type: Function
-* Rank: Important(2)
-* EnvConditions: N/A
-* CaseDescription: 1. call MonitorGpuEnd
-*                  2. check ret
-*/
-HWTEST_F(FrameSchedTest, MonitorGpuEnd001, Function | MediumTest | Level2)
-{
-    Rosen::FrameSched frameSched_;
-    EXPECT_EQ(frameSched_.monitorGpuEndFunc_, nullptr);
-    frameSched_.MonitorGpuEnd();
-}
-
-/*
 * Function: SyncMerge
 * Type: Function
 * Rank: Important(2)
@@ -140,6 +110,20 @@ HWTEST_F(FrameSchedTest, CloseLibrary001, Function | MediumTest | Level2)
     frameSched->CloseLibrary();
     EXPECT_FALSE(frameSched->schedSoLoaded_);
     delete frameSched;
+}
+
+/**
+ * @tc.name: ReportSchedEvent001
+ * @tc.desc: test
+ * @tc.type:FUNC
+ * @tc.require:
+ */
+HWTEST_F(FrameSchedTest, ReportSchedEvent001, Function | MediumTest | Level2)
+{
+    auto frameSched = new Rosen::FrameSched();
+    EXPECT_EQ(frameSched->reportSchedEventFunc_, nullptr);
+    frameSched->ReportSchedEvent(Rosen::FrameSchedEvent::INIT, {});
+    EXPECT_NE(frameSched->reportSchedEventFunc_, nullptr);
 }
 
 /*

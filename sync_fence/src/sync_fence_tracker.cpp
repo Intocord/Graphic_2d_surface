@@ -126,7 +126,7 @@ SyncFenceTracker::SyncFenceTracker(const std::string threadName)
         isGpuFence_ = true;
     }
     if (isGpuFence_) {
-        isGpuEnable_ = OHOS::system::GetBoolParameter("persist.deadline.gpu_enable", false);
+        isGpuEnable_ = OHOS::system::GetBoolParameter("persist.deadline.gpu_enable", true);
     }
 }
 
@@ -149,6 +149,9 @@ void SyncFenceTracker::TrackFence(const sptr<SyncFence>& fence, bool traceTag)
     }
 
     RS_TRACE_NAME_FMT("%s %d", threadName_.c_str(), fencesQueued_.load());
+    if (threadName_ == "Acquire Fence") {
+        Rosen::FrameSched::GetInstance().SendFenceId(fencesQueued_.load());
+    }
     if (handler_) {
         handler_->PostTask([this, fence, traceTag]() {
             if (isGpuFence_ && isGpuEnable_) {
@@ -231,7 +234,7 @@ void SyncFenceTracker::Loop(const sptr<SyncFence>& fence, bool traceTag)
                 std::chrono::duration_cast<std::chrono::milliseconds>(
                 std::chrono::steady_clock::now().time_since_epoch()).count());
             UpdateFrameQueue(startTimestamp);
-            result = WaitFence(fence);
+            result = WaitFence(fence, fenceIndex);
             int32_t endTimestamp = static_cast<int32_t>(
                 std::chrono::duration_cast<std::chrono::milliseconds>(
                 std::chrono::steady_clock::now().time_since_epoch()).count());
@@ -241,7 +244,7 @@ void SyncFenceTracker::Loop(const sptr<SyncFence>& fence, bool traceTag)
                 ReportEventGpuSubhealth(duration);
             }
         } else {
-            result = WaitFence(fence);
+            result = WaitFence(fence, fenceIndex);
         }
 
         if (result < 0) {
@@ -251,10 +254,10 @@ void SyncFenceTracker::Loop(const sptr<SyncFence>& fence, bool traceTag)
     fencesSignaled_.fetch_add(1);
 }
 
-int32_t SyncFenceTracker::WaitFence(const sptr<SyncFence>& fence)
+int32_t SyncFenceTracker::WaitFence(const sptr<SyncFence>& fence, uint32_t fenceIndex)
 {
     if (isGpuFence_ && isGpuEnable_) {
-        Rosen::FrameSched::GetInstance().MonitorGpuStart();
+        Rosen::FrameSched::GetInstance().MonitorGpuStart(fenceIndex);
     }
     int32_t result = fence->Wait(SYNC_TIME_OUT);
     if (isGpuFence_ && isGpuEnable_) {

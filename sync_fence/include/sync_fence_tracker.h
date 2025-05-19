@@ -51,7 +51,7 @@ private:
     std::queue<int32_t> *frameStartTimes_ = new std::queue<int32_t>;
     int processedNodeNum_ = 0;
     void Loop(const sptr<SyncFence>& fence, bool traceTag);
-    int32_t WaitFence(const sptr<SyncFence>& fence);
+    int32_t WaitFence(const sptr<SyncFence>& fence, uint32_t fenceIndex);
     bool CheckGpuSubhealthEventLimit();
     void ReportEventGpuSubhealth(int32_t duration);
     inline void UpdateFrameQueue(int32_t startTime);
