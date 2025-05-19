@@ -103,28 +103,16 @@ void FrameSched::Init()
     }
 }
 
-void FrameSched::MonitorGpuStart()
+void FrameSched::MonitorGpuStart(uint32_t fenceIndex)
 {
-    if (monitorGpuStartFunc_ == nullptr) {
-        monitorGpuStartFunc_ = (MonitorGpuStartFunc)LoadSymbol("MonitorGpuStart");
-    }
-    if (monitorGpuStartFunc_ != nullptr) {
-        monitorGpuStartFunc_();
-    } else {
-        LOGE("FrameSched:[MonitorStart]load MonitorStart function failed.");
-    }
+    std::unordered_map<std::string, std::string> payload = {};
+    payload["fenceId"] = std::to_string(fenceIndex);
+    ReportSchedEvent(FrameSchedEvent::GPU_SCB_FREQUENCY_START, payload);
 }
 
 void FrameSched::MonitorGpuEnd()
 {
-    if (monitorGpuEndFunc_ == nullptr) {
-        monitorGpuEndFunc_ = (MonitorGpuEndFunc)LoadSymbol("MonitorGpuEnd");
-    }
-    if (monitorGpuEndFunc_ != nullptr) {
-        monitorGpuEndFunc_();
-    } else {
-        LOGE("FrameSched:[MonitorEnd]load MonitorEnd function failed.");
-    }
+    ReportSchedEvent(FrameSchedEvent::GPU_SCB_FREQUENCY_END, {});
 }
 
 void FrameSched::SetFrameParam(int requestId, int load, int schedFrameNum, int value)
@@ -136,6 +124,26 @@ void FrameSched::SetFrameParam(int requestId, int load, int schedFrameNum, int v
         setFrameParamFunc_(requestId, load, schedFrameNum, value);
     } else {
         LOGE("FrameSched:[SetFrameParam]load MonitorEnd function failed.");
+    }
+}
+
+void FrameSched::SendFenceId(int fenceId)
+{
+    LOGI("FrameSched:[SendFenceId]SendFenceId YMW");
+    std::unordered_map<std::string, std::string> payload = {};
+    payload["fenceId"] = std::to_string(fenceId);
+    ReportSchedEvent(FrameSchedEvent::GPU_SCB_FENCE_ID, payload);
+}
+ 
+void FrameSched::ReportSchedEvent(FrameSchedEvent event, const std::unordered_map<std::string, std::string> &payload)
+{
+    if (reportSchedEventFunc_ == nullptr) {
+        reportSchedEventFunc_ = (ReportSchedEventFunc)LoadSymbol("ReportSchedEvent");
+    }
+    if (reportSchedEventFunc_ != nullptr) {
+        reportSchedEventFunc_(event, payload);
+    } else {
+        LOGE("RsFrameReport load ReportSchedEvent function failed!");
     }
 }
 } // namespace Rosen
