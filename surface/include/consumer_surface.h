@@ -155,6 +155,14 @@ public:
      */
     GSError DetachBuffer(sptr<SurfaceBuffer>& buffer) override;
     /**
+     * @brief Complete callback buffer and previousReleaseFence.
+     * 
+     * @param buffer [in] Indicates a reference to a sptr<SurfaceBuffer> instance.
+     * @return {@link GSERROR_OK} 0 - Success.
+     * {@link GSERROR_INVALID_ARGUMENTS} 40001000 - Param invalid.
+     */
+    GSError TransactionOnComlpete(sptr<SurfaceBuffer>& buffer, const sptr<SyncFence>& previousReleaseFence);
+    /**
      * @brief Determine whether a buffer is ready for use
      * 
      * @return true There has available buffer.

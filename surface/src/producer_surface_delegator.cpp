@@ -90,6 +90,13 @@ int ProducerSurfaceDelegator::OnDequeueBuffer(MessageParcel &data, MessageParcel
     return ERR_NONE;
 }
 
+int ProduceSurfaceDelegator::OnQueueBUffer(MessagePsrcel &data, MessageParcel &reply)
+{
+    (void)data;
+    (void)reply;
+    return ERR_NONE;
+}
+
 int ProducerSurfaceDelegator::OnSetDataspace(MessageParcel& data, MessageParcel& reply)
 {
     mAncoDataspace = -1;
@@ -100,6 +107,13 @@ int ProducerSurfaceDelegator::OnRemoteRequest(uint32_t code, MessageParcel &data
     MessageOption &option)
 {
     return ERR_NONE;
+}
+
+int32_t ProduceSurfaceDelegator::OnNdkFlushBuffer(MessagePsrcel &data, MessageParcel &reply)
+{
+    (void)data;
+    (void)reply;
+    return GSERROR_OK;
 }
 
 GSError ProducerSurfaceDelegator::RetryFlushBuffer(sptr<SurfaceBuffer>& buffer, int32_t fence,
@@ -141,4 +155,11 @@ GraphicTransformType ProducerSurfaceDelegator::ConvertTransformToHmos(uint32_t t
     return mLastTransform_;
 }
 
+sptr<SurfaceBuffer> NdkConvertBuffer(int32_t hasNewBuffer, int32_t slot, NativeHandleT *nativeHandle)
+{
+    (void)hasNewBuffer;
+    (void)slot;
+    (void)nativeHandle;
+    return nullptr;
+}
 } // namespace OHOS

@@ -1127,6 +1127,24 @@ HWTEST_F(BufferQueueTest, PreAllocBuffers001, TestSize.Level0)
 }
 
 /*
+* Function: TransactionOnComplete
+* Type: Function
+* Rank: Important(2)
+* EnvConditions: N/A
+* CaseDescription: 1. call TrnsactionOnComplete and check value
+*/
+HWTEST_F(BufferQueueTest, TransactionOnComplete001,TestSize.Level0)
+{
+    sptr<SurfaceBuffer> buffer = nullptr;
+    sptr<SyncFence> releaseFence = SyncFence::INVALID_FENCE;
+    auto ret = bq->TransactionOnComplete(buffer, releaseFence);
+    ASSERT_EQ(ret, OHOS::GSERROR_INVALID_ARGUMENTS);
+    buffer = SurfaceBuffer::Create();
+    ret = bq->TransactionOnComplete(buffer, releaseFence);
+    ASSERT_EQ(ret, OHOS::GSERROR_OK); 
+}
+
+/*
 * Function: PreAllocBuffers
 * Type: Function
 * Rank: Important(2)
