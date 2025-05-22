@@ -150,6 +150,7 @@ HWTEST_F(SyncFenceTrackerTest, WaitFence001, Function | MediumTest | Level2)
 {
     auto tracker = new SyncFenceTracker("WaitFence001");
     auto fence = SyncFence::INVALID_FENCE;
+
     tracker->isGpuFence_ = true;
     tracker->isGpuEnable_ = true;
     int32_t retCode = tracker->WaitFence(fence);

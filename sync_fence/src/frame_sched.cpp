@@ -103,16 +103,40 @@ void FrameSched::Init()
     }
 }
 
-void FrameSched::MonitorGpuStart(uint32_t fenceId)
+void FrameSched::SendFenceId(uint32_t fenceId)
 {
-    std::unordered_map<std::string, std::string> payload = {};
-    payload["fenceId"] = std::to_string(fenceId);
-    ReportSchedEvent(FrameSchedEvent::GPU_SCB_FREQUENCY_START, payload);
+    if (sendFenceIdFunc_ == nullptr) {
+        sendFenceIdFunc_ = (SendFenceIdFunc)LoadSymbol("SendFenceId");
+    }
+    if (sendFenceIdFunc_ != nullptr) {
+        sendFenceIdFunc_(fenceId);
+    } else {
+        LOGE("FrameSched:[SendFenceId]load SendFenceId function failed.");
+    }
 }
 
+void FrameSched::MonitorGpuStart(uint32_t fenceId)
+{
+    if (monitorGpuStartFunc_ == nullptr) {
+        monitorGpuStartFunc_ = (MonitorGpuStartFunc)LoadSymbol("MonitorGpuStart");
+    }
+    if (monitorGpuStartFunc_ != nullptr) {
+        monitorGpuStartFunc_(fenceId);
+    } else {
+        LOGE("FrameSched:[MonitorStart]load MonitorStart function failed.");
+    }
+}
+ 
 void FrameSched::MonitorGpuEnd()
 {
-    ReportSchedEvent(FrameSchedEvent::GPU_SCB_FREQUENCY_END, {});
+    if (monitorGpuEndFunc_ == nullptr) {
+        monitorGpuEndFunc_ = (MonitorGpuEndFunc)LoadSymbol("MonitorGpuEnd");
+    }
+    if (monitorGpuEndFunc_ != nullptr) {
+        monitorGpuEndFunc_();
+    } else {
+        LOGE("FrameSched:[MonitorEnd]load MonitorEnd function failed.");
+    }
 }
 
 void FrameSched::SetFrameParam(int requestId, int load, int schedFrameNum, int value)

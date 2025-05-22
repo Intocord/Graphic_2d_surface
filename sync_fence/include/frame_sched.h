@@ -21,28 +21,20 @@
 
 namespace OHOS {
 namespace Rosen {
-enum class FrameSchedEvent {
-    SCHED_EVENT_BASE = 0,
-    INIT = 1,
-    GPU_SCB_SCENE_INFO = 40001,
-    GPU_SCB_FENCE_ID = 40002,
-    GPU_SCB_FREQUENCY_START = 40003,
-    GPU_SCB_FREQUENCY_END = 40004,
-    SCHED_EVENT_MAX,
-};
 
 using InitFunc = void(*)();
+using SendFenceIdFunc = void(*)(int);
+using MonitorGpuStartFunc = void(*)(int);
+using MonitorGpuEndFunc = void(*)();
 using SetFrameParamFunc = void(*)(int, int, int, int);
-using ReportSchedEventFunc = void (*)(FrameSchedEvent, const std::unordered_map<std::string, std::string>&);
 
 class FrameSched {
 public:
     static FrameSched& GetInstance();
-    void SetFrameParam(int requestId, int load, int schedFrameNum, int value);
+    void SendFenceId(uint32_t fenceId);
     void MonitorGpuStart(uint32_t fenceId);
     void MonitorGpuEnd();
-    void SendFenceId(int fenceId);
-    void ReportSchedEvent(FrameSchedEvent event, const std::unordered_map<std::string, std::string>& payload);
+    void SetFrameParam(int requestId, int load, int schedFrameNum, int value);
 
 private:
     FrameSched();
@@ -57,8 +49,10 @@ private:
     void* schedHandle_ = nullptr;
     bool schedSoLoaded_ = false;
     InitFunc initFunc_ = nullptr;
+    SendFenceIdFunc sendFenceIdFunc_ = nullptr;
+    MonitorGpuStartFunc monitorGpuStartFunc_ = nullptr;
+    MonitorGpuEndFunc monitorGpuEndFunc_ = nullptr;
     SetFrameParamFunc setFrameParamFunc_ = nullptr;
-    ReportSchedEventFunc reportSchedEventFunc_ = nullptr;
 };
 
 } // namespace Rosen
