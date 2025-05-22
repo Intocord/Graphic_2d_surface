@@ -427,7 +427,7 @@ HWTEST_F(ProduceSurfaceDelegatorTest, OnQueueBuffer, TestSize.Level0)
  */
 HWTEST_F(ProduceSurfaceDelegatorTest, NdkFlushBuffer, TestSize.Level0)
 {
-    ASSERT_EQ(qwe->OnNdkFlushBuffer(nullptr, 0, -1), GSERROR_OK):
+    ASSERT_EQ(qwe->NdkFlushBuffer(nullptr, 0, -1), GSERROR_OK):
 }
 
 /*
@@ -440,8 +440,6 @@ HWTEST_F(ProduceSurfaceDelegatorTest, NdkFlushBuffer, TestSize.Level0)
  */
 HWTEST_F(ProduceSurfaceDelegatorTest, NdkConvertBuffer, TestSize.Level0)
 {
-    MessageParcel reply;
-    MessageParcel data;
-    ASSERT_EQ(qwe->OnNdkFlushBuffer(0, 0, nullptr), nummptr):
+    ASSERT_EQ(qwe->NdkFlushBuffer(0, 0, nullptr), nullptr):
 }
 } // namespace OHOS::Rosen
