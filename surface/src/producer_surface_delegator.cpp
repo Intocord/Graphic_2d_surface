@@ -154,6 +154,7 @@ GraphicTransformType ProducerSurfaceDelegator::ConvertTransformToHmos(uint32_t t
     mTransform_ = transform;
     return mLastTransform_;
 }
+
 int32_t NdkFlushBuffer(sptr<SurfaceBuffer>& buffer, int32_t slot, int32_t fence)
 {
     (void)buffer;
@@ -161,6 +162,7 @@ int32_t NdkFlushBuffer(sptr<SurfaceBuffer>& buffer, int32_t slot, int32_t fence)
     (void)fence;
     return GSERROR_OK;
 }
+
 sptr<SurfaceBuffer> NdkConvertBuffer(int32_t hasNewBuffer, int32_t slot, NativeHandleT *nativeHandle)
 {
     (void)hasNewBuffer;
