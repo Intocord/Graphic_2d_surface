@@ -41,7 +41,7 @@ public:
     int OnSetDataspace(MessageParcel& data, MessageParcel& reply);
     int OnDequeueBuffer(MessageParcel &data, MessageParcel &reply);
     int OnRemoteRequest(uint32_t code, MessageParcel &data, MessageParcel &reply, MessageOption &option) override;
-    int OnqueueBuffer(MessageParcel &data, MessageParcel &reply);
+    int OnQueueBuffer(MessageParcel &data, MessageParcel &reply);
     int32_t OnNdkFlushBuffer(MessageParcel &data, messageParcel &reply);
 
     static void SetDisplayRotation(int32_t rotation);
@@ -68,7 +68,7 @@ private:
     void EraseSlotFromSet(int32_t slot);
     void UpdateBufferTransform();
     GraphicTransformType ConvertTransformToHmos(uint32_t transform);
-    int32_t NdkFlushBuffer(sptr<surfaceBuffer>& buffer, int32_t slot, int32_t fence);
+    int32_t NdkFlushBuffer(sptr<SurfaceBuffer>& buffer, int32_t slot, int32_t fence);
     sptr<SurfaceBuffer> NdkConverBuffer(int32_t hasNewBuffer, int32_t slot, NativeHandleT *nativeHandle);
 };
 } // namespace OHOS
