@@ -90,7 +90,7 @@ int ProducerSurfaceDelegator::OnDequeueBuffer(MessageParcel &data, MessageParcel
     return ERR_NONE;
 }
 
-int ProducerSurfaceDelegator::OnQueueBUffer(MessageParcel &data, MessageParcel &reply)
+int ProducerSurfaceDelegator::OnQueueBuffer(MessageParcel &data, MessageParcel &reply)
 {
     (void)data;
     (void)reply;
