@@ -2620,7 +2620,7 @@ HWTEST_F(ConsumerSurfaceTest, SetMaxQueueSizeAndGetMaxQueueSize001, TestSize.Lev
 * EnvConditions: N/A
 * CaseDescription: 1. call TransactionOnComplete and check ret
 */
-HWTEST_F(ConsumerSurfaceTset, TransactionOnComplete001, TestSize.Level0)
+HWTEST_F(ConsumerSurfaceTest, TransactionOnComplete001, TestSize.Level0)
 {
     auto cSurface = IConsumerSurface::Create();
     sptr<IBufferConsumerListener> cListener = new BufferConsumerListener();
