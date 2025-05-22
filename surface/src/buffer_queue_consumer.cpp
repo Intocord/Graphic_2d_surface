@@ -54,13 +54,13 @@ GSError BufferQueueConsumer::ReleaseBuffer(sptr<SurfaceBuffer>& buffer, const sp
     return bufferQueue_->ReleaseBuffer(buffer, fence);
 }
 
-GSError BufferQueueConmsumer::TransactionONComplete(
+GSError BufferQueueConsumer::TransactionONComplete(
     sptr<SurfaceBuffer> &buffer, const sptr<SyncFence> &previousReleaseFence)
 {
     if (bufferQueue_ == nullptr) {
         return SURFACE_ERROR_UNKOWN;
     }
-    return vufferQueue_->TransactionOnComplete(buffer, previousReleaseFence);
+    return bufferQueue_->TransactionOnComplete(buffer, previousReleaseFence);
 }
 
 GSError BufferQueueConsumer::AttachBufferToQueue(sptr<SurfaceBuffer> buffer)
