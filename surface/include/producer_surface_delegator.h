@@ -69,7 +69,7 @@ private:
     void UpdateBufferTransform();
     GraphicTransformType ConvertTransformToHmos(uint32_t transform);
     int32_t NdkFlushBuffer(sptr<SurfaceBuffer>& buffer, int32_t slot, int32_t fence);
-    sptr<SurfaceBuffer> NdkConverBuffer(int32_t hasNewBuffer, int32_t slot, NativeHandleT *nativeHandle);
+    sptr<SurfaceBuffer> NdkConvertBuffer(int32_t hasNewBuffer, int32_t slot, NativeHandleT *nativeHandle);
 };
 } // namespace OHOS
 #endif // PRODUCER_SURFACE_DELEGATOR_H
