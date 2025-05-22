@@ -126,7 +126,7 @@ void FrameSched::MonitorGpuStart(uint32_t fenceId)
         LOGE("FrameSched:[MonitorStart]load MonitorStart function failed.");
     }
 }
- 
+
 void FrameSched::MonitorGpuEnd()
 {
     if (monitorGpuEndFunc_ == nullptr) {
@@ -148,25 +148,6 @@ void FrameSched::SetFrameParam(int requestId, int load, int schedFrameNum, int v
         setFrameParamFunc_(requestId, load, schedFrameNum, value);
     } else {
         LOGE("FrameSched:[SetFrameParam]load MonitorEnd function failed.");
-    }
-}
-
-void FrameSched::SendFenceId(int fenceId)
-{
-    std::unordered_map<std::string, std::string> payload = {};
-    payload["fenceId"] = std::to_string(fenceId);
-    ReportSchedEvent(FrameSchedEvent::GPU_SCB_FENCE_ID, payload);
-}
- 
-void FrameSched::ReportSchedEvent(FrameSchedEvent event, const std::unordered_map<std::string, std::string> &payload)
-{
-    if (reportSchedEventFunc_ == nullptr) {
-        reportSchedEventFunc_ = (ReportSchedEventFunc)LoadSymbol("ReportSchedEvent");
-    }
-    if (reportSchedEventFunc_ != nullptr) {
-        reportSchedEventFunc_(event, payload);
-    } else {
-        LOGE("RsFrameReport load ReportSchedEvent function failed!");
     }
 }
 } // namespace Rosen

@@ -66,7 +66,7 @@ HWTEST_F(FrameSchedTest, SendFenceId001, Function | MediumTest | Level2)
     uint32_t fenceId = 1;
     frameSched_.SendFenceId(fenceId);
 }
- 
+
 /*
 * Function: MonitorGpuStart
 * Type: Function
@@ -82,7 +82,7 @@ HWTEST_F(FrameSchedTest, MonitorGpuStart001, Function | MediumTest | Level2)
     uint32_t fenceId = 1;
     frameSched_.MonitorGpuStart(fenceId);
 }
- 
+
 /*
 * Function: MonitorGpuEnd
 * Type: Function
