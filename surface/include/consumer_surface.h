@@ -161,7 +161,7 @@ public:
      * @return {@link GSERROR_OK} 0 - Success.
      * {@link GSERROR_INVALID_ARGUMENTS} 40001000 - Param invalid.
      */
-    GSError TransactionOnComlpete(sptr<SurfaceBuffer>& buffer, const sptr<SyncFence>& previousReleaseFence);
+    GSError TransactionOnComplete(sptr<SurfaceBuffer>& buffer, const sptr<SyncFence>& previousReleaseFence);
     /**
      * @brief Determine whether a buffer is ready for use
      * 
