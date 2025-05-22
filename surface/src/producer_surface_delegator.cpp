@@ -90,7 +90,7 @@ int ProducerSurfaceDelegator::OnDequeueBuffer(MessageParcel &data, MessageParcel
     return ERR_NONE;
 }
 
-int ProduceSurfaceDelegator::OnQueueBUffer(MessageParcel &data, MessageParcel &reply)
+int ProducerSurfaceDelegator::OnQueueBUffer(MessageParcel &data, MessageParcel &reply)
 {
     (void)data;
     (void)reply;
@@ -109,7 +109,7 @@ int ProducerSurfaceDelegator::OnRemoteRequest(uint32_t code, MessageParcel &data
     return ERR_NONE;
 }
 
-int32_t ProduceSurfaceDelegator::OnNdkFlushBuffer(MessageParcel &data, MessageParcel &reply)
+int32_t ProducerSurfaceDelegator::OnNdkFlushBuffer(MessageParcel &data, MessageParcel &reply)
 {
     (void)data;
     (void)reply;
