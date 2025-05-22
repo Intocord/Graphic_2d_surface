@@ -395,11 +395,11 @@ HWTEST_F(ProducerSurfaceDelegatorTest, EraseSlotFromSet, TestSize.Level0)
 * CaseDescription: 1. call OnNdkFlushBuffer
 *                  2. check ret
  */
-HWTEST_F(ProduceSurfaceDelegatorTest, OnNdkFlushBuffer, TestSize.Level0)
+HWTEST_F(ProducerSurfaceDelegatorTest, OnNdkFlushBuffer, TestSize.Level0)
 {
     MessageParcel reply;
     MessageParcel data;
-    ASSERT_EQ(qwe->OnNdkFlushBuffer(data, reply), GSERROR_OK):
+    ASSERT_EQ(qwe->OnNdkFlushBuffer(data, reply), GSERROR_OK);
 }
 
 /*
@@ -410,11 +410,11 @@ HWTEST_F(ProduceSurfaceDelegatorTest, OnNdkFlushBuffer, TestSize.Level0)
 * CaseDescription: 1. call OnQueueBuffer
 *                  2. check ret
  */
-HWTEST_F(ProduceSurfaceDelegatorTest, OnQueueBuffer, TestSize.Level0)
+HWTEST_F(ProducerSurfaceDelegatorTest, OnQueueBuffer, TestSize.Level0)
 {
     MessageParcel reply;
     MessageParcel data;
-    ASSERT_EQ(qwe->OnQueueBuffer(data, reply), 0):
+    ASSERT_EQ(qwe->OnQueueBuffer(data, reply), 0);
 }
 
 /*
@@ -425,9 +425,9 @@ HWTEST_F(ProduceSurfaceDelegatorTest, OnQueueBuffer, TestSize.Level0)
 * CaseDescription: 1. call NdkFlushBuffer
 *                  2. check ret
  */
-HWTEST_F(ProduceSurfaceDelegatorTest, NdkFlushBuffer, TestSize.Level0)
+HWTEST_F(ProducerSurfaceDelegatorTest, NdkFlushBuffer, TestSize.Level0)
 {
-    ASSERT_EQ(qwe->NdkFlushBuffer(nullptr, 0, -1), GSERROR_OK):
+    ASSERT_EQ(qwe->NdkFlushBuffer(nullptr, 0, -1), GSERROR_OK);
 }
 
 /*
@@ -438,8 +438,8 @@ HWTEST_F(ProduceSurfaceDelegatorTest, NdkFlushBuffer, TestSize.Level0)
 * CaseDescription: 1. call NdkConvertBuffer
 *                  2. check ret
  */
-HWTEST_F(ProduceSurfaceDelegatorTest, NdkConvertBuffer, TestSize.Level0)
+HWTEST_F(ProducerSurfaceDelegatorTest, NdkConvertBuffer, TestSize.Level0)
 {
-    ASSERT_EQ(qwe->NdkFlushBuffer(0, 0, nullptr), nullptr):
+    ASSERT_EQ(qwe->NdkFlushBuffer(0, 0, nullptr), nullptr);
 }
 } // namespace OHOS::Rosen
