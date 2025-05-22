@@ -90,7 +90,7 @@ int ProducerSurfaceDelegator::OnDequeueBuffer(MessageParcel &data, MessageParcel
     return ERR_NONE;
 }
 
-int ProduceSurfaceDelegator::OnQueueBUffer(MessagePsrcel &data, MessageParcel &reply)
+int ProduceSurfaceDelegator::OnQueueBUffer(MessageParcel &data, MessageParcel &reply)
 {
     (void)data;
     (void)reply;
@@ -109,7 +109,7 @@ int ProducerSurfaceDelegator::OnRemoteRequest(uint32_t code, MessageParcel &data
     return ERR_NONE;
 }
 
-int32_t ProduceSurfaceDelegator::OnNdkFlushBuffer(MessagePsrcel &data, MessageParcel &reply)
+int32_t ProduceSurfaceDelegator::OnNdkFlushBuffer(MessageParcel &data, MessageParcel &reply)
 {
     (void)data;
     (void)reply;
@@ -154,7 +154,13 @@ GraphicTransformType ProducerSurfaceDelegator::ConvertTransformToHmos(uint32_t t
     mTransform_ = transform;
     return mLastTransform_;
 }
-
+int32_t NdkFlushBuffer(sptr<SurfaceBuffer>& buffer, int32_t slot, int32_t fence)
+{
+    (void)buffer;
+    (void)slot;
+    (void)fence;
+    return GSERROR_OK;
+}
 sptr<SurfaceBuffer> NdkConvertBuffer(int32_t hasNewBuffer, int32_t slot, NativeHandleT *nativeHandle)
 {
     (void)hasNewBuffer;
