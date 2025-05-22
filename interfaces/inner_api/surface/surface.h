@@ -121,7 +121,7 @@ public:
         return GSERROR_NOT_SUPPORT;
     }
 
-    virtual GSError TransactionOnComplete(sptr<SurfaceBuffer>& buffer, const sptre<SyncFence>& previousReleaseFence)
+    virtual GSError TransactionOnComplete(sptr<SurfaceBuffer>& buffer, const sptr<SyncFence>& previousReleaseFence)
     {
         (void)buffer;
         (void)previousReleaseFence;
