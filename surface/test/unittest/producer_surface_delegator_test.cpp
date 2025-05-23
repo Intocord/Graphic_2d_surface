@@ -441,6 +441,7 @@ HWTEST_F(ProducerSurfaceDelegatorTest, NdkFlushBuffer, TestSize.Level0)
  */
 HWTEST_F(ProducerSurfaceDelegatorTest, NdkConvertBuffer, TestSize.Level0)
 {
-    ASSERT_EQ(qwe->NdkFlushBuffer(0, 0, nullptr), nullptr);
+    sptr<SurfaceBuffer> buffer;
+    ASSERT_EQ(qwe->NdkFlushBuffer(buffer, 0, 0), GSERROR_OK);
 }
 } // namespace OHOS::Rosen
