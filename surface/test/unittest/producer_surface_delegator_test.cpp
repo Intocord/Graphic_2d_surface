@@ -427,7 +427,8 @@ HWTEST_F(ProducerSurfaceDelegatorTest, OnQueueBuffer, TestSize.Level0)
  */
 HWTEST_F(ProducerSurfaceDelegatorTest, NdkFlushBuffer, TestSize.Level0)
 {
-    ASSERT_EQ(qwe->NdkFlushBuffer(nullptr, 0, -1), GSERROR_OK);
+    sptr<SurfaceBuffer> buffer = nullptr;
+    ASSERT_EQ(qwe->NdkFlushBuffer(buffer, 0, -1), GSERROR_OK);
 }
 
 /*
