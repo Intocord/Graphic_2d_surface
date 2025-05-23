@@ -163,11 +163,11 @@ int32_t NdkFlushBuffer(sptr<SurfaceBuffer>& buffer, int32_t slot, int32_t fence)
     return GSERROR_OK;
 }
 
-sptr<SurfaceBuffer> NdkConvertBuffer(int32_t hasNewBuffer, int32_t slot, NativeHandleT *nativeHandle)
+sptr<SurfaceBuffer> NdkConvertBuffer(MessageParcel& data, int32_t hasNewBuffer, int32_t slot)
 {
+    (void)data;
     (void)hasNewBuffer;
     (void)slot;
-    (void)nativeHandle;
     return nullptr;
 }
 } // namespace OHOS
