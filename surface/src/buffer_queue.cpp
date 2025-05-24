@@ -2356,6 +2356,7 @@ GSError BufferQueue::SetFixedRotation(int32_t fixedRotation)
     return GSERROR_OK;
 }
 
+/* AllocBuffers注释，分配内存 */
 void BufferQueue::AllocBuffers(const BufferRequestConfig &config, uint32_t allocBufferCount,
     std::map<uint32_t, sptr<SurfaceBuffer>> &surfaceBufferCache)
 {
