@@ -38,9 +38,7 @@ public:
     GSError AttachBuffer(sptr<SurfaceBuffer>& buffer, int32_t timeOut);
 
     GSError DetachBuffer(sptr<SurfaceBuffer>& buffer);
-    GSError RegisterSurfaceDelegator(sptr<IRemoteObject> client, sptr<Surface> cSurface);
-    GSError TransactionOnComplete(sptr<SurfaceBuffer>& buffer, const sptr<SyncFence>& previousReleaseFence);
-       
+    GSError RegisterSurfaceDelegator(sptr<IRemoteObject> client, sptr<Surface> cSurface);   
     bool QueryIfBufferAvailable();
 
     GSError RegisterConsumerListener(sptr<IBufferConsumerListener>& listener);
