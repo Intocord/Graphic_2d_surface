@@ -41,6 +41,8 @@ public:
     int OnSetDataspace(MessageParcel& data, MessageParcel& reply);
     int OnDequeueBuffer(MessageParcel &data, MessageParcel &reply);
     int OnRemoteRequest(uint32_t code, MessageParcel &data, MessageParcel &reply, MessageOption &option) override;
+    int OnQueueBuffer(MessageParcel &data, MessageParcel &reply);
+    int32_t OnNdkFlushBuffer(MessageParcel &data, MessageParcel &reply);
 
     static void SetDisplayRotation(int32_t rotation);
 
