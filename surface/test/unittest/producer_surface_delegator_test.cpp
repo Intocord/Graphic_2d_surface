@@ -427,7 +427,7 @@ HWTEST_F(ProducerSurfaceDelegatorTest, OnQueueBuffer, TestSize.Level0)
  */
 HWTEST_F(ProducerSurfaceDelegatorTest, NdkFlushBuffer, TestSize.Level0)
 {
-    sptr<SyncFence> fence = SyncFence::INVAILD_FENCE;
+    sptr<SyncFence> fence = SyncFence::INVALID_FENCE;
     ASSERT_EQ(qwe->NdkFlushBuffer(pBuffer, 0, fence), GSERROR_OK);
 }
 
