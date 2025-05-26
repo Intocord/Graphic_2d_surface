@@ -1008,7 +1008,6 @@ GSError BufferQueue::ReleaseBuffer(sptr<SurfaceBuffer> &buffer, const sptr<SyncF
     return GSERROR_OK;
 }
 
-
 GSError BufferQueue::AllocBuffer(sptr<SurfaceBuffer> &buffer,
     const BufferRequestConfig &config, std::unique_lock<std::mutex> &lock)
 {
