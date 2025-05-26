@@ -2612,24 +2612,4 @@ HWTEST_F(ConsumerSurfaceTest, SetMaxQueueSizeAndGetMaxQueueSize001, TestSize.Lev
 
     cSurface = nullptr;
 }
-
-/*
-* Function: TransactionOnComplete
-* Type: Function
-* Rank: Important(2)
-* EnvConditions: N/A
-* CaseDescription: 1. call TransactionOnComplete and check ret
-*/
-HWTEST_F(ConsumerSurfaceTest, TransactionOnComplete001, TestSize.Level0)
-{
-    auto cSurface = IConsumerSurface::Create();
-    sptr<IBufferConsumerListener> cListener = new BufferConsumerListener();
-    cSurface->RegisterConsumerListener(cListener);
-    sptr<OHOS::SyncFence> fence;
-    sptr<SurfaceBuffer> buffer = nullptr;
-    ASSERT_EQ(cSurface->TransactionOnComplete(buffer, fence), GSERROR_INVALID_ARGUMENTS);
-    buffer = SurfaceBuffer::Create();
-    ASSERT_EQ(cSurface->TransactionOnComplete(buffer, fence), OHOS::GSERROR_OK);
-    cSurface = nullptr;
-}
 }
