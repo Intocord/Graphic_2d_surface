@@ -1286,6 +1286,9 @@ GSError ProducerSurface::PreAllocBuffers(const BufferRequestConfig &config, uint
 
 GSError ProducerSurface::ProducerSurfaceCancelBufferLocked(sptr<SurfaceBuffer>& buffer)
 {
+    if (buffer == nullptr) {
+        return SURFACE_ERROR_UNKOWN;
+    }
     sptr<BufferExtraData> bedata = buffer->GetExtraData();
     if (bedata == nullptr) {
         return SURFACE_ERROR_UNKOWN;
