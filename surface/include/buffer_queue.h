@@ -112,7 +112,6 @@ public:
     GSError DetachBuffer(sptr<SurfaceBuffer>& buffer);
 
     GSError RegisterSurfaceDelegator(sptr<IRemoteObject> client, sptr<Surface> cSurface);
-    GSError TransactionOnComplete(sptr<SurfaceBuffer>& buffer, const sptr<SyncFence>& previousReleaseFence);
 
     bool QueryIfBufferAvailable();
 
