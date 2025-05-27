@@ -156,7 +156,7 @@ GraphicTransformType ProducerSurfaceDelegator::ConvertTransformToHmos(uint32_t t
 }
 
 int32_t ProducerSurfaceDelegator::NdkFlushBuffer(
-    sptr<SurfaceBuffer>& buffer, int32_t slot, const sptr<SyncFence> fence)
+    sptr<SurfaceBuffer>& buffer, int32_t slot, const sptr<SyncFence>& fence)
 {
     (void)buffer;
     (void)slot;
