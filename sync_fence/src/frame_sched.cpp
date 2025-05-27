@@ -103,13 +103,25 @@ void FrameSched::Init()
     }
 }
 
-void FrameSched::MonitorGpuStart()
+void FrameSched::SendFenceId(uint32_t fenceId)
+{
+    if (sendFenceIdFunc_ == nullptr) {
+        sendFenceIdFunc_ = (SendFenceIdFunc)LoadSymbol("SendFenceId");
+    }
+    if (sendFenceIdFunc_ != nullptr) {
+        sendFenceIdFunc_(fenceId);
+    } else {
+        LOGE("FrameSched:[SendFenceId]load SendFenceId function failed.");
+    }
+}
+
+void FrameSched::MonitorGpuStart(uint32_t fenceId)
 {
     if (monitorGpuStartFunc_ == nullptr) {
         monitorGpuStartFunc_ = (MonitorGpuStartFunc)LoadSymbol("MonitorGpuStart");
     }
     if (monitorGpuStartFunc_ != nullptr) {
-        monitorGpuStartFunc_();
+        monitorGpuStartFunc_(fenceId);
     } else {
         LOGE("FrameSched:[MonitorStart]load MonitorStart function failed.");
     }
