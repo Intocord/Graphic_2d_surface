@@ -105,6 +105,7 @@ public:
                           int64_t &timestamp, std::vector<Rect> &damages);
     GSError AcquireBuffer(IConsumerSurface::AcquireBufferReturnValue &returnValue, int64_t expectPresentTimestamp,
                           bool isUsingAutoTimestamp);
+    GSError AcquireBuffer(IConsumerSurface::AcquireBufferReturnValue &returnValue);
     GSError ReleaseBuffer(sptr<SurfaceBuffer>& buffer, const sptr<SyncFence>& fence);
 
     GSError AttachBuffer(sptr<SurfaceBuffer>& buffer, int32_t timeOut);
@@ -230,6 +231,8 @@ public:
     GSError GetLastConsumeTime(int64_t &lastConsumeTime);
     GSError SetMaxQueueSize(uint32_t queueSize);
     GSError GetMaxQueueSize(uint32_t &queueSize) const;
+    GSError ReleaseBuffer(uint32_t sequence, const sptr<SyncFence> &fence);
+    GSError ReleaseBufferLocked(BufferElement &ele, const sptr<SyncFence> &fence, std::unique_lock<std::mutex> &lock);
 private:
     GSError AllocBuffer(sptr<SurfaceBuffer>& buffer, const BufferRequestConfig &config,
         std::unique_lock<std::mutex> &lock);
