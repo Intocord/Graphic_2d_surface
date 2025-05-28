@@ -31,10 +31,10 @@ using SetFrameParamFunc = void(*)(int, int, int, int);
 class FrameSched {
 public:
     static FrameSched& GetInstance();
+    void SetFrameParam(int requestId, int load, int schedFrameNum, int value);
     void SendFenceId(uint32_t fenceId);
     void MonitorGpuStart(uint32_t fenceId);
     void MonitorGpuEnd();
-    void SetFrameParam(int requestId, int load, int schedFrameNum, int value);
 
 private:
     FrameSched();

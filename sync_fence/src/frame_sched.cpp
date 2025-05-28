@@ -60,6 +60,9 @@ bool FrameSched::LoadLibrary()
         schedSoLoaded_ = true;
     }
     LOGI("load library success!");
+    sendFenceIdFunc_ = (SendFenceIdFunc)LoadSymbol("SendFenceId");
+    monitorGpuStartFunc_ = (MonitorGpuStartFunc)LoadSymbol("MonitorGpuStart");
+    monitorGpuEndFunc_ = (MonitorGpuEndFunc)LoadSymbol("MonitorGpuEnd");
     return true;
 }
 
@@ -105,9 +108,6 @@ void FrameSched::Init()
 
 void FrameSched::SendFenceId(uint32_t fenceId)
 {
-    if (sendFenceIdFunc_ == nullptr) {
-        sendFenceIdFunc_ = (SendFenceIdFunc)LoadSymbol("SendFenceId");
-    }
     if (sendFenceIdFunc_ != nullptr) {
         sendFenceIdFunc_(fenceId);
     } else {
@@ -117,9 +117,6 @@ void FrameSched::SendFenceId(uint32_t fenceId)
 
 void FrameSched::MonitorGpuStart(uint32_t fenceId)
 {
-    if (monitorGpuStartFunc_ == nullptr) {
-        monitorGpuStartFunc_ = (MonitorGpuStartFunc)LoadSymbol("MonitorGpuStart");
-    }
     if (monitorGpuStartFunc_ != nullptr) {
         monitorGpuStartFunc_(fenceId);
     } else {
@@ -129,9 +126,6 @@ void FrameSched::MonitorGpuStart(uint32_t fenceId)
 
 void FrameSched::MonitorGpuEnd()
 {
-    if (monitorGpuEndFunc_ == nullptr) {
-        monitorGpuEndFunc_ = (MonitorGpuEndFunc)LoadSymbol("MonitorGpuEnd");
-    }
     if (monitorGpuEndFunc_ != nullptr) {
         monitorGpuEndFunc_();
     } else {
