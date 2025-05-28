@@ -18,6 +18,7 @@
 #include "frame_sched.h"
 #include "sync_fence.h"
 
+#define private public
 using namespace testing;
 using namespace testing::ext;
 
