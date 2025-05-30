@@ -14,6 +14,7 @@
  */
 
 #include "buffer_queue_consumer.h"
+#include "buffer_log.h"
 
 namespace OHOS {
 BufferQueueConsumer::BufferQueueConsumer(sptr<BufferQueue>& bufferQueue)
@@ -46,6 +47,14 @@ GSError BufferQueueConsumer::AcquireBuffer(IConsumerSurface::AcquireBufferReturn
     return bufferQueue_->AcquireBuffer(returnValue, expectPresentTimestamp, isUsingAutoTimestamp);
 }
 
+GSError BufferQueueConsumer::AcquireBuffer(IConsumerSurface::AcquireBufferReturnValue &returnValue)
+{
+    if (bufferQueue_ == nullptr) {
+        return SURFACE_ERROR_UNKOWN;
+    }
+    return bufferQueue_->AcquireBuffer(returnValue);
+}
+
 GSError BufferQueueConsumer::ReleaseBuffer(sptr<SurfaceBuffer>& buffer, const sptr<SyncFence>& fence)
 {
     if (bufferQueue_ == nullptr) {
@@ -54,6 +63,21 @@ GSError BufferQueueConsumer::ReleaseBuffer(sptr<SurfaceBuffer>& buffer, const sp
     return bufferQueue_->ReleaseBuffer(buffer, fence);
 }
 
+GSError BufferQueueConsumer::ReleaseBuffer(uint32_t sequence, const sptr<SyncFence>& fence)
+{
+    if (bufferQueue_ == nullptr) {
+        return SURFACE_ERROR_UNKOWN;
+    }
+    return bufferQueue_->ReleaseBuffer(sequence, fence);
+}
+
+void BufferQueueConsumer::SetIsTransactionActiveGame(bool isTransactionActiveGame)
+{
+    if (bufferQueue_ == nullptr) {
+        return;
+    }
+    bufferQueue_->SetIsTransactionActiveGame(isTransactionActiveGame);
+}
 GSError BufferQueueConsumer::AttachBufferToQueue(sptr<SurfaceBuffer> buffer)
 {
     if (bufferQueue_ == nullptr) {
