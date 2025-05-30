@@ -17,6 +17,7 @@
 #define INTERFACES_INNERKITS_SURFACE_IBUFFER_CONSUMER_LISTENER_H
 
 #include <refbase.h>
+#include <external_window.h>
 #include "surface_type.h"
 
 namespace OHOS {

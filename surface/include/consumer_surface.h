@@ -78,6 +78,9 @@ public:
      * {@link SURFACE_ERROR_BUFFER_NOT_INCACHE} 41210000 - Buffer not in cache.
      * {@link SURFACE_ERROR_BUFFER_STATE_INVALID} 41207000 - Buffer state invalid.
      */
+    GSError AcquireBuffer(AcquireBufferReturnValue& returnValue) override;
+    GSError ReleaseBuffer(uint32_t sequence, const sptr<SyncFence>& fence) override;
+    void SetIsTransactionActiveGame(bool isTransactionActiveGame) override;
     GSError ReleaseBuffer(sptr<SurfaceBuffer>& buffer, int32_t fence) override;
     /**
      * @brief Acquire buffer for data consumed.
