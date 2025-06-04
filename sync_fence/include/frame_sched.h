@@ -34,6 +34,10 @@ public:
     void MonitorGpuStart();
     void MonitorGpuEnd();
 
+    void FenceSignal();
+    void FenceStart();
+    void FenceEnd();
+
 private:
     FrameSched();
     ~FrameSched();
@@ -50,6 +54,10 @@ private:
     MonitorGpuStartFunc monitorGpuStartFunc_ = nullptr;
     MonitorGpuEndFunc monitorGpuEndFunc_ = nullptr;
     SetFrameParamFunc setFrameParamFunc_ = nullptr;
+
+    void* fenceSignalFunc_ = nullptr;
+    void* fenceStartFunc_ = nullptr;
+    void* fenceEndFunc_ = nullptr;
 };
 
 } // namespace Rosen

@@ -30,6 +30,14 @@
 #define RS_TRACE_NAME_FMT(fmt, ...)
 #endif //ROSEN_TRACE_DISABLE
 
+#define GPU_IDLE_SCHEDULER_ENABLE_PARAM "persist.sys.gpu_idle_scheduler.enabled"
+
+enum {
+    GPU_IDLE_SCHEDULER_DISABLED = 0,
+    GPU_IDLE_SCHEDULER_ENABLED,
+    GPU_IDLE_SCHEDULER_ENABLED_PLUS_FENCE,
+};
+
 #ifdef FENCE_SCHED_ENABLE
 #include <fcntl.h>
 #include <stdio.h>
@@ -128,6 +136,23 @@ SyncFenceTracker::SyncFenceTracker(const std::string threadName)
     }
     if (isGpuFence_) {
         isGpuEnable_ = OHOS::system::GetBoolParameter("persist.deadline.gpu_enable", false);
+        isGpuIdleScheduler_ = (OHOS::system::GetIntParameter(GPU_IDLE_SCHEDULER_ENABLE_PARAM,
+        static_cast<int>(GPU_IDLE_SCHEDULER_DISABLED)) == static_cast<int>(GPU_IDLE_SCHEDULER_ENABLED_PLUS_FENCE));
+    }
+}
+
+void SyncFenceTracker::FastTrackAcquireFence(const sptr<SyncFence>& fence)
+{
+    if (fence->SyncFileReadTimestamp() != SyncFence::FENCE_PENDING_TIMESTAMP) {
+        Rosen::FrameSched::GetInstance().FenceSignal();
+        return;
+    }
+    if (handler_) {
+        handler_->PostTask([this, fence]() {
+            Rosen::FrameSched::GetInstance().FenceStart();
+            (void)fence->Wait(SYNC_TIME_OUT);
+            Rosen::FrameSched::GetInstance().FenceEnd();
+        });
     }
 }
 
@@ -139,6 +164,9 @@ void SyncFenceTracker::TrackFence(const sptr<SyncFence>& fence, bool traceTag)
     }
     if (isGpuFence_) {
         if (!traceTag && !isGpuEnable_) {
+            if (isGpuIdleScheduler_) {
+                FastTrackAcquireFence(fence);
+            }
             return;
         }
     }
@@ -146,6 +174,9 @@ void SyncFenceTracker::TrackFence(const sptr<SyncFence>& fence, bool traceTag)
         RS_TRACE_NAME_FMT("%s %d has signaled", threadName_.c_str(), fencesQueued_.load());
         fencesQueued_.fetch_add(1);
         fencesSignaled_.fetch_add(1);
+        if (isGpuFence_ && isGpuIdleScheduler_) {
+            Rosen::FrameSched::GetInstance().FenceSignal();
+        }
         return;
     }
 
@@ -254,12 +285,22 @@ void SyncFenceTracker::Loop(const sptr<SyncFence>& fence, bool traceTag)
 
 int32_t SyncFenceTracker::WaitFence(const sptr<SyncFence>& fence)
 {
-    if (isGpuFence_ && isGpuEnable_) {
-        Rosen::FrameSched::GetInstance().MonitorGpuStart();
+    if (isGpuFence_) {
+        if (isGpuIdleScheduler_) {
+            Rosen::FrameSched::GetInstance().FenceStart();
+        }
+        if (isGpuEnable_) {
+            Rosen::FrameSched::GetInstance().MonitorGpuStart();
+        }
     }
     int32_t result = fence->Wait(SYNC_TIME_OUT);
-    if (isGpuFence_ && isGpuEnable_) {
-        Rosen::FrameSched::GetInstance().MonitorGpuEnd();
+    if (isGpuFence_) {
+        if (isGpuIdleScheduler_) {
+            Rosen::FrameSched::GetInstance().FenceEnd();
+        }
+        if (isGpuEnable_) {
+            Rosen::FrameSched::GetInstance().MonitorGpuEnd();
+        }
     }
     return result;
 }

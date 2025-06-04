@@ -138,5 +138,38 @@ void FrameSched::SetFrameParam(int requestId, int load, int schedFrameNum, int v
         LOGE("FrameSched:[SetFrameParam]load MonitorEnd function failed.");
     }
 }
+
+void FrameSched::FenceSignal()
+{
+    if (fenceSignalFunc_ == nullptr) {
+        fenceSignalFunc_ = LoadSymbol("FenceSignal");
+    }
+    if (fenceSignalFunc_ != nullptr) {
+        auto fenceSignalFunc = reinterpret_cast<void (*)()>(fenceSignalFunc_);
+        fenceSignalFunc();
+    }
+}
+
+void FrameSched::FenceStart()
+{
+    if (fenceStartFunc_ == nullptr) {
+        fenceStartFunc_ = LoadSymbol("FenceStart");
+    }
+    if (fenceStartFunc_ != nullptr) {
+        auto fenceStartFunc = reinterpret_cast<void (*)()>(fenceStartFunc_);
+        fenceStartFunc();
+    }
+}
+
+void FrameSched::FenceEnd()
+{
+    if (fenceEndFunc_ == nullptr) {
+        fenceEndFunc_ = LoadSymbol("FenceEnd");
+    }
+    if (fenceEndFunc_ != nullptr) {
+        auto fenceEndFunc = reinterpret_cast<void (*)()>(fenceEndFunc_);
+        fenceEndFunc();
+    }
+}
 } // namespace Rosen
 } // namespace OHOS
