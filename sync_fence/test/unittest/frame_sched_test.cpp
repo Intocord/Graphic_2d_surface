@@ -52,6 +52,22 @@ HWTEST_F(FrameSchedTest, SetFrameParam001, Function | MediumTest | Level2)
 }
 
 /*
+* Function: SendFenceId
+* Type: Function
+* Rank: Important(2)
+* EnvConditions: N/A
+* CaseDescription: 1. call SendFenceId
+*                  2. check ret
+*/
+HWTEST_F(FrameSchedTest, SendFenceId001, Function | MediumTest | Level2)
+{
+    Rosen::FrameSched frameSched_;
+    EXPECT_EQ(frameSched_.sendFenceIdFunc_, nullptr);
+    uint32_t fenceId = 1;
+    frameSched_.SendFenceId(fenceId);
+}
+
+/*
 * Function: MonitorGpuStart
 * Type: Function
 * Rank: Important(2)
@@ -63,7 +79,8 @@ HWTEST_F(FrameSchedTest, MonitorGpuStart001, Function | MediumTest | Level2)
 {
     Rosen::FrameSched frameSched_;
     EXPECT_EQ(frameSched_.monitorGpuStartFunc_, nullptr);
-    frameSched_.MonitorGpuStart();
+    uint32_t fenceId = 1;
+    frameSched_.MonitorGpuStart(fenceId);
 }
 
 /*
