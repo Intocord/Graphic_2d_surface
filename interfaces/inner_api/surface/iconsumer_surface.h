@@ -33,6 +33,10 @@ public:
         sptr<SyncFence> fence;
         int64_t timestamp;
         std::vector<Rect> damages;
+        int64_t desiredPresentTimestamp;
+        bool isAutoTimestamp;
+        int64_t requestTimeNs;
+        int64_t flushTimeNs;
     };
     static sptr<IConsumerSurface> Create(std::string name = "noname");
 
@@ -103,6 +107,11 @@ public:
         (void)isUsingAutoTimestamp;
         return SURFACE_ERROR_NOT_SUPPORT;
     };
+    virtual GSError AcquireBuffer(AcquireBufferReturnValue &returnValue)
+    {
+        (void)returnValue;
+        return SURFACE_ERROR_NOT_SUPPORT;
+    }
     virtual GSError AttachBuffer(sptr<SurfaceBuffer>& buffer, int32_t timeOut) = 0;
     virtual GSError RegisterSurfaceDelegator(sptr<IRemoteObject> client) = 0;
     virtual void ConsumerRequestCpuAccess(bool on) = 0;
@@ -164,6 +173,16 @@ public:
         [[maybe_unused]] int64_t &desiredPresentTimeStamp, [[maybe_unused]] bool &isAutoTimeStamp) const
     {
         return SURFACE_ERROR_NOT_SUPPORT;
+    }
+    virtual GSError ReleaseBuffer(uint32_t sequence, const sptr<SyncFence>& fence)
+    {
+        (void)sequence;
+        (void)fence;
+        return SURFACE_ERROR_NOT_SUPPORT;
+    }
+    virtual void SetIsTransactionActiveGame(bool isTransactionActiveGame)
+    {
+        (void)isTransactionActiveGame;
     }
 protected:
     IConsumerSurface() = default;
