@@ -965,7 +965,7 @@ int32_t NativeWindowCleanCache(OHNativeWindow *window)
         BLOGE("windowSurface is nullptr");
         return OHOS::SURFACE_ERROR_INVALID_PARAM;
     }
-    return windowSurface->CleanCache();
+    return windowSurface->CleanCache(true);
 }
 
 int32_t NativeWindowLockBuffer(OHNativeWindow *window, Region region, OHNativeWindowBuffer **buffer)
