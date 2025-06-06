@@ -38,6 +38,7 @@
 #include "surface_utils.h"
 #include "surface_trace.h"
 #include "v2_0/buffer_handle_meta_key_type.h"
+#include <parameters.h>
 
 #define DMA_BUF_SET_TYPE _IOW(DMA_BUF_BASE, 2, const char *)
 
@@ -911,6 +912,19 @@ GSError BufferQueue::AcquireBuffer(IConsumerSurface::AcquireBufferReturnValue &r
     return AcquireBuffer(returnValue.buffer, returnValue.fence, returnValue.timestamp, returnValue.damages);
 }
 
+GSError BufferQueue::AcquireBuffer(IConsumerSurface::AcquireBufferReturnValue &returnValue)
+{
+    SURFACE_TRACE_NAME_FMT("AcquireBuffer with PresentTimeStamp name: %s queueId: %" PRIu64 " queueSize: %u",
+        name_.c_str(), uniqueId_, bufferQueueSize_);
+    GSError ret = AcquireBuffer(returnValue.buffer, returnValue.fence, returnValue.timestamp, returnValue.damages);
+    if (ret == GSERROR_OK) {
+        returnValue.isAutoTimestamp = bufferQueueCache_[returnValue.buffer->GetSeqNum()].isAutoTimestamp;
+        returnValue.desiredPresentTimestamp =
+            bufferQueueCache_[returnValue.buffer->GetSeqNum()].desiredPresentTimestamp;
+    }
+    return ret;
+}
+
 void BufferQueue::DropFirstDirtyBuffer(BufferElement &frontBufferElement, BufferElement &secondBufferElement,
                                        int64_t &frontDesiredPresentTimestamp, bool &frontIsAutoTimestamp,
                                        std::vector<BufferAndFence> &dropBuffers)
@@ -981,6 +995,27 @@ void BufferQueue::OnBufferDeleteCbForHardwareThreadLocked(const sptr<SurfaceBuff
     if (onBufferDeleteForRSHardwareThread_ != nullptr) {
         onBufferDeleteForRSHardwareThread_(buffer->GetSeqNum());
     }
+}
+
+GSError BufferQueue::ReleaseBuffer(uint32_t sequence, const sptr<SyncFence>& fence)
+{
+    sptr<SurfaceBuffer> buffer = nullptr;
+    {
+        std::lock_guard<std::mutex> lockGuard(mutex_);
+        auto iter = bufferQueueCache_.find(sequence);
+        if (iter == bufferQueueCache_.end()) {
+            LogAndTraceAllBufferInBufferQueueCache();
+            return GSERROR_BUFFER_NOT_INCACHE;
+        }
+        buffer = iter->second.buffer;
+    }
+    auto ret = ReleaseBuffer(buffer, fence);
+    return ret;
+}
+
+void BufferQueue::SetIsTransactionActiveGame(bool isTransactionActiveGame)
+{
+    isTransactionActiveGame_ = isTransactionActiveGame;
 }
 
 GSError BufferQueue::ReleaseBuffer(sptr<SurfaceBuffer> &buffer, const sptr<SyncFence>& fence)
@@ -2167,7 +2202,6 @@ void BufferQueue::Dump(std::string &result)
 
 void BufferQueue::DumpCurrentFrameLayer()
 {
-    SURFACE_TRACE_NAME_FMT("BufferQueue::DumpCurrentFrameLayer start dump");
     bool dumpStaticFrameEnabled = GetBoolParameter("debug.dumpstaticframe.enabled", "0");
     if (!dumpStaticFrameEnabled) {
         BLOGI("debug.dumpstaticframe.enabled not exist or not enable!");
