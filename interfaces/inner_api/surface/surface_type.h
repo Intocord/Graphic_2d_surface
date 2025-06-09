@@ -530,6 +530,13 @@ using GraphicExtDataHandle = struct {
     /**< the reserved data */
     int32_t reserve[0];
 };
+
+enum class AncoFlags : uint32_t {
+    IS_ANCO_NODE = 0x0001,
+    ANCO_SFV_NODE = 0x0011,
+    ANCO_NATIVE_NODE = 0x0111,
+    FORCE_REFRESH = 0x1000
+};
 } // namespace OHOS
 
 #endif // INTERFACES_INNERKITS_SURFACE_SURFACE_TYPE_H
