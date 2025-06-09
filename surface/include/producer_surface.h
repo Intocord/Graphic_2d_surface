@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2021 Huawei Device Co., Ltd.
+ * Copyright (c) 2021-2025 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -141,6 +141,27 @@ public:
         float matrix[16], uint32_t matrixSize, bool isUseNewMatrix) override;
     GSError ReleaseLastFlushedBuffer(sptr<SurfaceBuffer> buffer) override;
     GSError SetGlobalAlpha(int32_t alpha) override;
+    /**
+     * @brief Set the request buffer isblocked for the surface.
+     * Blocking mode: Keep the original logic unchanged.
+     * Non-blocking mode:
+     * 1.If all buffers are requested and no buffer is in flushed state, immediately return GSERROR_NO_BUFFER.
+     * 2.If all buffers are requested and there are buffers in flushed state, return the earliest flushed buffer
+     * to the user through the RequestBuffer interface.
+     *
+     * @param noblock [in] Request buffer mode flag:
+     * - false: Blocking request mode (default)
+     * - true: Non-blocking request mode
+     * @return {@link GSERROR_OK} 0 - Success.
+     * {@link GSERROR_INVALID_ARGUMENTS} 40001000 - Param invalid.
+     */
+    GSError SetRequestBufferNoblockMode(bool noblock = false) override;
+    /**
+     * @brief Check the surface is in hebc white list.
+     * 
+     * @return true Is in hebc white list.
+     * @return false Not in the hebc white list.
+     */
     virtual bool IsInHebcList() override
     {
         return initInfo_.isInHebcList;
@@ -171,7 +192,24 @@ public:
     * 2.The specifications of the SurfaceBuffer preAlloc cannot exceed the size of the bufferQueueCache;
     * 3.The interface is an asynchronous interface;
     */
-    GSError PreAllocBuffers(const BufferRequestConfig &config, uint32_t allocBufferCount) override;
+    GSError PreAllocBuffers(const BufferRequestConfig &config, uint32_t allocBufferCount) override;  
+    /**
+     * @brief Request a buffer with lock.
+     * 
+     * @param config Indicates the buffer config to be requested.
+     * @param region Indicates the info of the dirty region.
+     * @param buffer Indicates the pointer to a <b>SurfaceBuffer</b> instance.
+     * @return Returns the error code of the request of lock.
+     * {@link GSERROR_INVALID_OPERATING} 41201000 - Operate invalid.
+     */
+    GSError ProducerSurfaceLockBuffer(BufferRequestConfig &config, Region region, sptr<SurfaceBuffer>& buffer) override;
+    /**
+     * @brief Unlock a buffer with lock.
+     * 
+     * @return Returns the error code of the request of unlock.
+     * {@link GSERROR_INVALID_OPERATING} 41201000 - Operate invalid.
+     */
+    GSError ProducerSurfaceUnlockAndFlushBuffer() override;
 private:
     GSError PropertyChangeCallback(const SurfaceProperty& property);
     GSError ResetPropertyListenerInner(uint64_t producerId);
@@ -188,6 +226,10 @@ private:
     GSError UpdateCacheLocked(sptr<BufferExtraData>& bedataimpl,
         IBufferProducer::RequestBufferReturnValue& retval, BufferRequestConfig& config);
     void ReleasePreCacheBuffer(int bufferCacheSize);
+
+    GSError RequestBufferLocked(sptr<SurfaceBuffer>& buffer,
+        sptr<SyncFence>& fence, BufferRequestConfig& config);
+    GSError ProducerSurfaceCancelBufferLocked(sptr<SurfaceBuffer>& buffer);
 
     mutable std::mutex mutex_;
     std::atomic_bool inited_ = false;

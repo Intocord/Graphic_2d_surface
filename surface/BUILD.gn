@@ -85,9 +85,10 @@ ohos_shared_library("surface") {
     "hitrace:hitrace_meter",
     "init:libbegetutil",
     "ipc:ipc_capi",
-    "ipc:ipc_single",
   ]
-
+  if (!is_arkui_x) {
+    public_external_deps = [ "ipc:ipc_single" ]
+  }
   symlink_target_name = [
     "libnative_buffer.so",
     "libnative_window.so",
@@ -160,22 +161,13 @@ ohos_static_library("surface_static") {
     external_deps += libsurface_ext_delegator_external_deps
   }
 
+  if (graphic_surface_feature_tv_metadata_enable) {
+    defines = [ "RS_ENABLE_TV_PQ_METADATA" ]
+  }
+
   part_name = "graphic_surface"
   subsystem_name = "graphic"
 }
 
 ## Build surface.so }}}
 
-ohos_source_set("arkuix_surface") {
-  sources = [
-    "src/cross_platform/native_window.cpp",
-    "src/cross_platform/surface_utils.cpp",
-  ]
-
-  configs = [ ":surface_config" ]
-
-  public_configs = [ ":surface_public_config" ]
-
-  part_name = "graphic_surface"
-  subsystem_name = "graphic"
-}

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2021 Huawei Device Co., Ltd.
+ * Copyright (c) 2021-2025 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -311,7 +311,11 @@ GSError ProducerSurface::FlushBuffer(sptr<SurfaceBuffer>& buffer, const sptr<Syn
     bool traceTag = IsTagEnabled(HITRACE_TAG_GRAPHIC_AGP);
     AcquireFenceTracker::TrackFence(fence, traceTag);
     if (ret == GSERROR_NO_CONSUMER) {
-        CleanCache();
+        if (needLock == true) {
+            CleanCache();
+        } else {
+            CleanCacheLocked(false);
+        }
         BLOGD("FlushBuffer ret: %{public}d, uniqueId: %{public}" PRIu64 ".", ret, queueId_);
     }
     return ret;
@@ -378,7 +382,15 @@ GSError ProducerSurface::CancelBuffer(sptr<SurfaceBuffer>& buffer)
     if (bedata == nullptr) {
         return SURFACE_ERROR_UNKOWN;
     }
-    return producer_->CancelBuffer(buffer->GetSeqNum(), bedata);
+    auto ret = producer_->CancelBuffer(buffer->GetSeqNum(), bedata);
+    if (ret == GSERROR_OK) {
+        std::lock_guard<std::mutex> lockGuard(mutex_);
+        mLockedBuffer_ = nullptr;
+        region_.rectNumber = 0;
+        delete[] region_.rects;
+        region_.rects = nullptr;
+    }
+    return ret;
 }
 
 GSError ProducerSurface::FlushBuffer(sptr<SurfaceBuffer>& buffer,
@@ -822,17 +834,8 @@ GSError ProducerSurface::CleanCacheLocked(bool cleanAll)
 
 GSError ProducerSurface::CleanCache(bool cleanAll)
 {
-    if (producer_ == nullptr) {
-        return GSERROR_INVALID_ARGUMENTS;
-    }
     std::lock_guard<std::mutex> lockGuard(mutex_);
-    uint32_t bufSeqNum = 0;
-    GSError ret = producer_->CleanCache(cleanAll, &bufSeqNum);
-    CleanAllLocked(&bufSeqNum);
-    if (cleanAll) {
-        preCacheBuffer_ = nullptr;
-    }
-    return ret;
+    return CleanCacheLocked(cleanAll);
 }
 
 GSError ProducerSurface::GoBackground()
@@ -1136,6 +1139,14 @@ GSError ProducerSurface::SetGlobalAlpha(int32_t alpha)
     return producer_->SetGlobalAlpha(alpha);
 }
 
+GSError ProducerSurface::SetRequestBufferNoblockMode(bool noblock)
+{
+    if (producer_ == nullptr) {
+        return GSERROR_INVALID_ARGUMENTS;
+    }
+    return producer_->SetRequestBufferNoblockMode(noblock);
+}
+
 GSError ProducerSurface::UpdateCacheLocked(sptr<BufferExtraData>& bedataimpl,
     IBufferProducer::RequestBufferReturnValue& retval, BufferRequestConfig& config)
 {
@@ -1272,5 +1283,103 @@ GSError ProducerSurface::PreAllocBuffers(const BufferRequestConfig &config, uint
         return GSERROR_INVALID_ARGUMENTS;
     }
     return producer_->PreAllocBuffers(config, allocBufferCount);
+}
+
+GSError ProducerSurface::ProducerSurfaceCancelBufferLocked(sptr<SurfaceBuffer>& buffer)
+{
+    sptr<BufferExtraData> bedata = buffer->GetExtraData();
+    if (bedata == nullptr) {
+        return SURFACE_ERROR_UNKOWN;
+    }
+    auto ret = producer_->CancelBuffer(buffer->GetSeqNum(), bedata);
+    if (ret == GSERROR_OK) {
+        mLockedBuffer_ = nullptr;
+        region_.rectNumber = 0;
+        delete[] region_.rects;
+        region_.rects = nullptr;
+    }
+    return ret;
+}
+
+GSError ProducerSurface::ProducerSurfaceLockBuffer(BufferRequestConfig &config, Region region,
+                                                   sptr<SurfaceBuffer>& buffer)
+{
+    SURFACE_TRACE_NAME_FMT("ProducerSurfaceLockBuffer width: %u, height: %u", config.width, config.height);
+    std::lock_guard<std::mutex> lockGuard(mutex_);
+    // native buffer is locked
+    if (mLockedBuffer_ != nullptr) {
+        buffer = nullptr;
+        return GSERROR_INVALID_OPERATING;
+    }
+    config.usage |= (BUFFER_USAGE_CPU_READ | BUFFER_USAGE_CPU_WRITE);
+    sptr<SyncFence> syncFence = SyncFence::InvalidFence();
+    auto ret = RequestBufferLocked(buffer, syncFence, config);
+    if (ret != GSERROR_OK) {
+        buffer = nullptr;
+        BLOGE("RequestBuffer failed, ret:%{public}d, uniqueId: %{public}" PRIu64 ".", ret, GetUniqueId());
+        return ret;
+    }
+    SURFACE_TRACE_NAME_FMT("wait syncFence, bufferId: %u, uniqueId: %u", buffer->GetSeqNum(), GetUniqueId());
+    syncFence->Wait(-1);
+    ret = buffer->Map();
+    if (ret != GSERROR_OK) {
+        auto tmpRet = ProducerSurfaceCancelBufferLocked(buffer);
+        BLOGE("Map failed, ret:%{public}d, cancelBuffer tmpRet:%{public}d,"
+            "uniqueId: %{public}" PRIu64 ".", ret, tmpRet, GetUniqueId());
+        buffer = nullptr;
+        return ret;
+    }
+    mLockedBuffer_ = buffer;
+    region_.rectNumber = region.rectNumber;
+    if (region.rectNumber != 0 && region.rects != nullptr) {
+        region_.rects = new Region::Rect[region.rectNumber];
+        auto tmpRet = memcpy_s(region_.rects, region.rectNumber * sizeof(Region::Rect),
+                               region.rects, region.rectNumber * sizeof(Region::Rect));
+        if (tmpRet != EOK) {
+            auto tmpRet = ProducerSurfaceCancelBufferLocked(buffer);
+            BLOGE("memcpy_s failed, ret:%{public}d, cancelBuffer tmpRet:%{public}d,"
+                "uniqueId: %{public}" PRIu64 ".", ret, tmpRet, GetUniqueId());
+            buffer = nullptr;
+            return SURFACE_ERROR_UNKOWN;
+        }
+    }
+
+    return SURFACE_ERROR_OK;
+}
+
+GSError ProducerSurface::ProducerSurfaceUnlockAndFlushBuffer()
+{
+    std::lock_guard<std::mutex> lockGuard(mutex_);
+    // native buffer is unlocked
+    if (mLockedBuffer_ == nullptr) {
+        return GSERROR_INVALID_OPERATING;
+    }
+    OHOS::BufferFlushConfigWithDamages config;
+    if ((region_.rectNumber <= DAMAGES_MAX_SIZE) && (region_.rectNumber > 0) && (region_.rects != nullptr)) {
+        config.damages.reserve(region_.rectNumber);
+        for (int32_t i = 0; i < region_.rectNumber; i++) {
+            OHOS::Rect damage = {
+                .x = region_.rects[i].x,
+                .y = region_.rects[i].y,
+                .w = static_cast<int32_t>(region_.rects[i].w),
+                .h = static_cast<int32_t>(region_.rects[i].h),
+            };
+            config.damages.emplace_back(damage);
+        }
+    } else {
+        config.damages.reserve(1);
+        OHOS::Rect damage = {.x = 0, .y = 0, .w = windowConfig_.width, .h = windowConfig_.height};
+        config.damages.emplace_back(damage);
+    }
+    sptr<SyncFence> acquireFence = SyncFence::InvalidFence();
+    auto ret = FlushBuffer(mLockedBuffer_, acquireFence, config, false);
+    if (ret != GSERROR_OK) {
+        BLOGE("FlushBuffer failed, ret:%{public}d, uniqueId: %{public}" PRId64 ".", ret, GetUniqueId());
+        return ret;
+    }
+    mLockedBuffer_ = nullptr;
+    delete[] region_.rects;
+    region_.rects = nullptr;
+    return SURFACE_ERROR_OK;
 }
 } // namespace OHOS
