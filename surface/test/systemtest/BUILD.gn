@@ -112,6 +112,15 @@ ohos_unittest("surface_batch_opt_with_connect_strictly_test_st") {
 
 ## SystemTest surface_ipc_with_connect_strictly_test_st }}}
 
+## SystemTest release_buffer_with_sequence_test {{{
+ohos_unittest("release_buffer_with_sequence_test") {
+  module_out_path = module_out_path
+  sources = [ "release_buffer_with_sequence_test/release_buffer_with_sequence_test.cpp" ]
+  deps = [ ":surface_system_test_common" ]
+}
+
+## SystemTest release_buffer_with_sequence_test }}}
+
 ## Build surface_system_test_common.a {{{
 config("surface_system_test_common_public_config") {
   include_dirs = [ "$graphic_surface_root/surface/include" ]
