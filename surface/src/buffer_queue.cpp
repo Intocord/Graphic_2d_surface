@@ -38,6 +38,7 @@
 #include "surface_utils.h"
 #include "surface_trace.h"
 #include "v2_0/buffer_handle_meta_key_type.h"
+#include <parameters.h>
 
 #define DMA_BUF_SET_TYPE _IOW(DMA_BUF_BASE, 2, const char *)
 
@@ -911,6 +912,19 @@ GSError BufferQueue::AcquireBuffer(IConsumerSurface::AcquireBufferReturnValue &r
     return AcquireBuffer(returnValue.buffer, returnValue.fence, returnValue.timestamp, returnValue.damages);
 }
 
+GSError BufferQueue::AcquireBuffer(IConsumerSurface::AcquireBufferReturnValue &returnValue)
+{
+    SURFACE_TRACE_NAME_FMT("AcquireBuffer with PresentTimeStamp name: %s queueId: %" PRIu64 " queueSize: %u",
+        name_.c_str(), uniqueId_, bufferQueueSize_);
+    GSError ret = AcquireBuffer(returnValue.buffer, returnValue.fence, returnValue.timestamp, returnValue.damages);
+    if (ret == GSERROR_OK) {
+        returnValue.isAutoTimestamp = bufferQueueCache_[returnValue.buffer->GetSeqNum()].isAutoTimestamp;
+        returnValue.desiredPresentTimestamp =
+            bufferQueueCache_[returnValue.buffer->GetSeqNum()].desiredPresentTimestamp;
+    }
+    return ret;
+}
+
 void BufferQueue::DropFirstDirtyBuffer(BufferElement &frontBufferElement, BufferElement &secondBufferElement,
                                        int64_t &frontDesiredPresentTimestamp, bool &frontIsAutoTimestamp,
                                        std::vector<BufferAndFence> &dropBuffers)
@@ -983,7 +997,20 @@ void BufferQueue::OnBufferDeleteCbForHardwareThreadLocked(const sptr<SurfaceBuff
     }
 }
 
-GSError BufferQueue::ReleaseBuffer(sptr<SurfaceBuffer> &buffer, const sptr<SyncFence>& fence)
+GSError BufferQueue::ReleaseBuffer(uint32_t sequence, const sptr<SyncFence> &fence)
+{
+    std::unique_lock<std::mutex> lock(mutex_);
+    auto mapIter = bufferQueueCache_.find(sequence);
+    if (mapIter == bufferQueueCache_.end()) {
+        LogAndTraceAllBufferInBufferQueueCache();
+        return SURFACE_ERROR_BUFFER_NOT_INCACHE;
+    }
+    BufferElement ele = mapIter->second;
+    auto ret = ReleaseBufferLocked(ele, fence, lock);
+    return ret;
+}
+
+GSError BufferQueue::ReleaseBuffer(sptr<SurfaceBuffer> &buffer, const sptr<SyncFence> &fence)
 {
     if (buffer == nullptr) {
         return GSERROR_INVALID_ARGUMENTS;
@@ -1000,30 +1027,38 @@ GSError BufferQueue::ReleaseBuffer(sptr<SurfaceBuffer> &buffer, const sptr<SyncF
             OnBufferDeleteCbForHardwareThreadLocked(buffer);
             return SURFACE_ERROR_BUFFER_NOT_INCACHE;
         }
-
-        const auto &state = mapIter->second.state;
-        if (state != BUFFER_STATE_ACQUIRED && state != BUFFER_STATE_ATTACHED) {
-            SURFACE_TRACE_NAME_FMT("invalid state: %u", state);
-            BLOGD("invalid state: %{public}d, uniqueId: %{public}" PRIu64 ".", state, uniqueId_);
-            return SURFACE_ERROR_BUFFER_STATE_INVALID;
-        }
-
-        mapIter->second.state = BUFFER_STATE_RELEASED;
-        mapIter->second.fence = fence;
-        int64_t now = std::chrono::duration_cast<std::chrono::nanoseconds>(
-            std::chrono::steady_clock::now().time_since_epoch()).count();
-        lastConsumeTime_ = now - mapIter->second.lastAcquireTime;
-
-        if (mapIter->second.isDeleting) {
-            DeleteBufferInCache(sequence, lock);
-        } else {
-            freeList_.push_back(sequence);
-        }
-        waitReqCon_.notify_all();
-        waitAttachCon_.notify_all();
+        BufferElement ele = mapIter->second;
+        auto ret = ReleaseBufferLocked(ele, fence, lock);
+        return ret;
     }
-    ListenerBufferReleasedCb(buffer, fence);
+}
 
+GSError BufferQueue::ReleaseBufferLocked(BufferElement &ele, const sptr<SyncFence> &fence,
+    std::unique_lock<std::mutex> &lock)
+{
+    const auto &state = ele.state;
+    if (state != BUFFER_STATE_ACQUIRED && state != BUFFER_STATE_ATTACHED)
+    {
+        SURFACE_TRACE_NAME_FMT("invalid state: %u", state);
+        BLOGD("invalid state: %{public}d, uniqueId: %{public}" PRIu64 ".", state, uniqueId_);
+        return SURFACE_ERROR_BUFFER_STATE_INVALID;
+    }
+    uint32_t sequence = ele.buffer->GetSeqNum();
+    ele.state = BUFFER_STATE_RELEASED;
+    ele.fence = fence;
+    int64_t now = std::chrono::duration_cast<std::chrono::nanoseconds>(
+                      std::chrono::steady_clock::now().time_since_epoch())
+                      .count();
+    lastConsumeTime_ = now - ele.lastAcquireTime;
+
+    if (ele.isDeleting) {
+        DeleteBufferInCache(sequence, lock);
+    } else {
+        freeList_.push_back(sequence);
+    }
+    waitReqCon_.notify_all();
+    waitAttachCon_.notify_all();
+    ListenerBufferReleasedCb(ele.buffer, fence);
     return GSERROR_OK;
 }
 
@@ -2167,7 +2202,6 @@ void BufferQueue::Dump(std::string &result)
 
 void BufferQueue::DumpCurrentFrameLayer()
 {
-    SURFACE_TRACE_NAME_FMT("BufferQueue::DumpCurrentFrameLayer start dump");
     bool dumpStaticFrameEnabled = GetBoolParameter("debug.dumpstaticframe.enabled", "0");
     if (!dumpStaticFrameEnabled) {
         BLOGI("debug.dumpstaticframe.enabled not exist or not enable!");
@@ -2175,14 +2209,12 @@ void BufferQueue::DumpCurrentFrameLayer()
     }
 
     std::lock_guard<std::mutex> lockGuard(mutex_);
-    uint8_t cnt = 0;
     for (auto it = bufferQueueCache_.begin(); it != bufferQueueCache_.end(); it++) {
         BufferElement element = it->second;
         if (element.state != BUFFER_STATE_ACQUIRED) {
             continue;
         }
         if (element.buffer != nullptr) {
-            cnt++;
             DumpToFileAsync(GetRealPid(), name_, element.buffer);
         }
     }

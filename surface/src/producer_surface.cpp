@@ -37,7 +37,6 @@ using namespace OHOS::HDI::Display::Graphic::Common::V1_0;
 namespace OHOS {
 constexpr int32_t FORCE_GLOBAL_ALPHA_MIN = -1;
 constexpr int32_t FORCE_GLOBAL_ALPHA_MAX = 255;
-constexpr int32_t DAMAGES_MAX_SIZE = 1000;
 sptr<Surface> Surface::CreateSurfaceAsProducer(sptr<IBufferProducer>& producer)
 {
     if (producer == nullptr) {
@@ -114,8 +113,8 @@ sptr<IBufferProducer> ProducerSurface::GetProducer() const
     return producer_;
 }
 
-GSError ProducerSurface::RequestBufferLocked(sptr<SurfaceBuffer>& buffer,
-    sptr<SyncFence>& fence, BufferRequestConfig& config)
+GSError ProducerSurface::RequestBuffer(sptr<SurfaceBuffer>& buffer,
+                                       sptr<SyncFence>& fence, BufferRequestConfig& config)
 {
     if (producer_ == nullptr) {
         return GSERROR_INVALID_ARGUMENTS;
@@ -123,6 +122,7 @@ GSError ProducerSurface::RequestBufferLocked(sptr<SurfaceBuffer>& buffer,
     IBufferProducer::RequestBufferReturnValue retval;
     sptr<BufferExtraData> bedataimpl = new BufferExtraDataImpl;
 
+    std::lock_guard<std::mutex> lockGuard(mutex_);
     GSError ret = producer_->RequestBuffer(config, bedataimpl, retval);
 #ifdef HIPERF_TRACE_ENABLE
     BLOGW("hiperf_surface RequestBuffer %{public}lx %{public}u %{public}u %{public}u",
@@ -156,13 +156,6 @@ GSError ProducerSurface::RequestBufferLocked(sptr<SurfaceBuffer>& buffer,
         releaseFenceThread.TrackFence(fence);
     }
     return ret;
-}
-
-GSError ProducerSurface::RequestBuffer(sptr<SurfaceBuffer>& buffer,
-                                       sptr<SyncFence>& fence, BufferRequestConfig& config)
-{
-    std::lock_guard<std::mutex> lockGuard(mutex_);
-    return RequestBufferLocked(buffer, fence, config);
 }
 
 GSError ProducerSurface::SetMetadataValue(sptr<SurfaceBuffer>& buffer)
@@ -304,7 +297,7 @@ GSError ProducerSurface::FlushBuffer(sptr<SurfaceBuffer>& buffer,
 }
 
 GSError ProducerSurface::FlushBuffer(sptr<SurfaceBuffer>& buffer, const sptr<SyncFence>& fence,
-                                     BufferFlushConfigWithDamages& config, bool needLock)
+                                     BufferFlushConfigWithDamages& config)
 {
     if (buffer == nullptr || fence == nullptr || producer_ == nullptr) {
         return GSERROR_INVALID_ARGUMENTS;
