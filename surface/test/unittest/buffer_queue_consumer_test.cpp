@@ -290,4 +290,22 @@ HWTEST_F(BufferQueueConsumerTest, AddBranchCoverage001, TestSize.Level0)
     ASSERT_EQ(consumer->GetFrontDesiredPresentTimeStamp(
         frontDesiredPresentTimeStamp, isAutoTimeStamp), OHOS::SURFACE_ERROR_UNKOWN);
 }
+
+/* Function: ANCOTransactionOnComplete
+ * Type: Function
+ * Rank: Important(2)
+ * EnvConditions: N/A
+ * CaseDescription: 1. call ANCOTransactionOnComplete
+ *                  2. check ret
+ */
+HWTEST_F(BufferQueueConsumerTest, ANCOTransactionOnComplete001, TestSize.Level0)
+{
+    sptr<SurfaceBuffer> buffer = nullptr;
+    sptr<BufferQueue> bufferqueue = nullptr;
+    auto bqcTmp = new BufferQueueConsumer(bufferqueue);
+    GSError ret = bqcTmp->ANCOTransactionOnComplete(buffer, nullptr);
+	ASSERT_EQ(ret, SURFACE_ERROR_UNKOWN);
+    ret = bqc->ANCOTransactionOnComplete(buffer, nullptr);
+    ASSERT_EQ(ret, GSERROR_INVALID_ARGUMENTS);
+}
 }

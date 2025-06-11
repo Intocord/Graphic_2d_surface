@@ -2494,4 +2494,27 @@ GSError BufferQueue::GetMaxQueueSize(uint32_t &queueSize) const
     queueSize = maxQueueSize_;
     return GSERROR_OK;
 }
+
+GSError BufferQueue::ANCOTransactionOnComplete(
+    const sptr<SurfaceBuffer>& buffer, const sptr<SyncFence>& previousReleaseFence)
+{
+    if (buffer == nullptr) {
+        return GSERROR_INVALID_ARGUMENTS;
+	}
+    sptr<IProducerListener> listenerBackup;
+    {
+        std::lock_guard<std::mutex> lockGuard(producerListenerMutex_);
+        listenerBackup = producerListenerBackup_;
+    }
+    if (listenerBackup != nullptr) {
+        SURFACE_TRACE_NAME_FMT("ANCOTransactionOnComplete sequence: %u", buffer->GetSeqNum());
+        GSError ret = listenerBackup->OnBufferReleasedWithFence(buffer, previousReleaseFence);
+        if (ret != GSERROR_OK) {
+            BLOGE("seq: %{public}u, OnBufferReleasedWithFence failed, uniqueId: %{public}" PRIu64 ".",
+                buffer->GetSeqNum(), uniqueId_);
+			return ret;
+		}
+	}
+    return GSERROR_OK
+}
 }; // namespace OHOS

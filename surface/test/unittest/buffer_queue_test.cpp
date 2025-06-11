@@ -70,6 +70,14 @@ void BufferQueueTest::SetUpTestCase()
 void BufferQueueTest::TearDownTestCase()
 {
     bq = nullptr;
+    bedata = nullptr;
+    csurface1 = nullptr;
+    surfaceDelegator = nullptr;
+    for (auto it : cache) {
+        it.second = nullptr;
+	}
+    cache.clear();
+    sleep(2);
 }
 
 /*
@@ -1476,5 +1484,37 @@ HWTEST_F(BufferQueueTest, SetupNewBufferLockedAndAllocBuffer001, TestSize.Level0
     std::unique_lock<std::mutex> lock(mutex);
     EXPECT_EQ(bq->SetupNewBufferLocked(buffer, bedata, updateConfig, requestConfig,
         retval, lock), SURFACE_ERROR_UNKOWN);
+}
+
+/* Function: ANCOTransactionOnComplete
+ * Type: Function
+ * Rank: Important(2)
+ * EnvConditions: N/A
+ * CaseDescription: 1. call ANCOTransactionOnComplete and check value
+ */
+HWTEST_F(BufferQueueTest, ANCOTransactionOnComplete001, TestSize.Level0)
+{
+    sptr<SurfaceBuffer> buffer = nullptr;
+    sptr<SyncFence> previoutReleaseFence = SyncFence::INVALID_FENCE;
+    auto ret = bq->ANCOTransactionOnComplete(buffer, previoutReleaseFence);
+    ASSERT_EQ(ret, OHOS::GSERROR_INVALID_ARGUMENTS);
+    buffer = SurfaceBuffer::Create();
+    auto ret = bq->ANCOTransactionOnComplete(buffer, previoutReleaseFence);
+    ASSERT_EQ(ret, OHOS::GSERROR_OK);
+    OnReleaseFUNCWithFence onBufferRelaseWithFence = nullptr;
+    sptr<IProducerListener> listener = new BufferReleaseProducerListener(nullptr, nullptr);
+    bq->RegisterProducerReleaseListenerBackup(listener);
+    auto ret = bq->ANCOTransactionOnComplete(buffer, previoutReleaseFence);
+    ASSERT_EQ(ret, OHOS::GSERROR_INTERNAL);
+    bq->UnRegisterProducerReleaseListenerBackup();
+    auto releaseBufferCallBack = [] (const sptr<SurfaceBuffer>& buffer,
+        const sptr<SyncFence>& fence) -> GSError {
+        return OHOS::GSERROR_OK;
+    }
+    listener = new BufferReleaseProducerListener(nullptr, releaseBufferCallBack);
+    bq->RegisterProducerReleaseListenerBackup(listener);
+    ret = bq->ANCOTransactionOnComplete(buffer, previoutReleaseFence);
+    ASSERT_EQ(ret, OHOS::GSERROR_OK);
+    buffer = nullptr;
 }
 }

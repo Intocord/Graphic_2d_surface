@@ -83,6 +83,9 @@ void ConsumerSurfaceTest::SetUpTestCase()
 void ConsumerSurfaceTest::TearDownTestCase()
 {
     cs = nullptr;
+    bq = nullptr;
+    ps = nullptr;
+    surfaceDelegator = nullptr;
 }
 
 void ConsumerSurfaceTest::deleteBuffer(int32_t bufferId)
@@ -2611,5 +2614,24 @@ HWTEST_F(ConsumerSurfaceTest, SetMaxQueueSizeAndGetMaxQueueSize001, TestSize.Lev
     ASSERT_EQ(cSurface->GetQueueSize(), 1);
 
     cSurface = nullptr;
+}
+
+/* Function: ANCOTransactionOnComplete
+ * Type: Function
+ * Rank: Important(2)
+ * EnvConditions: N/A
+ * CaseDescription: 1. call ANCOTransactionOnComplete and check ret
+ */
+HWTEST_F(ConsumerSurfaceTest, ANCOTransactionOnComplete001, TestSize.Level0)
+{
+    sptr<SyncFence> previoutReleaseFence = SyncFence::INVALID_FENCE;
+    sptr<SurfaceBuffer> buffer = nullptr;
+    ASSERT_EQ(surface_->ANCOTransactionOnComplete(buffer, previoutReleaseFence), OHOS::GSERROR_INVALID_ARGUMENTS);
+    buffer = SurfaceBuffer::Create();
+    ASSERT_EQ(surface_->ANCOTransactionOnComplete(buffer, previoutReleaseFence), OHOS::GSERROR_INVALID_ARGUMENTS);
+    sptr<BufferQueue> queue = new BufferQueue("test");
+    surface_->consumer_ = new BufferQueueConsumer(queue);
+    ASSERT_EQ(surface_->ANCOTransactionOnComplete(buffer, previoutReleaseFence), OHOS::GSERROR_OK);
+    buffer = nullptr;
 }
 }
