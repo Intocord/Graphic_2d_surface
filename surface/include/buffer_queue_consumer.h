@@ -94,6 +94,7 @@ public:
     GSError GetLastConsumeTime(int64_t &lastConsumeTime) const;
     GSError SetMaxQueueSize(uint32_t queueSize);
     GSError GetMaxQueueSize(uint32_t &queueSize) const;
+    GSError ANCOTransactionOnComplete(const sptr<SurfaceBuffer>& buffer, const sptr<SyncFence>& previousReleaseFence);
 private:
     sptr<BufferQueue> bufferQueue_ = nullptr;
     std::string name_ = "not init";
