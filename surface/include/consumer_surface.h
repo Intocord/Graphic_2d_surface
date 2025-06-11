@@ -705,6 +705,16 @@ public:
      * {@link SURFACE_ERROR_UNKOWN} 50002000 - Inner error.
      */
     GSError GetMaxQueueSize(uint32_t &queueSize) const override;
+    /**
+     * @brief ANCONativeNode transaction OnComplete
+     * 
+     * @param buffer [in] the need transactionOnComplete buffer.
+     * @param previoutReleaseFence [in] the previout releaseFence.
+     * @return {@link GSERROR_OK} 0 - Success.
+     * {@link SURFACE_ERROR_UNKOWN} 50002000 - Inner error.
+     */
+    GSError ANCOTransactionOnComplete(
+        const sptr<SurfaceBuffer>& buffer, const sptr<SyncFence>& previousReleaseFence) override;
 private:
     std::map<std::string, std::string> userData_;
     sptr<BufferQueueProducer> producer_ = nullptr;

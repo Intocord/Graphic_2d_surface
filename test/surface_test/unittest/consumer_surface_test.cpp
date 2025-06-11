@@ -2197,4 +2197,23 @@ HWTEST_F(ConsumerSurfaceTest, SetAndGetTransform006, Function | MediumTest | Lev
     ASSERT_EQ(ret, OHOS::GSERROR_INVALID_ARGUMENTS);
     ASSERT_EQ(surface_->GetTransform(), GraphicTransformType::GRAPHIC_ROTATE_BUTT);
 }
+
+/* Function: ANCOTransactionOnComplete
+ * Type: Function
+ * Rank: Important(2)
+ * EnvConditions: N/A
+ * CaseDescription: 1. call ANCOTransactionOnComplete and check ret
+ */
+HWTEST_F(ConsumerSurfaceTest, ANCOTransactionOnComplete001, TestSize.Level0)
+{
+    sptr<SyncFence> previoutReleaseFence = SyncFence::INVALID_FENCE;
+    sptr<SurfaceBuffer> buffer = nullptr;
+    ASSERT_EQ(surface_->ANCOTransactionOnComplete(buffer, previoutReleaseFence), OHOS::SURFACE_ERROR_UNKOWN);
+    buffer = SurfaceBuffer::Create();
+    ASSERT_EQ(surface_->ANCOTransactionOnComplete(buffer, previoutReleaseFence), OHOS::SURFACE_ERROR_UNKOWN);
+    sptr<BufferQueue> queue = new BufferQueue("test");
+    surface_->consumer_ = new BufferQueueConsumer(queue);
+    ASSERT_EQ(surface_->ANCOTransactionOnComplete(buffer, previoutReleaseFence), OHOS::GSERROR_OK);
+    buffer = nullptr;
+}
 }

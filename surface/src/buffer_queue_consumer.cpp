@@ -394,4 +394,13 @@ GSError BufferQueueConsumer::GetMaxQueueSize(uint32_t &queueSize) const
     }
     return bufferQueue_->GetMaxQueueSize(queueSize);
 }
+
+GSError BufferQueueConsumer::ANCOTransactionOnComplete(
+    const sptr<SurfaceBuffer>& buffer, const sptr<SyncFence>& previousReleaseFence)
+{
+    if (buffer == nullptr) {
+        return SURFACE_ERROR_UNKOWN;
+	}
+    return bufferQueue_->ANCOTransactionOnComplete(buffer, previousReleaseFence);
+}
 } // namespace OHOS

@@ -232,6 +232,7 @@ public:
     GSError GetLastConsumeTime(int64_t &lastConsumeTime);
     GSError SetMaxQueueSize(uint32_t queueSize);
     GSError GetMaxQueueSize(uint32_t &queueSize) const;
+    GSError ANCOTransactionOnComplete(const sptr<SurfaceBuffer>& buffer, const sptr<SyncFence>& previousReleaseFence);
 private:
     GSError AllocBuffer(sptr<SurfaceBuffer>& buffer, const BufferRequestConfig &config,
         std::unique_lock<std::mutex> &lock);
