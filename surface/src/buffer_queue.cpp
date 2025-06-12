@@ -2500,7 +2500,7 @@ GSError BufferQueue::ANCOTransactionOnComplete(
 {
     if (buffer == nullptr) {
         return GSERROR_INVALID_ARGUMENTS;
-	}
+    }
     sptr<IProducerListener> listenerBackup;
     {
         std::lock_guard<std::mutex> lockGuard(producerListenerMutex_);
@@ -2512,8 +2512,8 @@ GSError BufferQueue::ANCOTransactionOnComplete(
         if (ret != GSERROR_OK) {
             BLOGE("seq: %{public}u, OnBufferReleasedWithFence failed, uniqueId: %{public}" PRIu64 ".",
                 buffer->GetSeqNum(), uniqueId_);
-		}
-	}
+        }
+    }
     return GSERROR_OK;
 }
 }; // namespace OHOS
