@@ -756,7 +756,7 @@ GSError ConsumerSurface::ANCOTransactionOnComplete(
 {
     if (buffer == nullptr || consumer_ == nullptr) {
         return SURFACE_ERROR_UNKOWN;
-	}
+    }
     return consumer_->ANCOTransactionOnComplete(buffer, previousReleaseFence);
 }
 } // namespace OHOS
