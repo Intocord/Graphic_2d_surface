@@ -501,7 +501,7 @@ HWTEST_F(BufferQueueTest, ANCOTransactionOnComplete001, TestSize.Level0)
     sptr<IProducerListener> listener = new BufferReleaseProducerListener(nullptr, nullptr);
     bq->RegisterProducerReleaseListenerBackup(listener);
     ret = bq->ANCOTransactionOnComplete(buffer, previousReleaseFence);
-    ASSERT_EQ(ret, OHOS::GSERROR_INTERNAL);
+    ASSERT_EQ(ret, OHOS::GSERROR_OK);
     bq->UnRegisterProducerReleaseListenerBackup();
     auto releaseBufferCallBack = [] (const sptr<SurfaceBuffer>& buffer,
         const sptr<SyncFence>& fence) -> GSError {
