@@ -400,7 +400,7 @@ GSError BufferQueueConsumer::ANCOTransactionOnComplete(
 {
     if (buffer == nullptr) {
         return SURFACE_ERROR_UNKOWN;
-	}
+    }
     return bufferQueue_->ANCOTransactionOnComplete(buffer, previousReleaseFence);
 }
 } // namespace OHOS
