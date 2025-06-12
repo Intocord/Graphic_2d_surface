@@ -273,9 +273,9 @@ HWTEST_F(BufferQueueConsumerTest, ANCOTransactionOnComplete001, TestSize.Level0)
     sptr<BufferQueue> bufferqueue = nullptr;
     auto bqcTmp = new BufferQueueConsumer(bufferqueue);
     GSError ret = bqcTmp->ANCOTransactionOnComplete(buffer, nullptr);
-    ASSERT_EQ(ret, SURFACE_ERROR_UNKOWN);
+    ASSERT_EQ(ret, OHOS::SURFACE_ERROR_UNKOWN);
     ret = bqc->ANCOTransactionOnComplete(buffer, nullptr);
-    ASSERT_EQ(ret, GSERROR_INVALID_ARGUMENTS);
+    ASSERT_EQ(ret, OHOS::GSERROR_INVALID_ARGUMENTS);
     bqcTmp = nullptr;
 }
 }
