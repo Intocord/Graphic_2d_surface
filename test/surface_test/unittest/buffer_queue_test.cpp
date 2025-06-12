@@ -68,6 +68,14 @@ void BufferQueueTest::SetUpTestCase()
 void BufferQueueTest::TearDownTestCase()
 {
     bq = nullptr;
+    bedata = nullptr;
+    csurface1 = nullptr;
+    surfaceDelegator = nullptr;
+    for (auto it : cache) {
+        it.second = nullptr;
+    }
+    cache.clear();
+    sleep(2);
 }
 
 /*
