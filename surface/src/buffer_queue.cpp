@@ -2512,7 +2512,6 @@ GSError BufferQueue::ANCOTransactionOnComplete(
         if (ret != GSERROR_OK) {
             BLOGE("seq: %{public}u, OnBufferReleasedWithFence failed, uniqueId: %{public}" PRIu64 ".",
                 buffer->GetSeqNum(), uniqueId_);
-			return ret;
 		}
 	}
     return GSERROR_OK;
