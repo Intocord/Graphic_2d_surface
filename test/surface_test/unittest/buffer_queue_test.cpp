@@ -75,7 +75,8 @@ void BufferQueueTest::TearDownTestCase()
         it.second = nullptr;
     }
     cache.clear();
-    sleep(2);
+    const int sleepTime = 2;
+    sleep(sleepTime);
 }
 
 /*
