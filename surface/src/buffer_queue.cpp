@@ -2596,5 +2596,6 @@ GSError BufferQueue::ANCOTransactionOnComplete(
                 buffer->GetSeqNum(), uniqueId_);
         }
     }
+    return GSERROR_OK;
 }
 }; // namespace OHOS
