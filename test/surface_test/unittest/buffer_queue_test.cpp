@@ -496,7 +496,7 @@ HWTEST_F(BufferQueueTest, ANCOTransactionOnComplete001, TestSize.Level0)
     auto ret = bq->ANCOTransactionOnComplete(buffer, previousReleaseFence);
     ASSERT_EQ(ret, OHOS::GSERROR_INVALID_ARGUMENTS);
     buffer = SurfaceBuffer::Create();
-    ret = bq->ANCOTransactionOnComplete(buffer, previousReleaseFence );
+    ret = bq->ANCOTransactionOnComplete(buffer, previousReleaseFence);
     ASSERT_EQ(ret, OHOS::GSERROR_OK);
     sptr<IProducerListener> listener = new BufferReleaseProducerListener(nullptr, nullptr);
     bq->RegisterProducerReleaseListenerBackup(listener);
