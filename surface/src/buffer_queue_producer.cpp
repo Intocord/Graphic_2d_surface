@@ -1325,6 +1325,11 @@ GSError BufferQueueProducer::AttachBufferToQueue(sptr<SurfaceBuffer> buffer)
     if (bufferQueue_ == nullptr) {
         return SURFACE_ERROR_UNKOWN;
     }
+
+    auto ret = Connect();
+    if (ret != SURFACE_ERROR_OK) {
+        return ret;
+    }
     return bufferQueue_->AttachBufferToQueue(buffer, InvokerType::PRODUCER_INVOKER);
 }
 
