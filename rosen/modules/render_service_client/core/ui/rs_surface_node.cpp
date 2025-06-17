@@ -578,7 +578,7 @@ bool RSSurfaceNode::NeedForcedSendToRemote() const
         return true;
     }
 }
-
+// test
 void RSSurfaceNode::ResetContextAlpha() const
 {
     // temporarily fix: manually set contextAlpha in RT and RS to 0.0f, to avoid residual alpha/context matrix from
