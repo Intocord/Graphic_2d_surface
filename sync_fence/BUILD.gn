@@ -55,7 +55,6 @@ ohos_shared_library("sync_fence") {
     "hisysevent:libhisysevent",
     "hitrace:hitrace_meter",
     "init:libbegetutil",
-    "ipc:ipc_single",
   ]
 
   symlink_target_name = [ "libnative_fence.so" ]
