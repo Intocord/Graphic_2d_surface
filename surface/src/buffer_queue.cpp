@@ -1106,7 +1106,7 @@ GSError BufferQueue::ReleaseBufferLocked(BufferElement &bufferElement, const spt
     return GSERROR_OK;
 }
 
-GSError BufferQueue::AllocBuffer(sptr<SurfaceBuffer> &buffer, const sptr<SurfaceBuffer>& lastBuffer,
+GSError BufferQueue::AllocBuffer(sptr<SurfaceBuffer> &buffer, const sptr<SurfaceBuffer>& previousBuffer,
     const BufferRequestConfig &config, std::unique_lock<std::mutex> &lock)
 {
     sptr<SurfaceBuffer> bufferImpl = new SurfaceBufferImpl();
@@ -1116,15 +1116,8 @@ GSError BufferQueue::AllocBuffer(sptr<SurfaceBuffer> &buffer, const sptr<Surface
     ScalingMode scalingMode = scalingMode_;
     int32_t connectedPid = connectedPid_;
     isAllocatingBuffer_ = true;
-    GSError ret = GSERROR_OK;
     lock.unlock();
-    if (lastBuffer == nullptr) {
-        SURFACE_TRACE_NAME_FMT("Alloc buffer");
-        ret = bufferImpl->Alloc(config);
-    } else {
-        SURFACE_TRACE_NAME_FMT("Realloc buffer");
-        ret = bufferImpl->Realloc(lastBuffer, config);
-    }
+    GSError ret = bufferImpl->Alloc(config, previousBuffer);
     lock.lock();
     isAllocatingBuffer_ = false;
     isAllocatingBufferCon_.notify_all();
