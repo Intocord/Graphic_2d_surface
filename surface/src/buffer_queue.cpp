@@ -320,7 +320,7 @@ GSError BufferQueue::SetupNewBufferLocked(sptr<SurfaceBuffer> &buffer, sptr<Buff
     BufferRequestConfig &updateConfig, const BufferRequestConfig &config,
     struct IBufferProducer::RequestBufferReturnValue &retval, std::unique_lock<std::mutex> &lock)
 {
-    GSError ret = AllocBuffer(buffer, updateConfig, lock);
+    GSError ret = AllocBuffer(buffer, nullptr, updateConfig, lock);
     if (ret == GSERROR_OK) {
         AddDeletingBuffersLocked(retval.deletingBuffers);
         SetSurfaceBufferHebcMetaLocked(buffer);
@@ -444,7 +444,12 @@ GSError BufferQueue::ReallocBufferLocked(const BufferRequestConfig &config,
     DeleteBufferInCacheNoWaitForAllocatingState(retval.sequence);
 
     sptr<SurfaceBuffer> buffer = nullptr;
-    auto sret = AllocBuffer(buffer, config, lock);
+    GSError sret = GSERROR_OK;
+    if (config.usage & BUFFER_USAGE_REALLOC) {
+        sret = AllocBuffer(buffer, retval.buffer, config, lock);
+    } else {
+        sret = AllocBuffer(buffer, nullptr, config, lock);
+    }
     if (sret != GSERROR_OK) {
         BLOGE("AllocBuffer failed: %{public}d, uniqueId: %{public}" PRIu64 ".", sret, uniqueId_);
         return sret;
@@ -1101,7 +1106,7 @@ GSError BufferQueue::ReleaseBufferLocked(BufferElement &bufferElement, const spt
     return GSERROR_OK;
 }
 
-GSError BufferQueue::AllocBuffer(sptr<SurfaceBuffer> &buffer,
+GSError BufferQueue::AllocBuffer(sptr<SurfaceBuffer> &buffer, const sptr<SurfaceBuffer>& lastBuffer,
     const BufferRequestConfig &config, std::unique_lock<std::mutex> &lock)
 {
     sptr<SurfaceBuffer> bufferImpl = new SurfaceBufferImpl();
@@ -1111,8 +1116,15 @@ GSError BufferQueue::AllocBuffer(sptr<SurfaceBuffer> &buffer,
     ScalingMode scalingMode = scalingMode_;
     int32_t connectedPid = connectedPid_;
     isAllocatingBuffer_ = true;
+    GSError ret = GSERROR_OK;
     lock.unlock();
-    GSError ret = bufferImpl->Alloc(config);
+    if (lastBuffer == nullptr) {
+        SURFACE_TRACE_NAME_FMT("Alloc buffer");
+        ret = bufferImpl->Alloc(config);
+    } else {
+        SURFACE_TRACE_NAME_FMT("Realloc buffer");
+        ret = bufferImpl->Realloc(lastBuffer, config);
+    }
     lock.lock();
     isAllocatingBuffer_ = false;
     isAllocatingBufferCon_.notify_all();

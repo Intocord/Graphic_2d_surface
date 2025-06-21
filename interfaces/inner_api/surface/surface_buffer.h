@@ -100,6 +100,7 @@ public:
 
     // gralloc
     virtual GSError Alloc(const BufferRequestConfig &config) = 0;
+    virtual GSError Realloc(const sptr<SurfaceBuffer> &lastBuffer, const BufferRequestConfig &config) = 0;
     virtual GSError Map() = 0;
     virtual GSError Unmap() = 0;
     virtual GSError FlushCache() = 0;

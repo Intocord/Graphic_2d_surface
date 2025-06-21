@@ -27,10 +27,11 @@
 #include "v1_1/buffer_handle_meta_key_type.h"
 #include "v1_2/display_buffer_type.h"
 #include "v1_2/include/idisplay_buffer.h"
+#include "v1_3/include/idisplay_buffer.h"
 
 namespace OHOS {
 namespace {
-using IDisplayBufferSptr = std::shared_ptr<OHOS::HDI::Display::Buffer::V1_2::IDisplayBuffer>;
+using IDisplayBufferSptr = std::shared_ptr<OHOS::HDI::Display::Buffer::V1_3::IDisplayBuffer>;
 static IDisplayBufferSptr g_displayBuffer;
 static std::mutex g_displayBufferMutex;
 class DisplayBufferDiedRecipient : public OHOS::IRemoteObject::DeathRecipient {
@@ -61,7 +62,7 @@ IDisplayBufferSptr GetOrResetDisplayBuffer()
         return g_displayBuffer;
     }
 
-    g_displayBuffer.reset(OHOS::HDI::Display::Buffer::V1_2::IDisplayBuffer::Get());
+    g_displayBuffer.reset(OHOS::HDI::Display::Buffer::V1_3::IDisplayBuffer::Get());
     if (g_displayBuffer == nullptr) {
         BLOGE("IDisplayBuffer::Get return nullptr.");
         return nullptr;
@@ -200,6 +201,44 @@ GSError SurfaceBufferImpl::Alloc(const BufferRequestConfig& config)
         return GSERROR_OK;
     }
     BLOGW("Alloc Failed with %{public}d, seq: %{public}u", dRet, sequenceNumber_);
+    return GSERROR_HDI_ERROR;
+}
+
+GSError SurfaceBufferImpl::Realloc(const sptr<SurfaceBuffer>& lastBuffer, const BufferRequestConfig& config)
+{
+    IDisplayBufferSptr displayBuffer = GetOrResetDisplayBuffer();
+    if (displayBuffer == nullptr) {
+        return GSERROR_INTERNAL;
+    }
+    std::lock_guard<std::mutex> lock(mutex_);
+    FreeBufferHandleLocked();
+
+    GSError ret = CheckBufferConfig(config.width, config.height, config.format, config.usage);
+    if (ret != GSERROR_OK) {
+        return GSERROR_INVALID_ARGUMENTS;
+    }
+
+    OHOS::HDI::Display::Buffer::V1_0::AllocInfo info = {config.width, config.height, config.usage, config.format};
+    static bool debugHebcDisabled =
+        std::atoi((system::GetParameter("persist.graphic.debug_hebc.disabled", "0")).c_str()) != 0;
+    if (debugHebcDisabled) {
+        info.usage |= (BUFFER_USAGE_CPU_READ | BUFFER_USAGE_CPU_WRITE | BUFFER_USAGE_MEM_DMA);
+    }
+    auto dRet = displayBuffer->ReAllocMem(info, *lastBuffer->GetBufferHandle(), handle_);
+    if (dRet == GRAPHIC_DISPLAY_SUCCESS && handle_ != nullptr) {
+        dRet = displayBuffer->RegisterBuffer(*handle_);
+        if (dRet != GRAPHIC_DISPLAY_SUCCESS && dRet != GRAPHIC_DISPLAY_NOT_SUPPORT) {
+            BLOGE("ReAllocMem RegisterBuffer Failed with %{public}d", dRet);
+            return GSERROR_HDI_ERROR;
+        }
+        surfaceBufferColorGamut_ = static_cast<GraphicColorGamut>(config.colorGamut);
+        transform_ = static_cast<GraphicTransformType>(config.transform);
+        surfaceBufferWidth_ = config.width;
+        surfaceBufferHeight_ = config.height;
+        bufferRequestConfig_ = config;
+        return GSERROR_OK;
+    }
+    BLOGW("Realloc Failed with %{public}d, seq: %{public}u", dRet, sequenceNumber_);
     return GSERROR_HDI_ERROR;
 }
 

@@ -239,8 +239,8 @@ public:
     GSError ReleaseBufferLocked(BufferElement &ele, const sptr<SyncFence> &fence, std::unique_lock<std::mutex> &lock);
     GSError SetIsActiveGame(bool isActiveGame);
 private:
-    GSError AllocBuffer(sptr<SurfaceBuffer>& buffer, const BufferRequestConfig &config,
-        std::unique_lock<std::mutex> &lock);
+    GSError AllocBuffer(sptr<SurfaceBuffer>& buffer, const sptr<SurfaceBuffer>& lastBuffer, 
+        const BufferRequestConfig &config, std::unique_lock<std::mutex> &lock);
     void DeleteBufferInCache(uint32_t sequence, std::unique_lock<std::mutex> &lock);
 
     uint32_t GetUsedSize();

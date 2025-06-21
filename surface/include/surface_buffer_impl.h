@@ -34,6 +34,7 @@ public:
     virtual ~SurfaceBufferImpl();
 
     GSError Alloc(const BufferRequestConfig &config) override;
+    GSError Realloc(const sptr<SurfaceBuffer>& lastBuffer, const BufferRequestConfig &config) override;
     GSError Map() override;
     GSError Unmap() override;
     GSError FlushCache() override;
