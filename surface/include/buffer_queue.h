@@ -126,7 +126,8 @@ public:
     GSError RegisterConsumerListener(sptr<IBufferConsumerListener>& listener);
     GSError RegisterConsumerListener(IBufferConsumerListenerClazz *listener);
     GSError RegisterReleaseListener(OnReleaseFunc func);
-    GSError RegisterProducerReleaseListener(sptr<IProducerListener> listener);
+    GSError RegisterProducerReleaseListener(sptr<IProducerListener> listener,
+        bool isOnReleaseBufferWithSequenceAndFence);
     GSError RegisterProducerReleaseListenerBackup(sptr<IProducerListener> listener);
     GSError UnRegisterProducerReleaseListener();
     GSError UnRegisterProducerReleaseListenerBackup();
@@ -259,7 +260,8 @@ private:
     GSError AttachBufferUpdateStatus(std::unique_lock<std::mutex> &lock, uint32_t sequence,
         int32_t timeOut, std::map<uint32_t, BufferElement>::iterator &mapIter);
     void AttachBufferUpdateBufferInfo(sptr<SurfaceBuffer>& buffer, bool needMap);
-    void ListenerBufferReleasedCb(sptr<SurfaceBuffer> &buffer, const sptr<SyncFence> &fence);
+    void ListenerBufferReleasedCb(sptr<SurfaceBuffer> &buffer, const sptr<SyncFence> &fence,
+        bool isOnReleaseBufferWithSequenceAndFence);
     void OnBufferDeleteCbForHardwareThreadLocked(const sptr<SurfaceBuffer> &buffer) const;
     GSError CheckBufferQueueCache(uint32_t sequence);
     GSError ReallocBufferLocked(const BufferRequestConfig &config,
@@ -371,6 +373,7 @@ private:
     int64_t lastConsumeTime_ = 0;
     uint32_t maxQueueSize_ = 0;
     bool isActiveGame_ = false;
+    bool isOnReleaseBufferWithSequenceAndFence_ = false;
 };
 }; // namespace OHOS
 
