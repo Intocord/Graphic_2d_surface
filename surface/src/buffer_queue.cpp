@@ -982,7 +982,8 @@ bool BufferQueue::IsPresentTimestampReady(int64_t desiredPresentTimestamp, int64
     return isBufferUtilPresentTimestampReady(desiredPresentTimestamp, expectPresentTimestamp);
 }
 
-void BufferQueue::ListenerBufferReleasedCb(sptr<SurfaceBuffer> &buffer, const sptr<SyncFence> &fence)
+void BufferQueue::ListenerBufferReleasedCb(sptr<SurfaceBuffer> &buffer, const sptr<SyncFence> &fence,
+    bool isOnReleaseBufferWithSequenceAndFence)
 {
     {
         std::lock_guard<std::mutex> lockGuard(onBufferReleaseMutex_);
@@ -1003,7 +1004,13 @@ void BufferQueue::ListenerBufferReleasedCb(sptr<SurfaceBuffer> &buffer, const sp
 
     if (listener != nullptr) {
         SURFACE_TRACE_NAME_FMT("onBufferReleasedForProducer sequence: %u", buffer->GetSeqNum());
-        if (listener->OnBufferReleased() != GSERROR_OK) {
+        GSError ret =  GSERROR_OK;
+        if (isOnReleaseBufferWithSequenceAndFence) {
+            ret = listener->OnBufferReleasedWithSequenceAndFence(buffer->GetSeqNum(), fence);
+        } else {
+            ret = listener->OnBufferReleased();
+        }
+        if (ret != GSERROR_OK) {
             BLOGE("seq: %{public}u, OnBufferReleased faile, uniqueId: %{public}" PRIu64 ".",
                 buffer->GetSeqNum(), uniqueId_);
         }
@@ -1030,6 +1037,7 @@ void BufferQueue::OnBufferDeleteCbForHardwareThreadLocked(const sptr<SurfaceBuff
 GSError BufferQueue::ReleaseBuffer(uint32_t sequence, const sptr<SyncFence>& fence)
 {
     sptr<SurfaceBuffer> buffer = nullptr;
+    bool isOnReleaseBufferWithSequenceAndFence = false;
     {
         std::unique_lock<std::mutex> lock(mutex_);
         auto mapIter = bufferQueueCache_.find(sequence);
@@ -1040,11 +1048,13 @@ GSError BufferQueue::ReleaseBuffer(uint32_t sequence, const sptr<SyncFence>& fen
         BufferElement& bufferElement = mapIter->second;
         buffer = bufferElement.buffer;
         auto ret = ReleaseBufferLocked(bufferElement, fence, lock);
+        isOnReleaseBufferWithSequenceAndFence = isOnReleaseBufferWithSequenceAndFence_;
         if (ret != GSERROR_OK) {
             return ret;
         }
     }
-    ListenerBufferReleasedCb(buffer, fence);
+
+    ListenerBufferReleasedCb(buffer, fence, isOnReleaseBufferWithSequenceAndFence);
     return GSERROR_OK;
 }
 
@@ -1055,6 +1065,7 @@ GSError BufferQueue::ReleaseBuffer(sptr<SurfaceBuffer> &buffer, const sptr<SyncF
     }
 
     uint32_t sequence = buffer->GetSeqNum();
+    bool isOnReleaseBufferWithSequenceAndFence = false;
     {
         std::unique_lock<std::mutex> lock(mutex_);
         auto mapIter = bufferQueueCache_.find(sequence);
@@ -1065,11 +1076,13 @@ GSError BufferQueue::ReleaseBuffer(sptr<SurfaceBuffer> &buffer, const sptr<SyncF
             return SURFACE_ERROR_BUFFER_NOT_INCACHE;
         }
         auto ret = ReleaseBufferLocked(mapIter->second, fence, lock);
+        isOnReleaseBufferWithSequenceAndFence = isOnReleaseBufferWithSequenceAndFence_;
         if (ret != GSERROR_OK) {
             return ret;
         }
     }
-    ListenerBufferReleasedCb(buffer, fence);
+
+    ListenerBufferReleasedCb(buffer, fence, isOnReleaseBufferWithSequenceAndFence);
     return GSERROR_OK;
 }
 
@@ -1090,14 +1103,21 @@ GSError BufferQueue::ReleaseBufferLocked(BufferElement &bufferElement, const spt
                       std::chrono::steady_clock::now().time_since_epoch())
                       .count();
     lastConsumeTime_ = now - bufferElement.lastAcquireTime;
-
+    
     if (bufferElement.isDeleting) {
         DeleteBufferInCache(sequence, lock);
+        waitReqCon_.notify_all();
+        waitAttachCon_.notify_all();
     } else {
-        freeList_.push_back(sequence);
+        if (isOnReleaseBufferWithSequenceAndFence_) {
+            bufferElement.state = BUFFER_STATE_REQUESTED;
+        } else {
+            freeList_.push_back(sequence);
+            waitReqCon_.notify_all();
+            waitAttachCon_.notify_all();
+        }
     }
-    waitReqCon_.notify_all();
-    waitAttachCon_.notify_all();
+    
     return GSERROR_OK;
 }
 
@@ -1537,10 +1557,12 @@ GSError BufferQueue::RegisterReleaseListener(OnReleaseFunc func)
     return GSERROR_OK;
 }
 
-GSError BufferQueue::RegisterProducerReleaseListener(sptr<IProducerListener> listener)
+GSError BufferQueue::RegisterProducerReleaseListener(sptr<IProducerListener> listener,
+    bool isOnReleaseBufferWithSequenceAndFence)
 {
     std::lock_guard<std::mutex> lockGuard(producerListenerMutex_);
     producerListener_ = listener;
+    isOnReleaseBufferWithSequenceAndFence_ = isOnReleaseBufferWithSequenceAndFence;
     return GSERROR_OK;
 }
 
@@ -1567,6 +1589,7 @@ GSError BufferQueue::UnRegisterProducerReleaseListener()
 {
     std::lock_guard<std::mutex> lockGuard(producerListenerMutex_);
     producerListener_ = nullptr;
+    isOnReleaseBufferWithSequenceAndFence_ = false;
     return GSERROR_OK;
 }
 
