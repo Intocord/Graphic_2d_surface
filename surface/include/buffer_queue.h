@@ -238,6 +238,7 @@ public:
     GSError ReleaseBuffer(uint32_t sequence, const sptr<SyncFence> &fence);
     GSError ReleaseBufferLocked(BufferElement &ele, const sptr<SyncFence> &fence, std::unique_lock<std::mutex> &lock);
     GSError SetIsActiveGame(bool isActiveGame);
+    GSError ANCOTransactionOnComplete(const sptr<SurfaceBuffer>& buffer, const sptr<SyncFence>& previousReleaseFence);
 private:
     GSError AllocBuffer(sptr<SurfaceBuffer>& buffer, const BufferRequestConfig &config,
         std::unique_lock<std::mutex> &lock);
