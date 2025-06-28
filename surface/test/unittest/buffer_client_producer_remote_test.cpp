@@ -840,6 +840,9 @@ HWTEST_F(BufferClientProducerRemoteTest, RegisterPropertyListener001, TestSize.L
 */
 HWTEST_F(BufferClientProducerRemoteTest, PreAllocBuffers001, TestSize.Level0)
 {
+    auto samTmp = SystemAbilityManagerClient::GetInstance().GetSystemAbilityManager();
+    sptr<IRemoteObject> robjTmp = samTmp->GetSystemAbility(systemAbilityID);
+    sptr<IBufferProducer> bpTmp = iface_cast<IBufferProducer>(robjTmp);
     BufferRequestConfig requestConfigTmp = {
         .width = 0x100,
         .height = 0x100,
@@ -848,9 +851,8 @@ HWTEST_F(BufferClientProducerRemoteTest, PreAllocBuffers001, TestSize.Level0)
         .usage = BUFFER_USAGE_CPU_READ | BUFFER_USAGE_CPU_WRITE | BUFFER_USAGE_MEM_DMA,
     };
     uint32_t allocBufferCount = 3;
-    GSError ret = bp->PreAllocBuffers(requestConfigTmp, allocBufferCount);
-    sleep(1); // 给alloc预留内存分配时间
-    ASSERT_EQ(ret, OHOS::GSERROR_OK);
+    ASSERT_EQ(bpTmp->PreAllocBuffers(requestConfigTmp, allocBufferCount), OHOS::GSERROR_OK);
+    bpTmp = nullptr;
 }
 
 /*
