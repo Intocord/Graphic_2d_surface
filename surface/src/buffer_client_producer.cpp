@@ -113,7 +113,7 @@ GSError BufferClientProducer::RequestBufferCommon(const BufferRequestConfig &con
 
     ret = ReadSurfaceBufferImpl(reply, retval.sequence, retval.buffer);
     if (ret != GSERROR_OK) {
-        return SURFACE_ERROR_UNKOWN;
+        return SURFACE_ERROR_UNKNOWN;
     }
     if (retval.buffer != nullptr) {
         BufferRequestConfig updateConfig = config;
@@ -123,7 +123,7 @@ GSError BufferClientProducer::RequestBufferCommon(const BufferRequestConfig &con
 
     ret = bedata->ReadFromParcel(reply);
     if (ret != GSERROR_OK) {
-        return SURFACE_ERROR_UNKOWN;
+        return SURFACE_ERROR_UNKNOWN;
     }
     retval.fence = SyncFence::ReadFromMessageParcel(reply);
     if (!reply.ReadUInt32Vector(&retval.deletingBuffers)) {
@@ -163,7 +163,7 @@ GSError BufferClientProducer::RequestBuffers(const BufferRequestConfig &config,
     num = reply.ReadUint32();
     if (num > SURFACE_MAX_QUEUE_SIZE || num == 0) {
         BLOGE("num is invalid, %{public}u, uniqueId: %{public}" PRIu64 ".", num, uniqueId_);
-        return SURFACE_ERROR_UNKOWN;
+        return SURFACE_ERROR_UNKNOWN;
     }
 
     ret = GSERROR_OK;
@@ -172,7 +172,7 @@ GSError BufferClientProducer::RequestBuffers(const BufferRequestConfig &config,
         auto &retval = retvalues[i];
         ret = ReadSurfaceBufferImpl(reply, retval.sequence, retval.buffer);
         if (ret != GSERROR_OK) {
-            return SURFACE_ERROR_UNKOWN;
+            return SURFACE_ERROR_UNKNOWN;
         }
         if (retval.buffer != nullptr) {
             BufferRequestConfig updateConfig = config;
@@ -181,7 +181,7 @@ GSError BufferClientProducer::RequestBuffers(const BufferRequestConfig &config,
         }
         ret = bedata[i]->ReadFromParcel(reply);
         if (ret != GSERROR_OK) {
-            return SURFACE_ERROR_UNKOWN;
+            return SURFACE_ERROR_UNKNOWN;
         }
         retval.fence = SyncFence::ReadFromMessageParcel(reply);
         if (!reply.ReadUInt32Vector(&retval.deletingBuffers)) {
@@ -206,14 +206,14 @@ GSError BufferClientProducer::GetLastFlushedBufferCommon(sptr<SurfaceBuffer>& bu
     uint32_t sequence;
     ret = ReadSurfaceBufferImpl(reply, sequence, buffer);
     if (ret != GSERROR_OK) {
-        return SURFACE_ERROR_UNKOWN;
+        return SURFACE_ERROR_UNKNOWN;
     }
     if (buffer == nullptr) {
         return SURFACE_ERROR_NULLPTR;
     }
     ret = buffer->ReadBufferRequestConfig(reply);
     if (ret != GSERROR_OK) {
-        return SURFACE_ERROR_UNKOWN;
+        return SURFACE_ERROR_UNKNOWN;
     }
 
     fence = SyncFence::ReadFromMessageParcel(reply);
@@ -227,7 +227,7 @@ GSError BufferClientProducer::GetLastFlushedBufferCommon(sptr<SurfaceBuffer>& bu
     if (memcpy_s(matrix, matrixSize * sizeof(float),
         readMatrixVector.data(), readMatrixVector.size() * sizeof(float)) != EOK) {
         BLOGE("memcpy_s fail, uniqueId: %{public}" PRIu64 ".", uniqueId_);
-        return SURFACE_ERROR_UNKOWN;
+        return SURFACE_ERROR_UNKNOWN;
     }
     return GSERROR_OK;
 }
@@ -319,7 +319,7 @@ GSError BufferClientProducer::FlushBuffers(const std::vector<uint32_t> &sequence
     DEFINE_MESSAGE_VARIABLES(arguments, reply, option);
 
     if (sequences.empty() || sequences.size() > SURFACE_MAX_QUEUE_SIZE) {
-        return SURFACE_ERROR_UNKOWN;
+        return SURFACE_ERROR_UNKNOWN;
     }
     if (!arguments.WriteUInt32Vector(sequences)) {
         return GSERROR_BINDER;

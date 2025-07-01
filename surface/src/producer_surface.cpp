@@ -248,7 +248,7 @@ GSError ProducerSurface::AddCacheLocked(sptr<BufferExtraData>& bedataimpl,
         if (it == bufferProducerCache_.end()) {
             DeleteCacheBufferLocked(bedataimpl, retval, config);
             BLOGE("cache not find buffer(%{public}u), uniqueId: %{public}" PRIu64 ".", retval.sequence, queueId_);
-            return SURFACE_ERROR_UNKOWN;
+            return SURFACE_ERROR_UNKNOWN;
         } else {
             retval.buffer = it->second;
         }
@@ -382,12 +382,12 @@ GSError ProducerSurface::RequestBuffer(sptr<SurfaceBuffer>& buffer,
 GSError ProducerSurface::CancelBuffer(sptr<SurfaceBuffer>& buffer)
 {
     if (buffer == nullptr || producer_ == nullptr) {
-        return SURFACE_ERROR_UNKOWN;
+        return SURFACE_ERROR_UNKNOWN;
     }
 
     sptr<BufferExtraData> bedata = buffer->GetExtraData();
     if (bedata == nullptr) {
-        return SURFACE_ERROR_UNKOWN;
+        return SURFACE_ERROR_UNKNOWN;
     }
     auto ret = producer_->CancelBuffer(buffer->GetSeqNum(), bedata);
     if (ret == GSERROR_OK) {
@@ -410,7 +410,7 @@ GSError ProducerSurface::FlushBuffer(sptr<SurfaceBuffer>& buffer,
 GSError ProducerSurface::AttachBufferToQueue(sptr<SurfaceBuffer> buffer)
 {
     if (buffer == nullptr || producer_ == nullptr) {
-        return SURFACE_ERROR_UNKOWN;
+        return SURFACE_ERROR_UNKNOWN;
     }
     auto ret = producer_->AttachBufferToQueue(buffer);
     if (ret == GSERROR_OK) {
@@ -429,7 +429,7 @@ GSError ProducerSurface::DetachBufferFromQueue(sptr<SurfaceBuffer> buffer, bool 
 {
     (void)isReserveSlot;
     if (buffer == nullptr || producer_ == nullptr) {
-        return SURFACE_ERROR_UNKOWN;
+        return SURFACE_ERROR_UNKNOWN;
     }
     auto ret = producer_->DetachBufferFromQueue(buffer);
     if (ret == GSERROR_OK) {
@@ -1163,7 +1163,7 @@ GSError ProducerSurface::UpdateCacheLocked(sptr<BufferExtraData>& bedataimpl,
         if (it == bufferProducerCache_.end()) {
             DeleteCacheBufferLocked(bedataimpl, retval, config);
             BLOGE("cache not find buffer(%{public}u), uniqueId: %{public}" PRIu64 ".", retval.sequence, queueId_);
-            return SURFACE_ERROR_UNKOWN;
+            return SURFACE_ERROR_UNKNOWN;
         } else {
             retval.buffer = it->second;
         }
@@ -1255,7 +1255,7 @@ void ProducerSurface::ReleasePreCacheBuffer(int bufferCacheSize)
 GSError ProducerSurface::GetCycleBuffersNumber(uint32_t& cycleBuffersNumber)
 {
     if (producer_ == nullptr) {
-        return SURFACE_ERROR_UNKOWN;
+        return SURFACE_ERROR_UNKNOWN;
     }
     return producer_->GetCycleBuffersNumber(cycleBuffersNumber);
 }
@@ -1263,7 +1263,7 @@ GSError ProducerSurface::GetCycleBuffersNumber(uint32_t& cycleBuffersNumber)
 GSError ProducerSurface::SetCycleBuffersNumber(uint32_t cycleBuffersNumber)
 {
     if (producer_ == nullptr) {
-        return SURFACE_ERROR_UNKOWN;
+        return SURFACE_ERROR_UNKNOWN;
     }
     return producer_->SetCycleBuffersNumber(cycleBuffersNumber);
 }
@@ -1271,7 +1271,7 @@ GSError ProducerSurface::SetCycleBuffersNumber(uint32_t cycleBuffersNumber)
 GSError ProducerSurface::SetFrameGravity(int32_t frameGravity)
 {
     if (producer_ == nullptr) {
-        return SURFACE_ERROR_UNKOWN;
+        return SURFACE_ERROR_UNKNOWN;
     }
     return producer_->SetFrameGravity(frameGravity);
 }
@@ -1279,7 +1279,7 @@ GSError ProducerSurface::SetFrameGravity(int32_t frameGravity)
 GSError ProducerSurface::SetFixedRotation(int32_t fixedRotation)
 {
     if (producer_ == nullptr) {
-        return SURFACE_ERROR_UNKOWN;
+        return SURFACE_ERROR_UNKNOWN;
     }
     return producer_->SetFixedRotation(fixedRotation);
 }
@@ -1296,7 +1296,7 @@ GSError ProducerSurface::ProducerSurfaceCancelBufferLocked(sptr<SurfaceBuffer>& 
 {
     sptr<BufferExtraData> bedata = buffer->GetExtraData();
     if (bedata == nullptr) {
-        return SURFACE_ERROR_UNKOWN;
+        return SURFACE_ERROR_UNKNOWN;
     }
     auto ret = producer_->CancelBuffer(buffer->GetSeqNum(), bedata);
     if (ret == GSERROR_OK) {
@@ -1347,7 +1347,7 @@ GSError ProducerSurface::ProducerSurfaceLockBuffer(BufferRequestConfig &config, 
             BLOGE("memcpy_s failed, ret:%{public}d, cancelBuffer tmpRet:%{public}d,"
                 "uniqueId: %{public}" PRIu64 ".", ret, tmpRet, GetUniqueId());
             buffer = nullptr;
-            return SURFACE_ERROR_UNKOWN;
+            return SURFACE_ERROR_UNKNOWN;
         }
     }
 

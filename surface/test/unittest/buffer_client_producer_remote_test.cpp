@@ -623,14 +623,14 @@ HWTEST_F(BufferClientProducerRemoteTest, RequestBuffersAndFlushBuffers, TestSize
     std::vector<BufferFlushConfigWithDamages> flushConfigs;
     retvalues.resize(size);
     GSError ret = bp->RequestBuffers(requestConfig, bedatas, retvalues);
-    EXPECT_EQ(ret, OHOS::SURFACE_ERROR_UNKOWN);
+    EXPECT_EQ(ret, OHOS::SURFACE_ERROR_UNKNOWN);
     for (uint32_t i = 0; i < size * 10; ++i) {
         sptr<BufferExtraData> data = new BufferExtraDataImpl;
         bedatas.emplace_back(data);
         flushConfigs.emplace_back(flushConfig);
     }
     ret = bp->RequestBuffers(requestConfig, bedatas, retvalues);
-    EXPECT_EQ(ret, OHOS::SURFACE_ERROR_UNKOWN);
+    EXPECT_EQ(ret, OHOS::SURFACE_ERROR_UNKNOWN);
     bedatas.resize(size);
     ret = bp->RequestBuffers(requestConfig, bedatas, retvalues);
     EXPECT_EQ(ret, OHOS::GSERROR_OK);
@@ -641,7 +641,7 @@ HWTEST_F(BufferClientProducerRemoteTest, RequestBuffersAndFlushBuffers, TestSize
     std::vector<sptr<SyncFence>> acquireFences;
     std::vector<uint32_t> sequences;
     ret = bp->FlushBuffers(sequences, bedatas, acquireFences, flushConfigs);
-    EXPECT_EQ(ret, OHOS::SURFACE_ERROR_UNKOWN);
+    EXPECT_EQ(ret, OHOS::SURFACE_ERROR_UNKNOWN);
     for (const auto &i : retvalues) {
         sequences.emplace_back(i.sequence);
     }
@@ -650,7 +650,7 @@ HWTEST_F(BufferClientProducerRemoteTest, RequestBuffersAndFlushBuffers, TestSize
         sequences.emplace_back(i);
     }
     ret = bp->FlushBuffers(sequences, bedatas, acquireFences, flushConfigs);
-    EXPECT_EQ(ret, OHOS::SURFACE_ERROR_UNKOWN);
+    EXPECT_EQ(ret, OHOS::SURFACE_ERROR_UNKNOWN);
     sequences.resize(retvalues.size());
     acquireFences.resize(retvalues.size());
     ret = bp->FlushBuffers(sequences, bedatas, acquireFences, flushConfigs);

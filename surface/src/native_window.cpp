@@ -812,7 +812,7 @@ int32_t OH_NativeWindow_SetColorSpace(OHNativeWindow *window, OH_NativeBuffer_Co
     }
     if (ret != OHOS::SURFACE_ERROR_OK) {
         BLOGE("SetColorSpaceType failed!, ret: %{public}d", ret);
-        return OHOS::SURFACE_ERROR_UNKOWN;
+        return OHOS::SURFACE_ERROR_UNKNOWN;
     }
     return OHOS::SURFACE_ERROR_OK;
 }
@@ -827,7 +827,7 @@ int32_t OH_NativeWindow_GetColorSpace(OHNativeWindow *window, OH_NativeBuffer_Co
         std::string value = window->surface->GetUserData("ATTRKEY_COLORSPACE_INFO");
         if (value.empty()) {
             BLOGE("no colorspace!");
-            return OHOS::SURFACE_ERROR_UNKOWN;
+            return OHOS::SURFACE_ERROR_UNKNOWN;
         }
         colorSpaceType = static_cast<CM_ColorSpaceType>(atoi(value.c_str()));
         auto it = std::find_if(NATIVE_COLORSPACE_TO_HDI_MAP.begin(), NATIVE_COLORSPACE_TO_HDI_MAP.end(),
@@ -840,7 +840,7 @@ int32_t OH_NativeWindow_GetColorSpace(OHNativeWindow *window, OH_NativeBuffer_Co
         }
     }
     BLOGE("the colorSpace does not support it.");
-    return OHOS::SURFACE_ERROR_UNKOWN;
+    return OHOS::SURFACE_ERROR_UNKNOWN;
 }
 
 int32_t OH_NativeWindow_SetMetadataValue(OHNativeWindow *window, OH_NativeBuffer_MetadataKey metadataKey,
@@ -877,7 +877,7 @@ int32_t OH_NativeWindow_SetMetadataValue(OHNativeWindow *window, OH_NativeBuffer
         return OHOS::SURFACE_ERROR_NOT_SUPPORT;
     } else if (ret != OHOS::SURFACE_ERROR_OK) {
         BLOGE("SetHDRMetadata failed!, ret: %{public}d", ret);
-        return OHOS::SURFACE_ERROR_UNKOWN;
+        return OHOS::SURFACE_ERROR_UNKNOWN;
     }
     return OHOS::SURFACE_ERROR_OK;
 }
@@ -899,7 +899,7 @@ static GSError OH_NativeWindow_GetMatedataValueType(OHNativeWindow *window, int3
             delete[] *metadata;
             *metadata = nullptr;
             BLOGE("memcpy_s failed! , ret: %{public}d", err);
-            return OHOS::SURFACE_ERROR_UNKOWN;
+            return OHOS::SURFACE_ERROR_UNKNOWN;
         }
         return OHOS::SURFACE_ERROR_OK;
     }
@@ -928,13 +928,13 @@ int32_t OH_NativeWindow_GetMetadataValue(OHNativeWindow *window, OH_NativeBuffer
         return ret;
     } else {
         BLOGE("the metadataKey does not support it.");
-        return OHOS::SURFACE_ERROR_UNKOWN;
+        return OHOS::SURFACE_ERROR_UNKNOWN;
     }
     if (GSErrorStr(ret) == "<500 api call failed>with low error <Not supported>") {
         return OHOS::SURFACE_ERROR_NOT_SUPPORT;
     } else if (ret != OHOS::SURFACE_ERROR_OK) {
         BLOGE("SetHDRSMetadata failed! , ret: %{public}d", ret);
-        return OHOS::SURFACE_ERROR_UNKOWN;
+        return OHOS::SURFACE_ERROR_UNKNOWN;
     }
     *size = mD.size();
     *metadata = new uint8_t[mD.size()];
@@ -944,13 +944,13 @@ int32_t OH_NativeWindow_GetMetadataValue(OHNativeWindow *window, OH_NativeBuffer
             delete[] *metadata;
             *metadata = nullptr;
             BLOGE("memcpy_s failed! , ret: %{public}d", err);
-            return OHOS::SURFACE_ERROR_UNKOWN;
+            return OHOS::SURFACE_ERROR_UNKNOWN;
         }
     } else {
         delete[] *metadata;
         *metadata = nullptr;
         BLOGE("new metadata failed!");
-        return OHOS::SURFACE_ERROR_UNKOWN;
+        return OHOS::SURFACE_ERROR_UNKNOWN;
     }
     return OHOS::SURFACE_ERROR_OK;
 }

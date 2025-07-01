@@ -32,7 +32,7 @@ GSError BufferQueueConsumer::AcquireBuffer(sptr<SurfaceBuffer>& buffer, sptr<Syn
     int64_t &timestamp, std::vector<Rect> &damages)
 {
     if (bufferQueue_ == nullptr) {
-        return SURFACE_ERROR_UNKOWN;
+        return SURFACE_ERROR_UNKNOWN;
     }
     return bufferQueue_->AcquireBuffer(buffer, fence, timestamp, damages);
 }
@@ -41,7 +41,7 @@ GSError BufferQueueConsumer::AcquireBuffer(IConsumerSurface::AcquireBufferReturn
                                            int64_t expectPresentTimestamp, bool isUsingAutoTimestamp)
 {
     if (bufferQueue_ == nullptr) {
-        return SURFACE_ERROR_UNKOWN;
+        return SURFACE_ERROR_UNKNOWN;
     }
     return bufferQueue_->AcquireBuffer(returnValue, expectPresentTimestamp, isUsingAutoTimestamp);
 }
@@ -49,7 +49,7 @@ GSError BufferQueueConsumer::AcquireBuffer(IConsumerSurface::AcquireBufferReturn
 GSError BufferQueueConsumer::AcquireBuffer(IConsumerSurface::AcquireBufferReturnValue &returnValue)
 {
     if (bufferQueue_ == nullptr) {
-        return SURFACE_ERROR_UNKOWN;
+        return SURFACE_ERROR_UNKNOWN;
     }
     return bufferQueue_->AcquireBuffer(returnValue);
 }
@@ -57,7 +57,7 @@ GSError BufferQueueConsumer::AcquireBuffer(IConsumerSurface::AcquireBufferReturn
 GSError BufferQueueConsumer::ReleaseBuffer(sptr<SurfaceBuffer>& buffer, const sptr<SyncFence>& fence)
 {
     if (bufferQueue_ == nullptr) {
-        return SURFACE_ERROR_UNKOWN;
+        return SURFACE_ERROR_UNKNOWN;
     }
     return bufferQueue_->ReleaseBuffer(buffer, fence);
 }
@@ -65,7 +65,7 @@ GSError BufferQueueConsumer::ReleaseBuffer(sptr<SurfaceBuffer>& buffer, const sp
 GSError BufferQueueConsumer::ReleaseBuffer(uint32_t sequence, const sptr<SyncFence>& fence)
 {
     if (bufferQueue_ == nullptr) {
-        return SURFACE_ERROR_UNKOWN;
+        return SURFACE_ERROR_UNKNOWN;
     }
     return bufferQueue_->ReleaseBuffer(sequence, fence);
 }
@@ -73,14 +73,14 @@ GSError BufferQueueConsumer::ReleaseBuffer(uint32_t sequence, const sptr<SyncFen
 GSError BufferQueueConsumer::SetIsActiveGame(bool isActiveGame)
 {
     if (bufferQueue_ == nullptr) {
-        return SURFACE_ERROR_UNKOWN;
+        return SURFACE_ERROR_UNKNOWN;
     }
     return bufferQueue_->SetIsActiveGame(isActiveGame);
 }
 GSError BufferQueueConsumer::AttachBufferToQueue(sptr<SurfaceBuffer> buffer)
 {
     if (bufferQueue_ == nullptr) {
-        return SURFACE_ERROR_UNKOWN;
+        return SURFACE_ERROR_UNKNOWN;
     }
     return bufferQueue_->AttachBufferToQueue(buffer, InvokerType::CONSUMER_INVOKER);
 }
@@ -88,7 +88,7 @@ GSError BufferQueueConsumer::AttachBufferToQueue(sptr<SurfaceBuffer> buffer)
 GSError BufferQueueConsumer::DetachBufferFromQueue(sptr<SurfaceBuffer> buffer, bool isReserveSlot)
 {
     if (bufferQueue_ == nullptr) {
-        return SURFACE_ERROR_UNKOWN;
+        return SURFACE_ERROR_UNKNOWN;
     }
     return bufferQueue_->DetachBufferFromQueue(buffer, InvokerType::CONSUMER_INVOKER, isReserveSlot);
 }
@@ -302,7 +302,7 @@ GSError BufferQueueConsumer::GoBackground()
 float BufferQueueConsumer::GetHdrWhitePointBrightness() const
 {
     if (bufferQueue_ == nullptr) {
-        return SURFACE_ERROR_UNKOWN;
+        return SURFACE_ERROR_UNKNOWN;
     }
     return bufferQueue_->GetHdrWhitePointBrightness();
 }
@@ -310,7 +310,7 @@ float BufferQueueConsumer::GetHdrWhitePointBrightness() const
 float BufferQueueConsumer::GetSdrWhitePointBrightness() const
 {
     if (bufferQueue_ == nullptr) {
-        return SURFACE_ERROR_UNKOWN;
+        return SURFACE_ERROR_UNKNOWN;
     }
     return bufferQueue_->GetSdrWhitePointBrightness();
 }
@@ -318,7 +318,7 @@ float BufferQueueConsumer::GetSdrWhitePointBrightness() const
 GSError BufferQueueConsumer::IsSurfaceBufferInCache(uint32_t seqNum, bool &isInCache)
 {
     if (bufferQueue_ == nullptr) {
-        return SURFACE_ERROR_UNKOWN;
+        return SURFACE_ERROR_UNKNOWN;
     }
     return bufferQueue_->IsSurfaceBufferInCache(seqNum, isInCache);
 }
@@ -326,14 +326,14 @@ GSError BufferQueueConsumer::IsSurfaceBufferInCache(uint32_t seqNum, bool &isInC
 GSError BufferQueueConsumer::GetGlobalAlpha(int32_t &alpha)
 {
     if (bufferQueue_ == nullptr) {
-        return SURFACE_ERROR_UNKOWN;
+        return SURFACE_ERROR_UNKNOWN;
     }
     return bufferQueue_->GetGlobalAlpha(alpha);
 }
 uint32_t BufferQueueConsumer::GetAvailableBufferCount() const
 {
     if (bufferQueue_ == nullptr) {
-        return SURFACE_ERROR_UNKOWN;
+        return SURFACE_ERROR_UNKNOWN;
     }
     return bufferQueue_->GetAvailableBufferCount();
 }
@@ -341,7 +341,7 @@ uint32_t BufferQueueConsumer::GetAvailableBufferCount() const
 GSError BufferQueueConsumer::GetLastFlushedDesiredPresentTimeStamp(int64_t &lastFlushedDesiredPresentTimeStamp) const
 {
     if (bufferQueue_ == nullptr) {
-        return SURFACE_ERROR_UNKOWN;
+        return SURFACE_ERROR_UNKNOWN;
     }
     return bufferQueue_->GetLastFlushedDesiredPresentTimeStamp(lastFlushedDesiredPresentTimeStamp);
 }
@@ -350,7 +350,7 @@ GSError BufferQueueConsumer::GetFrontDesiredPresentTimeStamp(
     int64_t &desiredPresentTimeStamp, bool &isAutoTimeStampe) const
 {
     if (bufferQueue_ == nullptr) {
-        return SURFACE_ERROR_UNKOWN;
+        return SURFACE_ERROR_UNKNOWN;
     }
     return bufferQueue_->GetFrontDesiredPresentTimeStamp(desiredPresentTimeStamp, isAutoTimeStampe);
 }
@@ -358,7 +358,7 @@ GSError BufferQueueConsumer::GetFrontDesiredPresentTimeStamp(
 GSError BufferQueueConsumer::GetBufferSupportFastCompose(bool &bufferSupportFastCompose) const
 {
     if (bufferQueue_ == nullptr) {
-        return SURFACE_ERROR_UNKOWN;
+        return SURFACE_ERROR_UNKNOWN;
     }
     return bufferQueue_->GetBufferSupportFastCompose(bufferSupportFastCompose);
 }
@@ -366,7 +366,7 @@ GSError BufferQueueConsumer::GetBufferSupportFastCompose(bool &bufferSupportFast
 GSError BufferQueueConsumer::GetBufferCacheConfig(const sptr<SurfaceBuffer>& buffer, BufferRequestConfig& config)
 {
     if (bufferQueue_ == nullptr) {
-        return SURFACE_ERROR_UNKOWN;
+        return SURFACE_ERROR_UNKNOWN;
     }
     return bufferQueue_->GetBufferCacheConfig(buffer, config);
 }
@@ -374,7 +374,7 @@ GSError BufferQueueConsumer::GetBufferCacheConfig(const sptr<SurfaceBuffer>& buf
 GSError BufferQueueConsumer::GetCycleBuffersNumber(uint32_t& cycleBuffersNumber)
 {
     if (bufferQueue_ == nullptr) {
-        return SURFACE_ERROR_UNKOWN;
+        return SURFACE_ERROR_UNKNOWN;
     }
     return bufferQueue_->GetCycleBuffersNumber(cycleBuffersNumber);
 }
@@ -382,7 +382,7 @@ GSError BufferQueueConsumer::GetCycleBuffersNumber(uint32_t& cycleBuffersNumber)
 GSError BufferQueueConsumer::GetFrameGravity(int32_t &frameGravity)
 {
     if (bufferQueue_ == nullptr) {
-        return SURFACE_ERROR_UNKOWN;
+        return SURFACE_ERROR_UNKNOWN;
     }
     return bufferQueue_->GetFrameGravity(frameGravity);
 }
@@ -390,7 +390,7 @@ GSError BufferQueueConsumer::GetFrameGravity(int32_t &frameGravity)
 GSError BufferQueueConsumer::GetFixedRotation(int32_t &fixedRotation)
 {
     if (bufferQueue_ == nullptr) {
-        return SURFACE_ERROR_UNKOWN;
+        return SURFACE_ERROR_UNKNOWN;
     }
     return bufferQueue_->GetFixedRotation(fixedRotation);
 }
@@ -398,7 +398,7 @@ GSError BufferQueueConsumer::GetFixedRotation(int32_t &fixedRotation)
 GSError BufferQueueConsumer::GetLastConsumeTime(int64_t &lastConsumeTime) const
 {
     if (bufferQueue_ == nullptr) {
-        return SURFACE_ERROR_UNKOWN;
+        return SURFACE_ERROR_UNKNOWN;
     }
     return bufferQueue_->GetLastConsumeTime(lastConsumeTime);
 }
@@ -406,14 +406,14 @@ GSError BufferQueueConsumer::GetLastConsumeTime(int64_t &lastConsumeTime) const
 GSError BufferQueueConsumer::SetMaxQueueSize(uint32_t queueSize)
 {
     if (bufferQueue_ == nullptr) {
-        return SURFACE_ERROR_UNKOWN;
+        return SURFACE_ERROR_UNKNOWN;
     }
     return bufferQueue_->SetMaxQueueSize(queueSize);
 }
 GSError BufferQueueConsumer::GetMaxQueueSize(uint32_t &queueSize) const
 {
     if (bufferQueue_ == nullptr) {
-        return SURFACE_ERROR_UNKOWN;
+        return SURFACE_ERROR_UNKNOWN;
     }
     return bufferQueue_->GetMaxQueueSize(queueSize);
 }
