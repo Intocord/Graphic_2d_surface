@@ -134,6 +134,7 @@ using GraphicPixelFormat = enum {
     GRAPHIC_PIXEL_FMT_RGBA16_FLOAT = 39,            /**< RGBA16 float format */
     GRAPHIC_PIXEL_FMT_Y8 = 40,                      /**< Y8 format */
     GRAPHIC_PIXEL_FMT_Y16 = 41,                     /**< Y16 format */
+    GRAPHIC_PIXEL_FMT_RGBA_1010108 = 43,            /**< RGBA_1010108 packed format */
     GRAPHIC_PIXEL_FMT_VENDER_MASK = 0X7FFF0000,     /**< vendor mask format */
     GRAPHIC_PIXEL_FMT_BUTT = 0X7FFFFFFF             /**< Invalid pixel format */
 };
