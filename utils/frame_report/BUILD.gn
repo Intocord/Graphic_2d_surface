@@ -29,6 +29,9 @@ config("frame_report_public_config") {
 }
 
 ohos_static_library("frame_report") {
+  sanitize = {
+    freezer = true
+  }
   sources = [ "src/frame_report.cpp" ]
   configs = [ ":frame_report_config" ]
 

@@ -18,6 +18,9 @@ config("sandbox_utils_config") {
 }
 
 ohos_static_library("sandbox_utils") {
+  sanitize = {
+    freezer = true
+  }
   sources = [ "sandbox_utils.cpp" ]
   public_configs = [ ":sandbox_utils_config" ]
 

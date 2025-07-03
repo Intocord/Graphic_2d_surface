@@ -37,6 +37,7 @@ ohos_shared_library("buffer_handle") {
     boundary_sanitize = true
     integer_overflow = true
     ubsan = true
+    freezer = true
   }
 
   public_configs = [ ":buffer_handle_public_config" ]
