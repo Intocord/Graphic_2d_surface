@@ -68,6 +68,7 @@ ohos_shared_library("surface") {
     boundary_sanitize = true
     integer_overflow = true
     ubsan = true
+    freezer = true
   }
 
   public_configs = [ ":surface_public_config" ]

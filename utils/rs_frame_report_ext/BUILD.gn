@@ -14,6 +14,9 @@
 import("//build/ohos.gni")
 
 ohos_source_set("rs_frame_report_ext_surface") {
+  sanitize = {
+    freezer = true
+  }
   include_dirs = [ "include" ]
   sources = [ "src/rs_frame_report_ext.cpp" ]
   external_deps = [ "hilog:libhilog" ]
