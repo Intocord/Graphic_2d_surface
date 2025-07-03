@@ -44,6 +44,7 @@ ohos_shared_library("sync_fence") {
     boundary_sanitize = true
     integer_overflow = true
     ubsan = true
+    freezer = true
   }
 
   public_configs = [ ":sync_fence_public_config" ]
