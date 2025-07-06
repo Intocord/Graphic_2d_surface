@@ -3499,7 +3499,7 @@ HWTEST_F(ProducerSurfaceTest, ProducerSurfaceNoBlockRequestBufferLoopCallInterfa
  */
 HWTEST_F(ProducerSurfaceTest, SetLppShareFd001, TestSize.Level0)
 {
-    int fd = 100;
+    int fd = -1;
     bool state = false;
     sptr<IConsumerSurface> cSurfTmp = IConsumerSurface::Create();
     sptr<BufferQueueProducer> producer = static_cast<BufferQueueProducer *>((cSurfTmp->GetProducer()).GetRefPtr());
@@ -3510,6 +3510,9 @@ HWTEST_F(ProducerSurfaceTest, SetLppShareFd001, TestSize.Level0)
 
     pSurfaceTmp->producer_ = producer;
     producer->bufferQueue_ = nullptr;
+    ASSERT_EQ(pSurfaceTmp->SetLppShareFd(fd, state), OHOS::GSERROR_INVALID_ARGUMENTS);
+
+    fd = 10;
     ASSERT_EQ(pSurfaceTmp->SetLppShareFd(fd, state), OHOS::SURFACE_ERROR_UNKOWN);
 }
 }

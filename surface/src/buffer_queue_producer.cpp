@@ -663,8 +663,10 @@ int32_t BufferQueueProducer::SetLppShareFdRemote(MessageParcel &arguments, Messa
         return ERR_INVALID_VALUE;
     }
     bool state = arguments.ReadBool();
-    GSError sret = SetLppShareFd(fd, state);
-    reply.WriteInt32(sret);
+    GSError sRet = SetLppShareFd(fd, state);
+    if (!reply.WriteInt32(sRet)) {
+        return IPC_STUB_WRITE_PARCEL_ERR;
+    }
     return ERR_NONE;
 }
 
@@ -1904,6 +1906,7 @@ GSError BufferQueueProducer::SetFixedRotation(int32_t fixedRotation)
 GSError BufferQueueProducer::SetLppShareFd(int fd, bool state)
 {
     if (bufferQueue_ == nullptr) {
+        close(fd);
         return SURFACE_ERROR_UNKOWN;
     }
     return bufferQueue_->SetLppShareFd(fd, state);
