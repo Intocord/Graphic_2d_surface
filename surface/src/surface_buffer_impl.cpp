@@ -545,7 +545,7 @@ GSError SurfaceBufferImpl::WriteBufferRequestConfig(MessageParcel& parcel)
         !parcel.WriteUint32(static_cast<uint32_t>(bufferRequestConfig_.transform)) ||
         !parcel.WriteInt32(scalingMode_)) {
         BLOGE("parcel write fail, seq: %{public}u.", sequenceNumber_);
-        return SURFACE_ERROR_UNKOWN;
+        return SURFACE_ERROR_UNKNOWN;
     }
     return GSERROR_OK;
 }
@@ -560,7 +560,7 @@ GSError SurfaceBufferImpl::WriteBufferProperty(MessageParcel& parcel)
         !parcel.WriteUint32(static_cast<uint32_t>(bufferRequestConfig_.transform)) ||
         !parcel.WriteInt32(scalingMode_) || !parcel.WriteInt32(transform_)) {
         BLOGE("parcel write fail, seq: %{public}u.", sequenceNumber_);
-        return SURFACE_ERROR_UNKOWN;
+        return SURFACE_ERROR_UNKNOWN;
     }
     return GSERROR_OK;
 }

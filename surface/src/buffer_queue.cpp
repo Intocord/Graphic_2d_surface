@@ -352,7 +352,7 @@ GSError BufferQueue::RequestBufferLocked(const BufferRequestConfig &config, sptr
     ret = CheckRequestConfig(updateConfig);
     if (ret != GSERROR_OK) {
         BLOGE("CheckRequestConfig ret: %{public}d, uniqueId: %{public}" PRIu64 ".", ret, uniqueId_);
-        return SURFACE_ERROR_UNKOWN;
+        return SURFACE_ERROR_UNKNOWN;
     }
     isAllocatingBufferCon_.wait(lock, [this]() { return !isAllocatingBuffer_; });
     SURFACE_TRACE_NAME_FMT("RequestBuffer name: %s queueId: %" PRIu64 " queueSize: %u reserveSlotNum: %u",
@@ -473,13 +473,13 @@ GSError BufferQueue::ReuseBuffer(const BufferRequestConfig &config, sptr<BufferE
 {
     if (retval.buffer == nullptr) {
         BLOGE("input buffer is null, uniqueId: %{public}" PRIu64 ".", uniqueId_);
-        return SURFACE_ERROR_UNKOWN;
+        return SURFACE_ERROR_UNKNOWN;
     }
     retval.sequence = retval.buffer->GetSeqNum();
     auto mapIter = bufferQueueCache_.find(retval.sequence);
     if (mapIter == bufferQueueCache_.end()) {
         BLOGE("cache not find the buffer(%{public}u), uniqueId: %{public}" PRIu64 ".", retval.sequence, uniqueId_);
-        return SURFACE_ERROR_UNKOWN;
+        return SURFACE_ERROR_UNKNOWN;
     }
     auto &cacheConfig = mapIter->second.config;
     SURFACE_TRACE_NAME_FMT("ReuseBuffer config width: %d height: %d usage: %llu format: %d id: %u",
@@ -535,7 +535,7 @@ GSError BufferQueue::CancelBufferLocked(uint32_t sequence, sptr<BufferExtraData>
     freeList_.push_back(sequence);
     if (mapIter->second.buffer == nullptr) {
         BLOGE("cache buffer is nullptr, sequence:%{public}u, uniqueId: %{public}" PRIu64 ".", sequence, uniqueId_);
-        return SURFACE_ERROR_UNKOWN;
+        return SURFACE_ERROR_UNKNOWN;
     }
     mapIter->second.buffer->SetExtraData(bedata);
 
@@ -683,7 +683,7 @@ GSError BufferQueue::GetLastFlushedBuffer(sptr<SurfaceBuffer>& buffer,
     auto mapIter = bufferQueueCache_.find(lastFlusedSequence_);
     if (mapIter == bufferQueueCache_.end()) {
         BLOGE("cache ont find the buffer(%{public}u), uniqueId: %{public}" PRIu64 ".", lastFlusedSequence_, uniqueId_);
-        return SURFACE_ERROR_UNKOWN;
+        return SURFACE_ERROR_UNKNOWN;
     }
     auto &state = mapIter->second.state;
     if (state == BUFFER_STATE_REQUESTED) {
@@ -1124,7 +1124,7 @@ GSError BufferQueue::AllocBuffer(sptr<SurfaceBuffer> &buffer,
     if (ret != GSERROR_OK) {
         BLOGE("Alloc failed, sequence:%{public}u, ret:%{public}d, uniqueId: %{public}" PRIu64 ".",
             sequence, ret, uniqueId_);
-        return SURFACE_ERROR_UNKOWN;
+        return SURFACE_ERROR_UNKNOWN;
     }
 
     bufferImpl->SetSurfaceBufferScalingMode(scalingMode);
@@ -1150,7 +1150,7 @@ GSError BufferQueue::AllocBuffer(sptr<SurfaceBuffer> &buffer,
     } else {
         BLOGE("Map failed, seq:%{public}u, ret:%{public}d, uniqueId: %{public}" PRIu64 ".",
             sequence, ret, uniqueId_);
-        return SURFACE_ERROR_UNKOWN;
+        return SURFACE_ERROR_UNKNOWN;
     }
 
     BufferHandle* bufferHandle = bufferImpl->GetBufferHandle();

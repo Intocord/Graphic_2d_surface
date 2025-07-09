@@ -279,7 +279,7 @@ int32_t BufferQueueProducer::GetProducerInitInfoRemote(MessageParcel &arguments,
     sptr<IProducerListener> listener = iface_cast<IProducerListener>(listenerObject);
     GSError sRet = RegisterPropertyListener(listener, info.producerId);
     bool result = HandleDeathRecipient(token);
-    if (!reply.WriteInt32((result && sRet == GSERROR_OK) ? GSERROR_OK : SURFACE_ERROR_UNKOWN)) {
+    if (!reply.WriteInt32((result && sRet == GSERROR_OK) ? GSERROR_OK : SURFACE_ERROR_UNKNOWN)) {
         return IPC_STUB_WRITE_PARCEL_ERR;
     }
     return ERR_NONE;
@@ -410,14 +410,14 @@ int32_t BufferQueueProducer::AttachBufferToQueueReadBuffer(MessageParcel &argume
     uint32_t sequence;
     GSError sRet = ReadSurfaceBufferImpl(arguments, sequence, buffer);
     if (sRet != GSERROR_OK || buffer == nullptr) {
-        if (!reply.WriteInt32(SURFACE_ERROR_UNKOWN)) {
+        if (!reply.WriteInt32(SURFACE_ERROR_UNKNOWN)) {
             return IPC_STUB_WRITE_PARCEL_ERR;
         }
         return ERR_INVALID_DATA;
     }
     sRet = buffer->ReadBufferRequestConfig(arguments);
     if (sRet != GSERROR_OK) {
-        if (!reply.WriteInt32(SURFACE_ERROR_UNKOWN)) {
+        if (!reply.WriteInt32(SURFACE_ERROR_UNKNOWN)) {
             return IPC_STUB_WRITE_PARCEL_ERR;
         }
         return ERR_INVALID_DATA;
@@ -447,7 +447,7 @@ int32_t BufferQueueProducer::DetachBufferFromQueueRemote(MessageParcel &argument
     uint32_t sequence;
     GSError ret = ReadSurfaceBufferImpl(arguments, sequence, buffer);
     if (ret != GSERROR_OK || buffer == nullptr) {
-        if (!reply.WriteInt32(SURFACE_ERROR_UNKOWN)) {
+        if (!reply.WriteInt32(SURFACE_ERROR_UNKNOWN)) {
             return IPC_STUB_WRITE_PARCEL_ERR;
         }
         return ERR_INVALID_DATA;
@@ -1168,7 +1168,7 @@ GSError BufferQueueProducer::RequestAndDetachBuffer(const BufferRequestConfig& c
     RequestBufferReturnValue& retval)
 {
     if (bufferQueue_ == nullptr) {
-        return SURFACE_ERROR_UNKOWN;
+        return SURFACE_ERROR_UNKNOWN;
     }
 
     retval.isConnected = false;
@@ -1184,7 +1184,7 @@ GSError BufferQueueProducer::AttachAndFlushBuffer(sptr<SurfaceBuffer>& buffer, s
     const sptr<SyncFence>& fence, BufferFlushConfigWithDamages& config, bool needMap)
 {
     if (bufferQueue_ == nullptr) {
-        return SURFACE_ERROR_UNKOWN;
+        return SURFACE_ERROR_UNKNOWN;
     }
     if (isDisconnectStrictly_) {
         BLOGW("connected failed because buffer queue is disconnect strictly, uniqueId: %{public}" PRIu64 ".",
@@ -1214,7 +1214,7 @@ GSError BufferQueueProducer::AcquireLastFlushedBuffer(sptr<SurfaceBuffer> &buffe
     sptr<SyncFence> &fence, float matrix[16], uint32_t matrixSize, bool isUseNewMatrix)
 {
     if (bufferQueue_ == nullptr) {
-        return SURFACE_ERROR_UNKOWN;
+        return SURFACE_ERROR_UNKNOWN;
     }
     return bufferQueue_->AcquireLastFlushedBuffer(buffer, fence, matrix, matrixSize, isUseNewMatrix);
 }
@@ -1222,7 +1222,7 @@ GSError BufferQueueProducer::AcquireLastFlushedBuffer(sptr<SurfaceBuffer> &buffe
 GSError BufferQueueProducer::ReleaseLastFlushedBuffer(uint32_t sequence)
 {
     if (bufferQueue_ == nullptr) {
-        return SURFACE_ERROR_UNKOWN;
+        return SURFACE_ERROR_UNKNOWN;
     }
     return bufferQueue_->ReleaseLastFlushedBuffer(sequence);
 }
@@ -1231,7 +1231,7 @@ GSError BufferQueueProducer::RequestBuffer(const BufferRequestConfig &config, sp
                                            RequestBufferReturnValue &retval)
 {
     if (bufferQueue_ == nullptr) {
-        return SURFACE_ERROR_UNKOWN;
+        return SURFACE_ERROR_UNKNOWN;
     }
 
     retval.isConnected = false;
@@ -1247,7 +1247,7 @@ GSError BufferQueueProducer::RequestBuffers(const BufferRequestConfig &config,
     std::vector<sptr<BufferExtraData>> &bedata, std::vector<RequestBufferReturnValue> &retvalues)
 {
     if (bufferQueue_ == nullptr) {
-        return SURFACE_ERROR_UNKOWN;
+        return SURFACE_ERROR_UNKNOWN;
     }
     retvalues[0].isConnected = false;
     auto ret = Connect();
@@ -1274,7 +1274,7 @@ GSError BufferQueueProducer::RequestBuffers(const BufferRequestConfig &config,
 GSError BufferQueueProducer::GetProducerInitInfo(ProducerInitInfo &info)
 {
     if (bufferQueue_ == nullptr) {
-        return SURFACE_ERROR_UNKOWN;
+        return SURFACE_ERROR_UNKNOWN;
     }
     return bufferQueue_->GetProducerInitInfo(info);
 }
@@ -1282,7 +1282,7 @@ GSError BufferQueueProducer::GetProducerInitInfo(ProducerInitInfo &info)
 GSError BufferQueueProducer::CancelBuffer(uint32_t sequence, sptr<BufferExtraData> bedata)
 {
     if (bufferQueue_ == nullptr) {
-        return SURFACE_ERROR_UNKOWN;
+        return SURFACE_ERROR_UNKNOWN;
     }
     return bufferQueue_->CancelBuffer(sequence, bedata);
 }
@@ -1291,7 +1291,7 @@ GSError BufferQueueProducer::FlushBuffer(uint32_t sequence, sptr<BufferExtraData
                                          sptr<SyncFence> fence, BufferFlushConfigWithDamages &config)
 {
     if (bufferQueue_ == nullptr) {
-        return SURFACE_ERROR_UNKOWN;
+        return SURFACE_ERROR_UNKNOWN;
     }
     if (isDisconnectStrictly_) {
         BLOGW("connected failed because buffer queue is disconnect strictly, uniqueId: %{public}" PRIu64 ".",
@@ -1307,7 +1307,7 @@ GSError BufferQueueProducer::FlushBuffers(const std::vector<uint32_t> &sequences
     const std::vector<BufferFlushConfigWithDamages> &configs)
 {
     if (bufferQueue_ == nullptr) {
-        return SURFACE_ERROR_UNKOWN;
+        return SURFACE_ERROR_UNKNOWN;
     }
     if (isDisconnectStrictly_) {
         BLOGW("connected failed because buffer queue is disconnect strictly, uniqueId: %{public}" PRIu64 ".",
@@ -1329,7 +1329,7 @@ GSError BufferQueueProducer::GetLastFlushedBuffer(sptr<SurfaceBuffer>& buffer,
     sptr<SyncFence>& fence, float matrix[16], bool isUseNewMatrix)
 {
     if (bufferQueue_ == nullptr) {
-        return SURFACE_ERROR_UNKOWN;
+        return SURFACE_ERROR_UNKNOWN;
     }
     return bufferQueue_->GetLastFlushedBuffer(buffer, fence, matrix, BUFFER_MATRIX_SIZE, isUseNewMatrix);
 }
@@ -1337,7 +1337,7 @@ GSError BufferQueueProducer::GetLastFlushedBuffer(sptr<SurfaceBuffer>& buffer,
 GSError BufferQueueProducer::AttachBufferToQueue(sptr<SurfaceBuffer> buffer)
 {
     if (bufferQueue_ == nullptr) {
-        return SURFACE_ERROR_UNKOWN;
+        return SURFACE_ERROR_UNKNOWN;
     }
     return bufferQueue_->AttachBufferToQueue(buffer, InvokerType::PRODUCER_INVOKER);
 }
@@ -1345,7 +1345,7 @@ GSError BufferQueueProducer::AttachBufferToQueue(sptr<SurfaceBuffer> buffer)
 GSError BufferQueueProducer::DetachBufferFromQueue(sptr<SurfaceBuffer> buffer)
 {
     if (bufferQueue_ == nullptr) {
-        return SURFACE_ERROR_UNKOWN;
+        return SURFACE_ERROR_UNKNOWN;
     }
     return bufferQueue_->DetachBufferFromQueue(buffer, InvokerType::PRODUCER_INVOKER, false);
 }
@@ -1612,7 +1612,7 @@ GSError BufferQueueProducer::SetHdrWhitePointBrightness(float brightness)
 {
     std::lock_guard<std::mutex> lock(mutex_);
     if (bufferQueue_ == nullptr) {
-        return SURFACE_ERROR_UNKOWN;
+        return SURFACE_ERROR_UNKNOWN;
     }
     return bufferQueue_->SetHdrWhitePointBrightness(brightness);
 }
@@ -1621,7 +1621,7 @@ GSError BufferQueueProducer::SetSdrWhitePointBrightness(float brightness)
 {
     std::lock_guard<std::mutex> lock(mutex_);
     if (bufferQueue_ == nullptr) {
-        return SURFACE_ERROR_UNKOWN;
+        return SURFACE_ERROR_UNKNOWN;
     }
     return bufferQueue_->SetSdrWhitePointBrightness(brightness);
 }
@@ -1656,7 +1656,7 @@ GSError BufferQueueProducer::Connect()
 GSError BufferQueueProducer::Disconnect(uint32_t* bufSeqNum)
 {
     if (bufferQueue_ == nullptr) {
-        return SURFACE_ERROR_UNKOWN;
+        return SURFACE_ERROR_UNKNOWN;
     }
 
     {
@@ -1779,7 +1779,7 @@ void BufferQueueProducer::SetStatus(bool status)
 GSError BufferQueueProducer::SetGlobalAlpha(int32_t alpha)
 {
     if (bufferQueue_ == nullptr) {
-        return SURFACE_ERROR_UNKOWN;
+        return SURFACE_ERROR_UNKNOWN;
     }
     return bufferQueue_->SetGlobalAlpha(alpha);
 }
@@ -1787,7 +1787,7 @@ GSError BufferQueueProducer::SetGlobalAlpha(int32_t alpha)
 GSError BufferQueueProducer::SetRequestBufferNoblockMode(bool noblock)
 {
     if (bufferQueue_ == nullptr) {
-        return SURFACE_ERROR_UNKOWN;
+        return SURFACE_ERROR_UNKNOWN;
     }
     return bufferQueue_->SetRequestBufferNoblockMode(noblock);
 }
@@ -1795,7 +1795,7 @@ GSError BufferQueueProducer::SetRequestBufferNoblockMode(bool noblock)
 GSError BufferQueueProducer::PreAllocBuffers(const BufferRequestConfig &config, uint32_t allocBufferCount)
 {
     if (bufferQueue_ == nullptr) {
-        return SURFACE_ERROR_UNKOWN;
+        return SURFACE_ERROR_UNKNOWN;
     }
     return bufferQueue_->PreAllocBuffers(config, allocBufferCount);
 }
@@ -1873,7 +1873,7 @@ bool BufferQueueProducer::CheckIsAlive()
 GSError BufferQueueProducer::GetCycleBuffersNumber(uint32_t& cycleBuffersNumber)
 {
     if (bufferQueue_ == nullptr) {
-        return SURFACE_ERROR_UNKOWN;
+        return SURFACE_ERROR_UNKNOWN;
     }
     return bufferQueue_->GetCycleBuffersNumber(cycleBuffersNumber);
 }
@@ -1881,7 +1881,7 @@ GSError BufferQueueProducer::GetCycleBuffersNumber(uint32_t& cycleBuffersNumber)
 GSError BufferQueueProducer::SetCycleBuffersNumber(uint32_t cycleBuffersNumber)
 {
     if (bufferQueue_ == nullptr) {
-        return SURFACE_ERROR_UNKOWN;
+        return SURFACE_ERROR_UNKNOWN;
     }
     return bufferQueue_->SetCycleBuffersNumber(cycleBuffersNumber);
 }
@@ -1889,7 +1889,7 @@ GSError BufferQueueProducer::SetCycleBuffersNumber(uint32_t cycleBuffersNumber)
 GSError BufferQueueProducer::SetFrameGravity(int32_t frameGravity)
 {
     if (bufferQueue_ == nullptr) {
-        return SURFACE_ERROR_UNKOWN;
+        return SURFACE_ERROR_UNKNOWN;
     }
     return bufferQueue_->SetFrameGravity(frameGravity);
 }
@@ -1897,7 +1897,7 @@ GSError BufferQueueProducer::SetFrameGravity(int32_t frameGravity)
 GSError BufferQueueProducer::SetFixedRotation(int32_t fixedRotation)
 {
     if (bufferQueue_ == nullptr) {
-        return SURFACE_ERROR_UNKOWN;
+        return SURFACE_ERROR_UNKNOWN;
     }
     return bufferQueue_->SetFixedRotation(fixedRotation);
 }

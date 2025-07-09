@@ -694,7 +694,7 @@ HWTEST_F(BufferQueueTest, RequestBuffer001, TestSize.Level0)
     config.width = -1;
 
     GSError ret = bq->RequestBuffer(config, bedata, retval);
-    ASSERT_EQ(ret, OHOS::SURFACE_ERROR_UNKOWN);
+    ASSERT_EQ(ret, OHOS::SURFACE_ERROR_UNKNOWN);
 }
 
 /*
@@ -713,7 +713,7 @@ HWTEST_F(BufferQueueTest, RequestBuffer002, TestSize.Level0)
     config.height = -1;
 
     GSError ret = bq->RequestBuffer(config, bedata, retval);
-    ASSERT_EQ(ret, OHOS::SURFACE_ERROR_UNKOWN);
+    ASSERT_EQ(ret, OHOS::SURFACE_ERROR_UNKNOWN);
 }
 
 /*
@@ -732,7 +732,7 @@ HWTEST_F(BufferQueueTest, RequestBuffer006, TestSize.Level0)
     config.format = -1;
 
     GSError ret = bq->RequestBuffer(config, bedata, retval);
-    ASSERT_EQ(ret, OHOS::SURFACE_ERROR_UNKOWN);
+    ASSERT_EQ(ret, OHOS::SURFACE_ERROR_UNKNOWN);
 }
 
 /*
@@ -1488,7 +1488,7 @@ HWTEST_F(BufferQueueTest, SetupNewBufferLockedAndAllocBuffer001, TestSize.Level0
     std::mutex mutex;
     std::unique_lock<std::mutex> lock(mutex);
     EXPECT_EQ(bq->SetupNewBufferLocked(buffer, bedata, updateConfig, requestConfig,
-        retval, lock), SURFACE_ERROR_UNKOWN);
+        retval, lock), SURFACE_ERROR_UNKNOWN);
 }
 
 /*

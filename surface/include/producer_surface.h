@@ -96,7 +96,7 @@ public:
      * Change buffer state from requested to released.
      * @param buffer [in] Indicates the pointer to a SurfaceBuffer instance.
      * @return {@link GSERROR_OK} 0 - Success.
-     * {@link SURFACE_ERROR_UNKOWN} 50002000 - Internal error.
+     * {@link SURFACE_ERROR_UNKNOWN} 50002000 - Internal error.
      * {@link SURFACE_ERROR_BUFFER_NOT_INCACHE} 41210000 - Buffer not in cache.
      * {@link SURFACE_ERROR_BUFFER_STATE_INVALID} 41207000 - Buffer state invalid.
      */
@@ -172,7 +172,7 @@ public:
      * @return {@link GSERROR_OK} 0 - Success.
      * {@link GSERROR_INVALID_ARGUMENTS} 40001000 - Param invalid.
      * {@link SURFACE_ERROR_BUFFER_STATE_INVALID} 41207000 - Buffer state invalid.
-     * {@link SURFACE_ERROR_UNKOWN} 50002000 - Internal error.
+     * {@link SURFACE_ERROR_UNKNOWN} 50002000 - Internal error.
      * {@link SURFACE_ERROR_NOT_SUPPORT} 50102000 - Not surport usage.
      */
     GSError GetLastFlushedBuffer(sptr<SurfaceBuffer>& buffer,
@@ -486,7 +486,7 @@ public:
      * @param buffer [in] Indicates the pointer to a SurfaceBuffer instance.
      * @return {@link GSERROR_OK} 0 - Success.
      * {@link GSERROR_INVALID_ARGUMENTS} 40001000 - Param invalid.
-     * {@link SURFACE_ERROR_UNKOWN} 50002000 - Inner error.
+     * {@link SURFACE_ERROR_UNKNOWN} 50002000 - Inner error.
      * {@link SURFACE_ERROR_BUFFER_IS_INCACHE} 41208000 - Buffer is in cache.
      * {@link SURFACE_ERROR_BUFFER_QUEUE_FULL} 41209000 - Buffer queue is full.
      */
@@ -498,7 +498,7 @@ public:
      * @param isReserveSlot [in] Is need reserve slot or not.
      * @return {@link GSERROR_OK} 0 - Success.
      * {@link GSERROR_INVALID_ARGUMENTS} 40001000 - Param invalid.
-     * {@link SURFACE_ERROR_UNKOWN} 50002000 - Inner error.
+     * {@link SURFACE_ERROR_UNKNOWN} 50002000 - Inner error.
      * {@link SURFACE_ERROR_BUFFER_NOT_INCACHE} 41210000 - Buffer is not in cache.
      * {@link SURFACE_ERROR_BUFFER_STATE_INVALID} 41207000 - Buffer state is invalid.
      */
@@ -669,7 +669,7 @@ public:
      * @return {@link GSERROR_OK} 0 - Success.
      * {@link GSERROR_INVALID_ARGUMENTS} 40001000 - Param invalid.
      * {@link SURFACE_ERROR_BUFFER_STATE_INVALID} 41207000 - Buffer state invalid.
-     * {@link SURFACE_ERROR_UNKOWN} 50002000 - Internal error.
+     * {@link SURFACE_ERROR_UNKNOWN} 50002000 - Internal error.
      * {@link SURFACE_ERROR_NOT_SUPPORT} 50102000 - Not surport usage.
      */
     GSError AcquireLastFlushedBuffer(sptr<SurfaceBuffer> &buffer, sptr<SyncFence> &fence,
@@ -727,7 +727,7 @@ public:
      * {@link GSERROR_NO_CONSUMER} 41202000 - no consumer.
      * {@link GSERROR_NO_BUFFER} 40601000 - no buffer.
      * {@link} GSERROR_CONSUMER_IS_CONNECTED 41206000 - consumer is connected already.
-     * {@link SURFACE_ERROR_UNKOWN} 50002000 - Inner error.
+     * {@link SURFACE_ERROR_UNKNOWN} 50002000 - Inner error.
      */
     GSError RequestAndDetachBuffer(sptr<SurfaceBuffer>& buffer, sptr<SyncFence>& fence,
                                    BufferRequestConfig& config) override;
@@ -740,7 +740,7 @@ public:
      * @param needMap [in] Is need map.
      * @return {@link GSERROR_OK} 0 - Success.
      * {@link GSERROR_INVALID_ARGUMENTS} 40001000 - Param invalid.
-     * {@link SURFACE_ERROR_UNKOWN} 50002000 - Inner error.
+     * {@link SURFACE_ERROR_UNKNOWN} 50002000 - Inner error.
      * {@link SURFACE_ERROR_BUFFER_IS_INCACHE} 41208000 - Buffer is in cache.
      * {@link SURFACE_ERROR_BUFFER_QUEUE_FULL} 41209000 - Buffer queue is full.
      * {@link GSERROR_NO_CONSUMER} 41202000 - no consumer.
@@ -753,7 +753,7 @@ public:
      * 
      * @param cycleBuffersNumber [out] The Cycle Buffers Number of the surface.
      * @return {@link GSERROR_OK} 0 - Success.
-     * {@link SURFACE_ERROR_UNKOWN} 50002000 - Inner error.
+     * {@link SURFACE_ERROR_UNKNOWN} 50002000 - Inner error.
      */
     GSError GetCycleBuffersNumber(uint32_t& cycleBuffersNumber) override;
     /**
@@ -761,7 +761,7 @@ public:
      * 
      * @param cycleBuffersNumber [in] The Cycle Buffers Number of the surface.
      * @return {@link GSERROR_OK} 0 - Success.
-     * {@link SURFACE_ERROR_UNKOWN} 50002000 - Inner error.
+     * {@link SURFACE_ERROR_UNKNOWN} 50002000 - Inner error.
      */
     GSError SetCycleBuffersNumber(uint32_t cycleBuffersNumber) override;
     /**
@@ -769,7 +769,7 @@ public:
      * 
      * @param frameGravity [in] The frame gravity value.
      * @return {@link GSERROR_OK} 0 - Success.
-     * {@link SURFACE_ERROR_UNKOWN} 50002000 - Inner error.
+     * {@link SURFACE_ERROR_UNKNOWN} 50002000 - Inner error.
      */
     GSError SetFrameGravity(int32_t frameGravity) override;
     /**
@@ -777,7 +777,7 @@ public:
      * 
      * @param fixedRotation [in] The frame rotation value.
      * @return {@link GSERROR_OK} 0 - Success.
-     * {@link SURFACE_ERROR_UNKOWN} 50002000 - Inner error.
+     * {@link SURFACE_ERROR_UNKNOWN} 50002000 - Inner error.
      */
     GSError SetFixedRotation(int32_t fixedRotation) override;
     /**

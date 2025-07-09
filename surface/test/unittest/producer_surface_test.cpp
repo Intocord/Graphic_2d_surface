@@ -303,7 +303,7 @@ HWTEST_F(ProducerSurfaceTest, CancelBuffer001, TestSize.Level0)
 {
     sptr<SurfaceBuffer> buffer = SurfaceBuffer::Create();
     GSError ret = surface_->CancelBuffer(buffer);
-    ASSERT_EQ(ret, OHOS::SURFACE_ERROR_UNKOWN);
+    ASSERT_EQ(ret, OHOS::SURFACE_ERROR_UNKNOWN);
 }
 
 /*
@@ -318,7 +318,7 @@ HWTEST_F(ProducerSurfaceTest, AttachBufferToQueue001, TestSize.Level0)
 {
     sptr<SurfaceBuffer> buffer = SurfaceBuffer::Create();
     GSError ret = surface_->AttachBufferToQueue(buffer);
-    ASSERT_EQ(ret, OHOS::SURFACE_ERROR_UNKOWN);
+    ASSERT_EQ(ret, OHOS::SURFACE_ERROR_UNKNOWN);
 }
 
 /*
@@ -333,7 +333,7 @@ HWTEST_F(ProducerSurfaceTest, DetachBufferFromQueue001, TestSize.Level0)
 {
     sptr<SurfaceBuffer> buffer = SurfaceBuffer::Create();
     GSError ret = surface_->DetachBufferFromQueue(buffer);
-    ASSERT_EQ(ret, OHOS::SURFACE_ERROR_UNKOWN);
+    ASSERT_EQ(ret, OHOS::SURFACE_ERROR_UNKNOWN);
 }
 
 /*
@@ -2224,7 +2224,7 @@ HWTEST_F(ProducerSurfaceTest, RequestBuffersNoListener, TestSize.Level0)
     std::vector<sptr<SurfaceBuffer>> sfbuffers;
     std::vector<sptr<SyncFence>> releaseFences;
     GSError ret = pSurfaceTmp->RequestBuffers(sfbuffers, releaseFences, requestConfigTmp);
-    ASSERT_EQ(ret, OHOS::SURFACE_ERROR_UNKOWN);
+    ASSERT_EQ(ret, OHOS::SURFACE_ERROR_UNKNOWN);
 
     ret = pSurfaceTmp->Disconnect();
     ASSERT_EQ(ret, OHOS::GSERROR_OK);
@@ -2271,11 +2271,11 @@ HWTEST_F(ProducerSurfaceTest, ProducerSurfaceParameterNull, TestSize.Level0)
     bool isUseNewMatrix = false;
     ASSERT_EQ(pSurfaceTmp->GetLastFlushedBuffer(buffer, fence, matrix, isUseNewMatrix),
         OHOS::GSERROR_INVALID_ARGUMENTS);
-    ASSERT_EQ(pSurfaceTmp->CancelBuffer(buffer), OHOS::SURFACE_ERROR_UNKOWN);
-    ASSERT_EQ(pSurfaceTmp->AttachBufferToQueue(nullptr), OHOS::SURFACE_ERROR_UNKOWN);
-    ASSERT_EQ(pSurfaceTmp->AttachBufferToQueue(buffer), OHOS::SURFACE_ERROR_UNKOWN);
-    ASSERT_EQ(pSurfaceTmp->DetachBufferFromQueue(nullptr), OHOS::SURFACE_ERROR_UNKOWN);
-    ASSERT_EQ(pSurfaceTmp->DetachBufferFromQueue(buffer), OHOS::SURFACE_ERROR_UNKOWN);
+    ASSERT_EQ(pSurfaceTmp->CancelBuffer(buffer), OHOS::SURFACE_ERROR_UNKNOWN);
+    ASSERT_EQ(pSurfaceTmp->AttachBufferToQueue(nullptr), OHOS::SURFACE_ERROR_UNKNOWN);
+    ASSERT_EQ(pSurfaceTmp->AttachBufferToQueue(buffer), OHOS::SURFACE_ERROR_UNKNOWN);
+    ASSERT_EQ(pSurfaceTmp->DetachBufferFromQueue(nullptr), OHOS::SURFACE_ERROR_UNKNOWN);
+    ASSERT_EQ(pSurfaceTmp->DetachBufferFromQueue(buffer), OHOS::SURFACE_ERROR_UNKNOWN);
     sptr<SurfaceBuffer> bufferTmp;
     ASSERT_EQ(pSurfaceTmp->AttachBuffer(bufferTmp), OHOS::GSERROR_INVALID_ARGUMENTS);
     ASSERT_EQ(pSurfaceTmp->AttachBuffer(buffer), OHOS::GSERROR_INVALID_ARGUMENTS);

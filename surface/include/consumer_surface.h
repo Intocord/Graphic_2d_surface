@@ -478,7 +478,7 @@ public:
      * @param buffer [in] Indicates the pointer to a SurfaceBuffer instance.
      * @return {@link GSERROR_OK} 0 - Success.
      * {@link GSERROR_INVALID_ARGUMENTS} 40001000 - Param invalid.
-     * {@link SURFACE_ERROR_UNKOWN} 50002000 - Inner error.
+     * {@link SURFACE_ERROR_UNKNOWN} 50002000 - Inner error.
      * {@link SURFACE_ERROR_BUFFER_IS_INCACHE} 41208000 - Buffer is in cache.
      * {@link SURFACE_ERROR_BUFFER_QUEUE_FULL} 41209000 - Buffer queue is full.
      */
@@ -493,7 +493,7 @@ public:
      * @param isReserveSlot [in] Is need reserve slot or not.
      * @return {@link GSERROR_OK} 0 - Success.
      * {@link GSERROR_INVALID_ARGUMENTS} 40001000 - Param invalid.
-     * {@link SURFACE_ERROR_UNKOWN} 50002000 - Inner error.
+     * {@link SURFACE_ERROR_UNKNOWN} 50002000 - Inner error.
      * {@link SURFACE_ERROR_BUFFER_NOT_INCACHE} 41210000 - Buffer is not in cache.
      * {@link SURFACE_ERROR_BUFFER_STATE_INVALID} 41207000 - Buffer state is invalid.
      */
@@ -595,7 +595,7 @@ public:
      * @param seqNum [in] The number of the surface buffer.
      * @param isInCache [out] Is buffer in cache result.
      * @return {@link GSERROR_OK} 0 - Success.
-     * {@link SURFACE_ERROR_UNKOWN} 50002000 - Internal error.
+     * {@link SURFACE_ERROR_UNKNOWN} 50002000 - Internal error.
      */
     GSError IsSurfaceBufferInCache(uint32_t seqNum, bool &isInCache) override;
     /**
@@ -603,7 +603,7 @@ public:
      * 
      * @param alpha [out] The Global Alpha of the surface.
      * @return {@link GSERROR_OK} 0 - Success.
-     * {@link SURFACE_ERROR_UNKOWN} 50002000 - Internal error.
+     * {@link SURFACE_ERROR_UNKNOWN} 50002000 - Internal error.
      */
     GSError GetGlobalAlpha(int32_t &alpha) override;
     /**
@@ -617,7 +617,7 @@ public:
      * 
      * @param lastFlushedDesiredPresentTimeStamp [out] The Last Flushed Desired Present Time Stamp
      * @return {@link GSERROR_OK} 0 - Success.
-     * {@link SURFACE_ERROR_UNKOWN} 50002000 - Internal error.
+     * {@link SURFACE_ERROR_UNKNOWN} 50002000 - Internal error.
      */
     GSError GetLastFlushedDesiredPresentTimeStamp(int64_t &lastFlushedDesiredPresentTimeStamp) const override;
     /**
@@ -626,7 +626,7 @@ public:
      * @param desiredPresentTimeStamp [out] The Front Desired Present Time Stamp.
      * @param isAutoTimeStamp [out] Is auto time stamp.
      * @return {@link GSERROR_OK} 0 - Success.
-     * {@link SURFACE_ERROR_UNKOWN} 50002000 - Internal error.
+     * {@link SURFACE_ERROR_UNKNOWN} 50002000 - Internal error.
      */
     GSError GetFrontDesiredPresentTimeStamp(int64_t &desiredPresentTimeStamp, bool &isAutoTimeStamp) const override;
     /**
@@ -634,7 +634,7 @@ public:
      * 
      * @param bufferSupportFastCompose [out] The Buffer Support Fast Compose.
      * @return {@link GSERROR_OK} 0 - Success.
-     * {@link SURFACE_ERROR_UNKOWN} 50002000 - Internal error.
+     * {@link SURFACE_ERROR_UNKNOWN} 50002000 - Internal error.
      */
     GSError GetBufferSupportFastCompose(bool &bufferSupportFastCompose) override;
     /**
@@ -644,7 +644,7 @@ public:
      * @param config [out] The config info of the surface buffer.
      * @return {@link GSERROR_OK} 0 - Success.
      * {@link GSERROR_INVALID_ARGUMENTS} 40001000 - Param invalid.
-     * {@link SURFACE_ERROR_UNKOWN} 50002000 - Internal error.
+     * {@link SURFACE_ERROR_UNKNOWN} 50002000 - Internal error.
      */
     GSError GetBufferCacheConfig(const sptr<SurfaceBuffer>& buffer, BufferRequestConfig& config) override;
     /**
@@ -652,7 +652,7 @@ public:
      * 
      * @param cycleBuffersNumber [out] The Cycle Buffers Number of the surface.
      * @return {@link GSERROR_OK} 0 - Success.
-     * {@link SURFACE_ERROR_UNKOWN} 50002000 - Inner error.
+     * {@link SURFACE_ERROR_UNKNOWN} 50002000 - Inner error.
      */
     GSError GetCycleBuffersNumber(uint32_t& cycleBuffersNumber) override;
     /**
@@ -671,7 +671,7 @@ public:
      * 
      * @param frameGravity [out] The frame gravity value.
      * @return {@link GSERROR_OK} 0 - Success.
-     * {@link SURFACE_ERROR_UNKOWN} 50002000 - Inner error.
+     * {@link SURFACE_ERROR_UNKNOWN} 50002000 - Inner error.
      */
     GSError GetFrameGravity(int32_t &frameGravity) override;
     /**
@@ -679,7 +679,7 @@ public:
      * 
      * @param fixedRotation [out] The frame rotation value.
      * @return {@link GSERROR_OK} 0 - Success.
-     * {@link SURFACE_ERROR_UNKOWN} 50002000 - Inner error.
+     * {@link SURFACE_ERROR_UNKNOWN} 50002000 - Inner error.
      */
     GSError GetFixedRotation(int32_t &fixedRotation) override;
     /**
@@ -687,7 +687,7 @@ public:
      * 
      * @param lastConsumeTime [out] The Last Consume Time.
      * @return {@link GSERROR_OK} 0 - Success.
-     * {@link SURFACE_ERROR_UNKOWN} 50002000 - Inner error.
+     * {@link SURFACE_ERROR_UNKNOWN} 50002000 - Inner error.
      */
     GSError GetLastConsumeTime(int64_t &lastConsumeTime) const override;
     /**
@@ -695,7 +695,7 @@ public:
      * 
      * @param queueSize [in] the Max Queue Size.
      * @return {@link GSERROR_OK} 0 - Success.
-     * {@link SURFACE_ERROR_UNKOWN} 50002000 - Inner error.
+     * {@link SURFACE_ERROR_UNKNOWN} 50002000 - Inner error.
      */
     GSError SetMaxQueueSize(uint32_t queueSize) override;
     /**
@@ -703,7 +703,7 @@ public:
      * 
      * @param queueSize [out] the Max Queue Size.
      * @return {@link GSERROR_OK} 0 - Success.
-     * {@link SURFACE_ERROR_UNKOWN} 50002000 - Inner error.
+     * {@link SURFACE_ERROR_UNKNOWN} 50002000 - Inner error.
      */
     GSError GetMaxQueueSize(uint32_t &queueSize) const override;
     /**
@@ -732,7 +732,7 @@ public:
      *             - true: Optimize for game usage
      *             - false: Normal operation mode
      * @return {@link GSERROR_OK} 0 - Success.
-     * {@link SURFACE_ERROR_UNKOWN} 50002000 - Inner error.
+     * {@link SURFACE_ERROR_UNKNOWN} 50002000 - Inner error.
      */
     GSError SetIsActiveGame(bool isActiveGame) override;
     /**

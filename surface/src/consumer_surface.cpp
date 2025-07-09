@@ -120,7 +120,7 @@ GSError ConsumerSurface::AcquireBuffer(AcquireBufferReturnValue &returnValue, in
 GSError ConsumerSurface::AcquireBuffer(AcquireBufferReturnValue &returnValue)
 {
     if (consumer_ == nullptr) {
-        return SURFACE_ERROR_UNKOWN;
+        return SURFACE_ERROR_UNKNOWN;
     }
     return consumer_->AcquireBuffer(returnValue);
 }
@@ -144,7 +144,7 @@ GSError ConsumerSurface::ReleaseBuffer(uint32_t sequence, const sptr<SyncFence>&
 GSError ConsumerSurface::SetIsActiveGame(bool isTransactonActiveGame)
 {
     if (consumer_ == nullptr) {
-        return SURFACE_ERROR_UNKOWN;
+        return SURFACE_ERROR_UNKNOWN;
     }
     return consumer_->SetIsActiveGame(isTransactonActiveGame);
 }
@@ -662,7 +662,7 @@ GSError ConsumerSurface::GetSurfaceBufferTransformType(sptr<SurfaceBuffer> buffe
 GSError ConsumerSurface::IsSurfaceBufferInCache(uint32_t seqNum, bool& isInCache)
 {
     if (consumer_ == nullptr) {
-        return SURFACE_ERROR_UNKOWN;
+        return SURFACE_ERROR_UNKNOWN;
     }
     return consumer_->IsSurfaceBufferInCache(seqNum, isInCache);
 }
@@ -670,7 +670,7 @@ GSError ConsumerSurface::IsSurfaceBufferInCache(uint32_t seqNum, bool& isInCache
 GSError ConsumerSurface::GetGlobalAlpha(int32_t &alpha)
 {
     if (consumer_ == nullptr) {
-        return SURFACE_ERROR_UNKOWN;
+        return SURFACE_ERROR_UNKNOWN;
     }
     return consumer_->GetGlobalAlpha(alpha);
 }
@@ -686,7 +686,7 @@ uint32_t ConsumerSurface::GetAvailableBufferCount() const
 GSError ConsumerSurface::GetLastFlushedDesiredPresentTimeStamp(int64_t &lastFlushedDesiredPresentTimeStamp) const
 {
     if (consumer_ == nullptr) {
-        return SURFACE_ERROR_UNKOWN;
+        return SURFACE_ERROR_UNKNOWN;
     }
     return consumer_->GetLastFlushedDesiredPresentTimeStamp(lastFlushedDesiredPresentTimeStamp);
 }
@@ -694,7 +694,7 @@ GSError ConsumerSurface::GetLastFlushedDesiredPresentTimeStamp(int64_t &lastFlus
 GSError ConsumerSurface::GetFrontDesiredPresentTimeStamp(int64_t &desiredPresentTimeStamp, bool &isAutoTimeStamp) const
 {
     if (consumer_ == nullptr) {
-        return SURFACE_ERROR_UNKOWN;
+        return SURFACE_ERROR_UNKNOWN;
     }
     return consumer_->GetFrontDesiredPresentTimeStamp(desiredPresentTimeStamp, isAutoTimeStamp);
 }
@@ -702,7 +702,7 @@ GSError ConsumerSurface::GetFrontDesiredPresentTimeStamp(int64_t &desiredPresent
 GSError ConsumerSurface::GetBufferSupportFastCompose(bool &bufferSupportFastCompose)
 {
     if (consumer_ == nullptr) {
-        return SURFACE_ERROR_UNKOWN;
+        return SURFACE_ERROR_UNKNOWN;
     }
     if (isFirstBuffer_.load()) {
         GSError ret = consumer_->GetBufferSupportFastCompose(bufferSupportFastCompose);
@@ -723,7 +723,7 @@ GSError ConsumerSurface::GetBufferCacheConfig(const sptr<SurfaceBuffer>& buffer,
         return GSERROR_INVALID_ARGUMENTS;
     }
     if (consumer_ == nullptr) {
-        return SURFACE_ERROR_UNKOWN;
+        return SURFACE_ERROR_UNKNOWN;
     }
     return consumer_->GetBufferCacheConfig(buffer, config);
 }
@@ -731,7 +731,7 @@ GSError ConsumerSurface::GetBufferCacheConfig(const sptr<SurfaceBuffer>& buffer,
 GSError ConsumerSurface::GetCycleBuffersNumber(uint32_t& cycleBuffersNumber)
 {
     if (consumer_ == nullptr) {
-        return SURFACE_ERROR_UNKOWN;
+        return SURFACE_ERROR_UNKNOWN;
     }
     return consumer_->GetCycleBuffersNumber(cycleBuffersNumber);
 }
@@ -739,7 +739,7 @@ GSError ConsumerSurface::GetCycleBuffersNumber(uint32_t& cycleBuffersNumber)
 GSError ConsumerSurface::GetFrameGravity(int32_t &frameGravity)
 {
     if (consumer_ == nullptr) {
-        return SURFACE_ERROR_UNKOWN;
+        return SURFACE_ERROR_UNKNOWN;
     }
     return consumer_->GetFrameGravity(frameGravity);
 }
@@ -747,7 +747,7 @@ GSError ConsumerSurface::GetFrameGravity(int32_t &frameGravity)
 GSError ConsumerSurface::GetFixedRotation(int32_t &fixedRotation)
 {
     if (consumer_ == nullptr) {
-        return SURFACE_ERROR_UNKOWN;
+        return SURFACE_ERROR_UNKNOWN;
     }
     return consumer_->GetFixedRotation(fixedRotation);
 }
@@ -755,7 +755,7 @@ GSError ConsumerSurface::GetFixedRotation(int32_t &fixedRotation)
 GSError ConsumerSurface::GetLastConsumeTime(int64_t &lastConsumeTime) const
 {
     if (consumer_ == nullptr) {
-        return SURFACE_ERROR_UNKOWN;
+        return SURFACE_ERROR_UNKNOWN;
     }
     return consumer_->GetLastConsumeTime(lastConsumeTime);
 }
@@ -763,14 +763,14 @@ GSError ConsumerSurface::GetLastConsumeTime(int64_t &lastConsumeTime) const
 GSError ConsumerSurface::SetMaxQueueSize(uint32_t queueSize)
 {
     if (consumer_ == nullptr) {
-        return SURFACE_ERROR_UNKOWN;
+        return SURFACE_ERROR_UNKNOWN;
     }
     return consumer_->SetMaxQueueSize(queueSize);
 }
 GSError ConsumerSurface::GetMaxQueueSize(uint32_t &queueSize) const
 {
     if (consumer_ == nullptr) {
-        return SURFACE_ERROR_UNKOWN;
+        return SURFACE_ERROR_UNKNOWN;
     }
     return consumer_->GetMaxQueueSize(queueSize);
 }
