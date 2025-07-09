@@ -169,7 +169,7 @@ namespace OHOS {
         bufferqueue->SetDesiredPresentTimestampAndUiTimestamp(sequence, expectPresentTimestamp, uiTimestamp);
         int64_t desiredPresentTimestamp = GetData<int64_t>();
         bufferqueue->IsPresentTimestampReady(desiredPresentTimestamp, expectPresentTimestamp);
-        bufferqueue->ListenerBufferReleasedCb(buffer, syncFence);
+        bufferqueue->ListenerBufferReleasedCb(buffer, syncFence, false);
         bufferqueue->OnBufferDeleteCbForHardwareThreadLocked(buffer);
         {
             std::mutex mutex;

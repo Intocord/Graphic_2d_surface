@@ -734,6 +734,20 @@ GSError ProducerSurface::RegisterReleaseListenerBackup(OnReleaseFuncWithFence fu
     return producer_->RegisterReleaseListenerBackup(listener);
 }
 
+GSError ProducerSurface::RegisterReleaseListener(OnReleaseFuncWithSequenceAndFence func)
+{
+    if (func == nullptr || producer_ == nullptr) {
+        return GSERROR_INVALID_ARGUMENTS;
+    }
+    sptr<IProducerListener> listener;
+    {
+        std::lock_guard<std::mutex> lockGuard(listenerMutex_);
+        listener_ = new BufferReleaseProducerListener(nullptr, nullptr, func);
+        listener = listener_;
+    }
+    return producer_->RegisterReleaseListener(listener, true);
+}
+
 GSError ProducerSurface::UnRegisterReleaseListener()
 {
     if (producer_ == nullptr) {

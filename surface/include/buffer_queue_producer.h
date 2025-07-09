@@ -77,7 +77,8 @@ public:
     GSError CleanCache(bool cleanAll, uint32_t *bufSeqNum) override;
     GSError GoBackground() override;
 
-    GSError RegisterReleaseListener(sptr<IProducerListener> listener) override;
+    GSError RegisterReleaseListener(sptr<IProducerListener> listener,
+        bool isOnReleaseBufferWithSequenceAndFence = false) override;
     GSError RegisterReleaseListenerBackup(sptr<IProducerListener> listener) override;
     GSError UnRegisterReleaseListener() override;
     GSError UnRegisterReleaseListenerBackup() override;

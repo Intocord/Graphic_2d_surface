@@ -326,6 +326,14 @@ public:
      */
     GSError RegisterReleaseListenerBackup(OnReleaseFuncWithFence func) override;
     /**
+     * @brief Register release listener function.
+     * 
+     * @param func [in] The callback of release function.
+     * @return {@link GSERROR_OK} 0 - Success.
+     * {@link GSERROR_INVALID_ARGUMENTS} 40001000 - Param invalid.
+     */
+    GSError RegisterReleaseListener(OnReleaseFuncWithSequenceAndFence func) override;
+    /**
      * @brief Unregister release listener function.
      * 
      * @return {@link GSERROR_OK} 0 - Success.
