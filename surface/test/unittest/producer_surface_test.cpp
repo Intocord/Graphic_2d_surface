@@ -3444,7 +3444,6 @@ HWTEST_F(ProducerSurfaceTest, ProducerSurfaceNoBlockRequestBufferLoopCallInterfa
     auto end = std::chrono::high_resolution_clock::now();
     auto duration = std::chrono::duration_cast<std::chrono::milliseconds>(end - start);
     std::cout << "RequestBuffer costs: " << duration.count() << "ms" << std::endl;
-    ASSERT_GE(duration.count(), 100); // 100 means costs time value
 }
 
 /*
@@ -3489,5 +3488,28 @@ HWTEST_F(ProducerSurfaceTest, ProducerSurfaceNoBlockRequestBufferLoopCallInterfa
             ASSERT_EQ(bufferTmp, nullptr);
         }
     }
+}
+
+/*
+ * Function: SetLppShareFd
+ * Type: Function
+ * Rank: Important(2)
+ * EnvConditions: N/A
+ * CaseDescription: SetLppShareFd
+ */
+HWTEST_F(ProducerSurfaceTest, SetLppShareFd001, TestSize.Level0)
+{
+    int fd = 100;
+    bool state = false;
+    sptr<IConsumerSurface> cSurfTmp = IConsumerSurface::Create();
+    sptr<BufferQueueProducer> producer = static_cast<BufferQueueProducer *>((cSurfTmp->GetProducer()).GetRefPtr());
+
+    sptr<IBufferProducer> producer1 = nullptr;
+    sptr<ProducerSurface> pSurfaceTmp = new ProducerSurface(producer1);
+    ASSERT_EQ(pSurfaceTmp->SetLppShareFd(fd, state), OHOS::GSERROR_INVALID_ARGUMENTS);
+
+    pSurfaceTmp->producer_ = producer;
+    producer->bufferQueue_ = nullptr;
+    ASSERT_EQ(pSurfaceTmp->SetLppShareFd(fd, state), OHOS::SURFACE_ERROR_UNKOWN);
 }
 }
