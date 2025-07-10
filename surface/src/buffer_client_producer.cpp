@@ -1039,9 +1039,11 @@ GSError BufferClientProducer::SetLppShareFd(int fd, bool state)
     }
     DEFINE_MESSAGE_VARIABLES(arguments, reply, option);
     if (!arguments.WriteFileDescriptor(fd) || !arguments.WriteBool(state)) {
+        close(fd);
         return GSERROR_BINDER;
     }
     SEND_REQUEST(BUFFER_PRODUCER_SET_LPP_FD, arguments, reply, option);
+    close(fd);
     return CheckRetval(reply);
 }
 }; // namespace OHOS

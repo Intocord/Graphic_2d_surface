@@ -1394,7 +1394,7 @@ GSError ProducerSurface::SetLppShareFd(int fd, bool state)
     if (producer_ == nullptr || fd < 0) {
         return GSERROR_INVALID_ARGUMENTS;
     }
-
-    return producer_->SetLppShareFd(fd, state);
+    int lppFd = dup(fd);
+    return producer_->SetLppShareFd(lppFd, state);
 }
 } // namespace OHOS
