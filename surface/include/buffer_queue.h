@@ -258,8 +258,8 @@ public:
         sptr<SurfaceBuffer> &buffer, sptr<SyncFence> &fence, int64_t &timestamp, std::vector<Rect> &damages);
     GSError SetDropBufferMode(bool enableDrop);
 private:
-    GSError AllocBuffer(sptr<SurfaceBuffer>& buffer, const BufferRequestConfig &config,
-        std::unique_lock<std::mutex> &lock);
+    GSError AllocBuffer(sptr<SurfaceBuffer>& buffer, const sptr<SurfaceBuffer>& previousBuffer,
+        const BufferRequestConfig& config, std::unique_lock<std::mutex>& lock);
     void DeleteBufferInCache(uint32_t sequence, std::unique_lock<std::mutex> &lock);
 
     uint32_t GetUsedSize();
