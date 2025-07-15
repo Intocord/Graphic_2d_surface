@@ -166,6 +166,24 @@ HWTEST_F(SurfaceBufferImplTest, Create001, TestSize.Level0)
 }
 
 /*
+* Function: Create
+* Type: Function
+* Rank: Important(2)
+* EnvConditions: N/A
+* CaseDescription: 1. Call SurfaceBuffer::Alloc
+*                  2. check ret
+ */
+HWTEST_F(SurfaceBufferImplTest, Alloc001, TestSize.Level0)
+{
+    sptr<SurfaceBuffer> buffer = new SurfaceBufferImpl(0);
+    auto sret = buffer->Alloc(requestConfig, buffer);
+    ASSERT_EQ(sret, OHOS::GSERROR_OK);
+    sptr<SurfaceBuffer> bufferRealloc = new SurfaceBufferImpl(0);
+    sret = bufferRealloc->Alloc(requestConfig, buffer);
+    ASSERT_EQ(sret, OHOS::GSERROR_OK);
+}
+
+/*
 * Function: Set/Get/List/Erase Metadata
 * Type: Function
 * Rank: Important(2)
