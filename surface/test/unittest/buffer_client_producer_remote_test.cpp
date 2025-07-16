@@ -890,7 +890,7 @@ HWTEST_F(BufferClientProducerRemoteTest, SetLppShareFd001, TestSize.Level0)
  */
 HWTEST_F(BufferClientProducerRemoteTest, SetLppShareFd002, TestSize.Level0)
 {
-    int fd = open("/dev/lpptest", O_RDWR | O_CREAT, (mode_t)0600);
+    int fd = open("/dev/lpptest", O_RDWR | O_CREAT, static_cast<mode_t>(0600));
     ASSERT_NE(fd, -1);
     ASSERT_NE(ftruncate(fd, 0x1000), -1);
     bool state = false;

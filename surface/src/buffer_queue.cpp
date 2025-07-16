@@ -2636,12 +2636,12 @@ GSError BufferQueue::AcquireLppBuffer(
         BLOGW("AcquireLppBuffer name: slotInfo Parameter validation failed");
         return GSERROR_INVALID_ARGUMENTS;
     }
-    int32_t maxWriteOffset = (slotInfo.writeOffset  LPP_SLOT_SIZE - 1) % LPP_SLOT_SIZE;
+    int32_t maxWriteOffset = (slotInfo.writeOffset + LPP_SLOT_SIZE - 1) % LPP_SLOT_SIZE;
     if (slotInfo.writeOffset == lastLppWriteOffset_ && slotInfo.readOffset == maxWriteOffset) {
-        lppSkipCount_;
+        lppSkipCount_++;
         return GSERROR_NO_BUFFER;
     }
-    readOffset = (slotInfo.writeOffset  LPP_SLOT_SIZE - 1) % LPP_SLOT_SIZE;
+    readOffset = (slotInfo.writeOffset + LPP_SLOT_SIZE - 1) % LPP_SLOT_SIZE;
     lppSkipCount_ = 0;
     const auto bufferSlot = slotInfo.slot[readOffset];
     lppSlotInfo_->readOffset = readOffset;

@@ -1842,7 +1842,7 @@ HWTEST_F(BufferQueueTest, SetLppShareFd002, TestSize.Level0)
 {
     sptr<BufferQueue> tmpBq = new BufferQueue("test");
     bool state = true;
-    int fd = open("/dev/lpptest", O_RDWR | O_CREAT, (mode_t)0600);
+    int fd = open("/dev/lpptest", O_RDWR | O_CREAT, static_cast<mode_t>(0600));
     ASSERT_NE(fd, -1);
     ASSERT_NE(ftruncate(fd, 0x1000), -1);
  
@@ -1854,7 +1854,7 @@ HWTEST_F(BufferQueueTest, SetLppShareFd002, TestSize.Level0)
     close(fd);
 
     state = true;
-    fd = open("/dev/lpptest", O_RDWR | O_CREAT, (mode_t)0600);
+    fd = open("/dev/lpptest", O_RDWR | O_CREAT, static_cast<mode_t>(0600));
     ASSERT_NE(fd, -1);
     ASSERT_NE(ftruncate(fd, 0x1000), -1);
     tmpBq->lppSlotInfo_ = nullptr;

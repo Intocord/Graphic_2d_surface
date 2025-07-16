@@ -3561,7 +3561,7 @@ HWTEST_F(ProducerSurfaceTest, SetLppShareFd001, TestSize.Level0)
         producer->bufferQueue_ = nullptr;
         ASSERT_EQ(pSurfaceTmp->SetLppShareFd(fd, state), OHOS::GSERROR_INVALID_ARGUMENTS);
 
-        fd = open("/dev/lpptest", O_RDWR | O_CREAT, (mode_t)0600);
+        fd = open("/dev/lpptest", O_RDWR | O_CREAT, static_cast<mode_t>(0600));
         ASSERT_NE(fd, -1);
         ASSERT_NE(ftruncate(fd, 0x1000), -1);
         ASSERT_EQ(pSurfaceTmp->SetLppShareFd(fd, state), OHOS::SURFACE_ERROR_UNKOWN);
