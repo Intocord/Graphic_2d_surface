@@ -622,6 +622,7 @@ public:
         (void)fence;
         return GSERROR_NOT_SUPPORT;
     }
+
 protected:
     Surface() = default;
 };
