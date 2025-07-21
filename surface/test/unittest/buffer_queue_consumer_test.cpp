@@ -378,4 +378,21 @@ HWTEST_F(BufferQueueConsumerTest, GetAlphaTypeTest, TestSize.Level0)
     GraphicAlphaType alphaType;
     ASSERT_EQ(consumer->GetAlphaType(alphaType), OHOS::GSERROR_OK);
 }
+
+/*
+ * Function: SetIsPriorityAlloc
+ * Type: Function
+ * Rank: Important(2)
+ * EnvConditions: N/A
+ * CaseDescription: 1. call SetIsPriorityAlloc and check ret
+ */
+HWTEST_F(BufferQueueConsumerTest, SetIsPriorityAlloc001, TestSize.Level0)
+{
+    bqc->bufferQueue_ = nullptr;
+    bqc->SetIsPriorityAlloc(false);
+    // bqc->bufferQueue_ is not nullptr
+    bqc->bufferQueue_ = new BufferQueue("test");
+    bqc->SetIsPriorityAlloc(false);
+    bqc->bufferQueue_ = nullptr;
+}
 }
