@@ -428,6 +428,22 @@ GSError BufferQueueConsumer::SetLppDrawSource(bool isShbSource, bool isRsSource)
     return bufferQueue_->SetLppDrawSource(isShbSource, isRsSource);
 }
 
+GSError BufferQueueConsumer::SetDropBufferMode(bool enableDrop)
+{
+    if (bufferQueue_ == nullptr) {
+        return SURFACE_ERROR_UNKOWN;
+    }
+    return bufferQueue_->SetDropBufferMode(enableDrop);
+}
+
+GSError BufferQueueConsumer::GetAlphaType(GraphicAlphaType &alphaType)
+{
+    if (bufferQueue_ == nullptr) {
+        return SURFACE_ERROR_UNKOWN;
+    }
+    return bufferQueue_->GetAlphaType(alphaType);
+}
+
 GSError BufferQueueConsumer::SetIsPriorityAlloc(bool isPriorityAlloc)
 {
     if (bufferQueue_ == nullptr) {

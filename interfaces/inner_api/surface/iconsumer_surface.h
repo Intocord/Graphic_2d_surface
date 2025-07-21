@@ -382,10 +382,15 @@ public:
         (void)isRsSource;
         return GSERROR_NOT_SUPPORT;
     }
+    virtual GSError SetDropBufferMode(bool enableDrop)
+    {
+        (void)enableDrop;
+        return GSERROR_NOT_SUPPORT;
+    }
     virtual GSError SetIsPriorityAlloc(bool isPriorityAlloc)
     {
         (void)isPriorityAlloc;
-        return SURFACE_ERROR_NOT_SUPPORT;        
+        return SURFACE_ERROR_NOT_SUPPORT;
     }
 protected:
     IConsumerSurface() = default;

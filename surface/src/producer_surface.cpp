@@ -968,6 +968,14 @@ void ProducerSurface::SetBufferHold(bool hold)
     producer_->SetBufferHold(hold);
 }
 
+GSError ProducerSurface::SetBufferReallocFlag(bool flag)
+{
+    if (producer_ == nullptr) {
+        return GSERROR_INVALID_ARGUMENTS;
+    }
+    return producer_->SetBufferReallocFlag(flag);
+}
+
 GSError ProducerSurface::SetMetaData(uint32_t sequence, const std::vector<GraphicHDRMetaData>& metaData)
 {
     if (producer_ == nullptr || metaData.size() == 0) {
@@ -1396,5 +1404,13 @@ GSError ProducerSurface::SetLppShareFd(int fd, bool state)
     }
 
     return producer_->SetLppShareFd(fd, state);
+}
+
+GSError ProducerSurface::SetAlphaType(GraphicAlphaType alphaType)
+{
+    if (producer_ == nullptr) {
+        return SURFACE_ERROR_UNKOWN;
+    }
+    return producer_->SetAlphaType(alphaType);
 }
 } // namespace OHOS

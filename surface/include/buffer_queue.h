@@ -75,6 +75,7 @@ using BufferElement = struct BufferElement {
     int64_t lastAcquireTime;
     int64_t requestTimeNs;
     int64_t flushTimeNs;
+    bool isBufferNeedRealloc = false;
 };
 
 struct BufferSlot {
@@ -112,7 +113,7 @@ public:
                         sptr<SyncFence> fence, const BufferFlushConfigWithDamages &config);
 
     GSError DoFlushBuffer(uint32_t sequence, sptr<BufferExtraData> bedata,
-        sptr<SyncFence> fence, const BufferFlushConfigWithDamages &config);
+        sptr<SyncFence> fence, const BufferFlushConfigWithDamages& config, bool& isNeedCallConsumerListener);
 
     GSError GetLastFlushedBuffer(sptr<SurfaceBuffer>& buffer, sptr<SyncFence>& fence,
         float matrix[16], uint32_t matrixSize, bool isUseNewMatrix, bool needRecordSequence = false);
@@ -168,6 +169,7 @@ public:
     GraphicTransformType GetTransform() const;
 
     GSError SetBufferHold(bool hold);
+    GSError SetBufferReallocFlag(bool flag);
     GSError SetBufferName(const std::string &bufferName);
     inline bool IsBufferHold()
     {
@@ -256,10 +258,13 @@ public:
     GSError SetLppDrawSource(bool isShbSource, bool isRsSource);
     GSError AcquireLppBuffer(
         sptr<SurfaceBuffer> &buffer, sptr<SyncFence> &fence, int64_t &timestamp, std::vector<Rect> &damages);
+    GSError SetDropBufferMode(bool enableDrop);
+    GSError SetAlphaType(GraphicAlphaType alphaType);
+    GSError GetAlphaType(GraphicAlphaType &alphaType);
     GSError SetIsPriorityAlloc(bool isPriorityAlloc);
 private:
-    GSError AllocBuffer(sptr<SurfaceBuffer>& buffer, const BufferRequestConfig &config,
-        std::unique_lock<std::mutex> &lock);
+    GSError AllocBuffer(sptr<SurfaceBuffer>& buffer, const sptr<SurfaceBuffer>& previousBuffer,
+        const BufferRequestConfig& config, std::unique_lock<std::mutex>& lock);
     void DeleteBufferInCache(uint32_t sequence, std::unique_lock<std::mutex> &lock);
 
     uint32_t GetUsedSize();
@@ -309,7 +314,7 @@ private:
         const sptr<SyncFence> &fence, const BufferFlushConfigWithDamages &config, std::unique_lock<std::mutex> &lock);
     GSError CheckBufferQueueCacheLocked(uint32_t sequence);
     GSError DoFlushBufferLocked(uint32_t sequence, sptr<BufferExtraData> bedata,
-        sptr<SyncFence> fence, const BufferFlushConfigWithDamages &config, std::unique_lock<std::mutex> &lock);
+        sptr<SyncFence> fence, const BufferFlushConfigWithDamages& config, std::unique_lock<std::mutex>& lock);
     GSError RequestBufferLocked(const BufferRequestConfig &config, sptr<BufferExtraData> &bedata,
         struct IBufferProducer::RequestBufferReturnValue &retval, std::unique_lock<std::mutex> &lock);
     GSError SetupNewBufferLocked(sptr<SurfaceBuffer> &buffer, sptr<BufferExtraData> &bedata,
@@ -399,6 +404,9 @@ private:
     int64_t lastConsumeTime_ = 0;
     uint32_t maxQueueSize_ = 0;
     bool isActiveGame_ = false;
+    bool isDropMode_ = false;
+    bool isFirstSetDropModeOpen_ = false;
+    GraphicAlphaType alphaType_ = GraphicAlphaType::GRAPHIC_ALPHATYPE_PREMUL;
     bool isPriorityAlloc_ = false;
 };
 }; // namespace OHOS

@@ -325,7 +325,7 @@ GSError BufferQueue::SetupNewBufferLocked(sptr<SurfaceBuffer> &buffer, sptr<Buff
     BufferRequestConfig &updateConfig, const BufferRequestConfig &config,
     struct IBufferProducer::RequestBufferReturnValue &retval, std::unique_lock<std::mutex> &lock)
 {
-    GSError ret = AllocBuffer(buffer, updateConfig, lock);
+    GSError ret = AllocBuffer(buffer, nullptr, updateConfig, lock);
     if (ret == GSERROR_OK) {
         AddDeletingBuffersLocked(retval.deletingBuffers);
         SetSurfaceBufferHebcMetaLocked(buffer);
@@ -448,10 +448,22 @@ bool BufferQueue::CheckProducerCacheListLocked()
 GSError BufferQueue::ReallocBufferLocked(const BufferRequestConfig &config,
     struct IBufferProducer::RequestBufferReturnValue &retval, std::unique_lock<std::mutex> &lock)
 {
+    bool isBufferNeedRealloc = false;
+    auto mapIter = bufferQueueCache_.find(retval.sequence);
+    if (mapIter != bufferQueueCache_.end()) {
+        isBufferNeedRealloc = mapIter->second.isBufferNeedRealloc;
+    }
+
     DeleteBufferInCacheNoWaitForAllocatingState(retval.sequence);
 
     sptr<SurfaceBuffer> buffer = nullptr;
-    auto sret = AllocBuffer(buffer, config, lock);
+    GSError sret = GSERROR_OK;
+    if (isBufferNeedRealloc) {
+        sret = AllocBuffer(buffer, retval.buffer, config, lock);
+    } else {
+        sret = AllocBuffer(buffer, nullptr, config, lock);
+    }
+
     if (sret != GSERROR_OK) {
         BLOGE("AllocBuffer failed: %{public}d, uniqueId: %{public}" PRIu64 ".", sret, uniqueId_);
         return sret;
@@ -660,12 +672,14 @@ GSError BufferQueue::FlushBuffer(uint32_t sequence, sptr<BufferExtraData> bedata
         CancelBuffer(sequence, bedata);
         return SURFACE_ERROR_CONSUMER_UNREGISTER_LISTENER;
     }
-
-    sret = DoFlushBuffer(sequence, bedata, fence, config);
+    bool isNeedCallConsumerListener = true;
+    sret = DoFlushBuffer(sequence, bedata, fence, config, isNeedCallConsumerListener);
     if (sret != GSERROR_OK) {
         return sret;
     }
-    CallConsumerListener();
+    if (isNeedCallConsumerListener) {
+        CallConsumerListener();
+    }
 
     if (wpCSurfaceDelegator_ != nullptr) {
         sret = DelegatorQueueBuffer(sequence, fence);
@@ -742,8 +756,8 @@ GSError BufferQueue::ReleaseLastFlushedBuffer(uint32_t sequence)
     return GSERROR_OK;
 }
 
-GSError BufferQueue::DoFlushBufferLocked(uint32_t sequence, sptr<BufferExtraData> bedata,
-    sptr<SyncFence> fence, const BufferFlushConfigWithDamages &config, std::unique_lock<std::mutex> &lock)
+GSError BufferQueue::DoFlushBufferLocked(uint32_t sequence, sptr<BufferExtraData> bedata, sptr<SyncFence> fence,
+    const BufferFlushConfigWithDamages& config, std::unique_lock<std::mutex>& lock)
 {
     auto mapIter = bufferQueueCache_.find(sequence);
     if (mapIter == bufferQueueCache_.end()) {
@@ -799,7 +813,7 @@ GSError BufferQueue::DoFlushBufferLocked(uint32_t sequence, sptr<BufferExtraData
 }
 
 GSError BufferQueue::DoFlushBuffer(uint32_t sequence, sptr<BufferExtraData> bedata,
-    sptr<SyncFence> fence, const BufferFlushConfigWithDamages &config)
+    sptr<SyncFence> fence, const BufferFlushConfigWithDamages& config, bool& isNeedCallConsumerListener)
 {
     SURFACE_TRACE_NAME_FMT("DoFlushBuffer name: %s queueId: %" PRIu64 " seq: %u",
         name_.c_str(), uniqueId_, sequence);
@@ -811,10 +825,16 @@ GSError BufferQueue::DoFlushBuffer(uint32_t sequence, sptr<BufferExtraData> beda
             std::chrono::steady_clock::now().time_since_epoch()).count();
     }
     auto ret = DoFlushBufferLocked(sequence, bedata, fence, config, lock);
-    if (ret == GSERROR_OK && isActiveGame_) {
-        endTimeNs = std::chrono::duration_cast<std::chrono::nanoseconds>(
-            std::chrono::steady_clock::now().time_since_epoch()).count();
-        bufferQueueCache_[sequence].flushTimeNs = endTimeNs - startTimeNs;
+    if (ret == GSERROR_OK) {
+        if (isActiveGame_) {
+            endTimeNs = std::chrono::duration_cast<std::chrono::nanoseconds>(
+                std::chrono::steady_clock::now().time_since_epoch()).count();
+            bufferQueueCache_[sequence].flushTimeNs = endTimeNs - startTimeNs;
+        }
+        if ((isDropMode_ && dirtyList_.size() != 1) && !isFirstSetDropModeOpen_) {
+            isNeedCallConsumerListener = false;
+        }
+        isFirstSetDropModeOpen_ = false;
     }
     return ret;
 }
@@ -1108,7 +1128,7 @@ GSError BufferQueue::ReleaseBufferLocked(BufferElement &bufferElement, const spt
     return GSERROR_OK;
 }
 
-GSError BufferQueue::AllocBuffer(sptr<SurfaceBuffer> &buffer,
+GSError BufferQueue::AllocBuffer(sptr<SurfaceBuffer> &buffer, const sptr<SurfaceBuffer>& previousBuffer,
     const BufferRequestConfig &config, std::unique_lock<std::mutex> &lock)
 {
     sptr<SurfaceBuffer> bufferImpl = new SurfaceBufferImpl();
@@ -1119,7 +1139,7 @@ GSError BufferQueue::AllocBuffer(sptr<SurfaceBuffer> &buffer,
     int32_t connectedPid = connectedPid_;
     isAllocatingBuffer_ = true;
     lock.unlock();
-    GSError ret = bufferImpl->Alloc(config);
+    GSError ret = bufferImpl->Alloc(config, previousBuffer);
     lock.lock();
     isAllocatingBuffer_ = false;
     isAllocatingBufferCon_.notify_all();
@@ -1881,6 +1901,15 @@ GSError BufferQueue::SetBufferHold(bool hold)
 {
     std::unique_lock<std::mutex> lock(mutex_);
     isBufferHold_ = hold;
+    return GSERROR_OK;
+}
+
+GSError BufferQueue::SetBufferReallocFlag(bool flag)
+{
+    std::unique_lock<std::mutex> lock(mutex_);
+    for (auto mapIter = bufferQueueCache_.begin(); mapIter != bufferQueueCache_.end(); ++mapIter) {
+        mapIter->second.isBufferNeedRealloc = flag;
+    }
     return GSERROR_OK;
 }
 
@@ -2715,6 +2744,35 @@ GSError BufferQueue::SetLppDrawSource(bool isShbSource, bool isRsSource)
     }
     lppSlotInfo_->isStopShbDraw = !isShbSource;
     isRsDrawLpp_ = isRsSource;
+    return GSERROR_OK;
+}
+
+GSError BufferQueue::SetDropBufferMode(bool enableDrop)
+{
+    std::lock_guard<std::mutex> lockGuard(mutex_);
+    isDropMode_ = enableDrop;
+    if (enableDrop) {
+        isFirstSetDropModeOpen_ = true;
+    }
+    return GSERROR_OK;
+}
+
+GSError BufferQueue::SetAlphaType(GraphicAlphaType alphaType)
+{
+    if (alphaType < GraphicAlphaType::GRAPHIC_ALPHATYPE_UNKNOWN ||
+        alphaType > GraphicAlphaType::GRAPHIC_ALPHATYPE_UNPREMUL) {
+        BLOGE("Set alpha Type: %{public}d failed", alphaType);
+        return GSERROR_INVALID_ARGUMENTS;
+    }
+    std::lock_guard<std::mutex> lockGuard(mutex_);
+    alphaType_ = alphaType;
+    return GSERROR_OK;
+}
+
+GSError BufferQueue::GetAlphaType(GraphicAlphaType &alphaType)
+{
+    std::lock_guard<std::mutex> lockGuard(mutex_);
+    alphaType = alphaType_;
     return GSERROR_OK;
 }
 

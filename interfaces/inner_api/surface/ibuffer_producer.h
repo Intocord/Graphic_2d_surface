@@ -99,6 +99,11 @@ public:
 
     virtual GSError SetScalingMode(uint32_t sequence, ScalingMode scalingMode) = 0;
     virtual GSError SetBufferHold(bool hold) = 0;
+    virtual GSError SetBufferReallocFlag(bool flag)
+    {
+        (void)flag;
+        return SURFACE_ERROR_NOT_SUPPORT;
+    }
     virtual GSError SetBufferName(const std::string &bufferName)
     {
         (void)bufferName;
@@ -233,6 +238,11 @@ public:
         (void)state;
         return SURFACE_ERROR_NOT_SUPPORT;
     }
+    virtual GSError SetAlphaType(GraphicAlphaType alphaType)
+    {
+        (void)alphaType;
+        return SURFACE_ERROR_NOT_SUPPORT;
+    }
     DECLARE_INTERFACE_DESCRIPTOR(u"surf.IBufferProducer");
 
 protected:
@@ -299,6 +309,8 @@ protected:
         BUFFER_PRODUCER_UNREGISTER_PROPERTY_LISTENER,
         BUFFER_PRODUCER_PRE_ALLOC_BUFFERS,
         BUFFER_PRODUCER_SET_LPP_FD,
+        BUFFER_PRODUCER_BUFFER_REALLOC_FLAG,
+        BUFFER_PRODUCER_SET_ALPHA_TYPE,
     };
 };
 } // namespace OHOS

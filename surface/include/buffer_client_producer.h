@@ -83,6 +83,7 @@ public:
 
     GSError SetScalingMode(uint32_t sequence, ScalingMode scalingMode) override;
     GSError SetBufferHold(bool hold) override;
+    GSError SetBufferReallocFlag(bool flag) override;
     GSError SetBufferName(const std::string &bufferName) override;
 
     GSError SetMetaData(uint32_t sequence, const std::vector<GraphicHDRMetaData> &metaData) override;
@@ -127,6 +128,7 @@ public:
     GSError DisconnectStrictly() override;
     GSError PreAllocBuffers(const BufferRequestConfig &config, uint32_t allocBufferCount) override;
     GSError SetLppShareFd(int fd, bool state) override;
+    GSError SetAlphaType(GraphicAlphaType alphaType) override;
 private:
     GSError MessageVariables(MessageParcel &arg);
     GSError SendRequest(uint32_t command, MessageParcel &arg, MessageParcel &reply, MessageOption &opt);

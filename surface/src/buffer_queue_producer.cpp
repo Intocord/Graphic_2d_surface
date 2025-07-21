@@ -106,6 +106,8 @@ const std::map<uint32_t, std::function<int32_t(BufferQueueProducer *that, Messag
     BUFFER_PRODUCER_API_FUNC_PAIR(BUFFER_PRODUCER_UNREGISTER_PROPERTY_LISTENER, UnRegisterPropertyListenerRemote),
     BUFFER_PRODUCER_API_FUNC_PAIR(BUFFER_PRODUCER_PRE_ALLOC_BUFFERS, PreAllocBuffersRemote),
     BUFFER_PRODUCER_API_FUNC_PAIR(BUFFER_PRODUCER_SET_LPP_FD, SetLppShareFdRemote),
+    BUFFER_PRODUCER_API_FUNC_PAIR(BUFFER_PRODUCER_BUFFER_REALLOC_FLAG, SetBufferReallocFlagRemote),
+    BUFFER_PRODUCER_API_FUNC_PAIR(BUFFER_PRODUCER_SET_ALPHA_TYPE, SetAlphaTypeRemote),
 };
 
 BufferQueueProducer::BufferQueueProducer(sptr<BufferQueue> bufferQueue)
@@ -791,6 +793,17 @@ int32_t BufferQueueProducer::SetBufferHoldRemote(MessageParcel &arguments, Messa
     return ERR_NONE;
 }
 
+int32_t BufferQueueProducer::SetBufferReallocFlagRemote(MessageParcel &arguments, MessageParcel &reply,
+                                                        MessageOption &option)
+{
+    bool flag = arguments.ReadBool();
+    GSError sRet = SetBufferReallocFlag(flag);
+    if (!reply.WriteInt32(sRet)) {
+        return IPC_STUB_WRITE_PARCEL_ERR;
+    }
+    return ERR_NONE;
+}
+
 int32_t BufferQueueProducer::SetBufferNameRemote(MessageParcel &arguments, MessageParcel &reply, MessageOption &option)
 {
     std::string bufferName = arguments.ReadString();
@@ -1157,6 +1170,18 @@ int32_t BufferQueueProducer::SetFixedRotationRemote(MessageParcel &arguments,
 {
     int32_t fixedRotation = arguments.ReadInt32();
     auto ret = SetFixedRotation(fixedRotation);
+    if (!reply.WriteInt32(static_cast<int32_t>(ret))) {
+        return IPC_STUB_WRITE_PARCEL_ERR;
+    }
+
+    return ERR_NONE;
+}
+
+int32_t BufferQueueProducer::SetAlphaTypeRemote(MessageParcel &arguments,
+    MessageParcel &reply, MessageOption &option)
+{
+    GraphicAlphaType alphaType = static_cast<GraphicAlphaType>(arguments.ReadInt32());
+    auto ret = SetAlphaType(alphaType);
     if (!reply.WriteInt32(static_cast<int32_t>(ret))) {
         return IPC_STUB_WRITE_PARCEL_ERR;
     }
@@ -1708,6 +1733,14 @@ GSError BufferQueueProducer::SetBufferHold(bool hold)
     return bufferQueue_->SetBufferHold(hold);
 }
 
+GSError BufferQueueProducer::SetBufferReallocFlag(bool flag)
+{
+    if (bufferQueue_ == nullptr) {
+        return GSERROR_INVALID_ARGUMENTS;
+    }
+    return bufferQueue_->SetBufferReallocFlag(flag);
+}
+
 GSError BufferQueueProducer::SetBufferName(const std::string &bufferName)
 {
     if (bufferQueue_ == nullptr) {
@@ -1907,5 +1940,13 @@ GSError BufferQueueProducer::SetLppShareFd(int fd, bool state)
         return SURFACE_ERROR_UNKOWN;
     }
     return bufferQueue_->SetLppShareFd(fd, state);
+}
+
+GSError BufferQueueProducer::SetAlphaType(GraphicAlphaType alphaType)
+{
+    if (bufferQueue_ == nullptr) {
+        return SURFACE_ERROR_UNKOWN;
+    }
+    return bufferQueue_->SetAlphaType(alphaType);
 }
 }; // namespace OHOS
