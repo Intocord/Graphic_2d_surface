@@ -744,6 +744,15 @@ public:
      * {@link GSERROR_INVALID_ARGUMENTS} 40001000 - Param invalid.
      */
     GSError SetLppDrawSource(bool isShbSource, bool isRsSource) override;
+    /**
+     * @brief Sets whether alloc takes priority over reuse when request buffer
+     * @param isPriorityAlloc [in] Flag indicating whether alloc takes priority over reuse when request buffer:
+     *             - true: Alloc takes priority over reuse
+     *             - false: Reuse takes priority over alloc
+     * @return {@link GSERROR_OK} 0 - Success.
+     * {@link SURFACE_ERROR_UNKOWN} 50002000 - Inner error.
+     */
+    GSError SetIsPriorityAlloc(bool isPriorityAlloc) override;
 
 private:
     std::map<std::string, std::string> userData_;

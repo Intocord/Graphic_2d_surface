@@ -1911,4 +1911,22 @@ HWTEST_F(BufferQueueTest, SetLppDrawSource001, TestSize.Level0)
     tmpBq->lppSkipCount_ = 0;
     ASSERT_EQ(tmpBq->SetLppDrawSource(isShbDrawLpp, isRsDrawLpp), OHOS::GSERROR_OK);
 }
+
+/*
+ * Function: SetIsPriorityAlloc
+ * Type: Function
+ * Rank: Important(2)
+ * EnvConditions: N/A
+ * CaseDescription: 1. call SetIsPriorityAlloc and check value
+ */
+HWTEST_F(BufferQueueTest, SetIsPriorityAlloc001, TestSize.Level0)
+{
+    BufferQueue *bqTmp = new BufferQueue("testTmp");
+    ASSERT_EQ(bqTmp->SetQueueSize(1), GSERROR_OK);
+
+    bqTmp->SetIsPriorityAlloc(true);
+    ASSERT_EQ(bqTmp->isPriorityAlloc_, true);
+    bqTmp = nullptr;
+    bqTmp->SetIsPriorityAlloc(false);
+}
 }

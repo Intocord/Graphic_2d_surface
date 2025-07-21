@@ -256,6 +256,7 @@ public:
     GSError SetLppDrawSource(bool isShbSource, bool isRsSource);
     GSError AcquireLppBuffer(
         sptr<SurfaceBuffer> &buffer, sptr<SyncFence> &fence, int64_t &timestamp, std::vector<Rect> &damages);
+    GSError SetIsPriorityAlloc(bool isPriorityAlloc);
 private:
     GSError AllocBuffer(sptr<SurfaceBuffer>& buffer, const BufferRequestConfig &config,
         std::unique_lock<std::mutex> &lock);
@@ -398,6 +399,7 @@ private:
     int64_t lastConsumeTime_ = 0;
     uint32_t maxQueueSize_ = 0;
     bool isActiveGame_ = false;
+    bool isPriorityAlloc_ = false;
 };
 }; // namespace OHOS
 

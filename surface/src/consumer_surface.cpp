@@ -781,4 +781,12 @@ GSError ConsumerSurface::SetLppDrawSource(bool isShbSource, bool isRsSource)
     }
     return consumer_->SetLppDrawSource(isShbSource, isRsSource);
 }
+
+GSError ConsumerSurface::SetIsPriorityAlloc(bool isPriorityAlloc)
+{
+    if (consumer_ == nullptr) {
+        return SURFACE_ERROR_UNKOWN;
+    }
+    return consumer_->SetIsPriorityAlloc(isPriorityAlloc);
+}
 } // namespace OHOS

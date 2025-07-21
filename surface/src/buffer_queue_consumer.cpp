@@ -427,4 +427,12 @@ GSError BufferQueueConsumer::SetLppDrawSource(bool isShbSource, bool isRsSource)
     }
     return bufferQueue_->SetLppDrawSource(isShbSource, isRsSource);
 }
+
+GSError BufferQueueConsumer::SetIsPriorityAlloc(bool isPriorityAlloc)
+{
+    if (bufferQueue_ == nullptr) {
+        return SURFACE_ERROR_UNKOWN;
+    }
+    return bufferQueue_->SetIsPriorityAlloc(isPriorityAlloc);
+}
 } // namespace OHOS
