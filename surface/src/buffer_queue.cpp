@@ -965,7 +965,7 @@ GSError BufferQueue::AcquireBuffer(IConsumerSurface::AcquireBufferReturnValue &r
     ReleaseDropBuffers(dropBuffers);
     return AcquireBuffer(returnValue.buffer, returnValue.fence, returnValue.timestamp, returnValue.damages);
 }
-
+// test
 GSError BufferQueue::AcquireBuffer(IConsumerSurface::AcquireBufferReturnValue &returnValue)
 {
     std::lock_guard<std::mutex> lockGuard(mutex_);
