@@ -736,6 +736,16 @@ public:
      */
     GSError SetIsActiveGame(bool isActiveGame) override;
     /**
+     * @brief ANCONativeNode transaction OnComplete
+     * 
+     * @param buffer [in] the need transactionOnComplete buffer.
+     * @param previoutReleaseFence [in] the previout releaseFence.
+     * @return {@link GSERROR_OK} 0 - Success.
+     * {@link SURFACE_ERROR_UNKOWN} 50002000 - Inner error.
+     */
+    GSError AncoTransactionOnComplete(
+        const sptr<SurfaceBuffer>& buffer, const sptr<SyncFence>& previousReleaseFence) override;
+    /**
      * @brief Set the playback source for Lpp video
      *
      * @param isShbSource [in] sensorhub sends video source

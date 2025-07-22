@@ -259,4 +259,23 @@ HWTEST_F(BufferQueueConsumerTest, AcqRel001, Function | MediumTest | Level2)
     ret = bqc->ReleaseBuffer(retval.buffer, releaseFence);
     ASSERT_EQ(ret, OHOS::GSERROR_OK);
 }
+
+/* Function: AncoTransactionOnComplete
+ * Type: Function
+ * Rank: Important(2)
+ * EnvConditions: N/A
+ * CaseDescription: 1. call AncoTransactionOnComplete
+ *                  2. check ret
+ */
+HWTEST_F(BufferQueueConsumerTest, AncoTransactionOnComplete001, TestSize.Level0)
+{
+    sptr<SurfaceBuffer> buffer = nullptr;
+    sptr<BufferQueue> bufferqueue = nullptr;
+    auto bqcTmp = new BufferQueueConsumer(bufferqueue);
+    GSError ret = bqcTmp->AncoTransactionOnComplete(buffer, nullptr);
+    ASSERT_EQ(ret, OHOS::SURFACE_ERROR_UNKOWN);
+    ret = bqc->AncoTransactionOnComplete(buffer, nullptr);
+    ASSERT_EQ(ret, OHOS::GSERROR_INVALID_ARGUMENTS);
+    bqcTmp = nullptr;
+}
 }

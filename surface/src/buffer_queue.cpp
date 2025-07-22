@@ -2620,6 +2620,28 @@ GSError BufferQueue::SetIsActiveGame(bool isActiveGame)
     return GSERROR_OK;
 }
 
+GSError BufferQueue::AncoTransactionOnComplete(
+    const sptr<SurfaceBuffer>& buffer, const sptr<SyncFence>& previousReleaseFence)
+{
+    if (buffer == nullptr) {
+        return GSERROR_INVALID_ARGUMENTS;
+    }
+    sptr<IProducerListener> listenerBackup;
+    {
+        std::lock_guard<std::mutex> lockGuard(producerListenerMutex_);
+        listenerBackup = producerListenerBackup_;
+    }
+    if (listenerBackup != nullptr) {
+        SURFACE_TRACE_NAME_FMT("AncoTransactionOnComplete sequence: %u", buffer->GetSeqNum());
+        GSError ret = listenerBackup->OnBufferReleasedWithFence(buffer, previousReleaseFence);
+        if (ret != GSERROR_OK) {
+            BLOGE("seq: %{public}u, OnBufferReleasedWithFence failed, uniqueId: %{public}" PRIu64 ".",
+                buffer->GetSeqNum(), uniqueId_);
+        }
+    }
+    return GSERROR_OK;
+}
+
 GSError BufferQueue::AcquireLppBuffer(
     sptr<SurfaceBuffer> &buffer, sptr<SyncFence> &fence, int64_t &timestamp, std::vector<Rect> &damages)
 {

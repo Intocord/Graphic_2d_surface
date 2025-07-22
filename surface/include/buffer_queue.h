@@ -254,6 +254,7 @@ public:
     GSError ReleaseBuffer(uint32_t sequence, const sptr<SyncFence> &fence);
     GSError ReleaseBufferLocked(BufferElement &ele, const sptr<SyncFence> &fence, std::unique_lock<std::mutex> &lock);
     GSError SetIsActiveGame(bool isActiveGame);
+    GSError AncoTransactionOnComplete(const sptr<SurfaceBuffer>& buffer, const sptr<SyncFence>& previousReleaseFence);
     GSError SetLppShareFd(int fd, bool state);
     GSError SetLppDrawSource(bool isShbSource, bool isRsSource);
     GSError AcquireLppBuffer(
