@@ -97,6 +97,7 @@ public:
     GSError GetMaxQueueSize(uint32_t &queueSize) const;
     GSError ReleaseBuffer(uint32_t sequence, const sptr<SyncFence> &fence);
     GSError SetIsActiveGame(bool isActiveGame);
+    GSError ANCOTransactionOnComplete(const sptr<SurfaceBuffer>& buffer, const sptr<SyncFence>& previousReleaseFence);
     GSError SetLppDrawSource(bool isShbSource, bool isRsSource);
     GSError SetDropBufferMode(bool enableDrop);
     GSError GetAlphaType(GraphicAlphaType &alphaType);

@@ -774,6 +774,16 @@ GSError ConsumerSurface::GetMaxQueueSize(uint32_t &queueSize) const
     }
     return consumer_->GetMaxQueueSize(queueSize);
 }
+
+GSError ConsumerSurface::ANCOTransactionOnComplete(
+    const sptr<SurfaceBuffer>& buffer, const sptr<SyncFence>& previousReleaseFence)
+{
+    if (buffer == nullptr || consumer_ == nullptr) {
+        return SURFACE_ERROR_UNKOWN;
+    }
+    return consumer_->ANCOTransactionOnComplete(buffer, previousReleaseFence);
+}
+
 GSError ConsumerSurface::SetLppDrawSource(bool isShbSource, bool isRsSource)
 {
     if (consumer_ == nullptr) {

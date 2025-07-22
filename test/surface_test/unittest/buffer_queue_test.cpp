@@ -482,4 +482,35 @@ HWTEST_F(BufferQueueTest, SetDesiredPresentTimestampAndUiTimestamp001, Function 
     ret = bq->CancelBuffer(retval.sequence, bedata);
     ASSERT_EQ(ret, OHOS::GSERROR_OK);
 }
+
+/* Function: ANCOTransactionOnComplete
+ * Type: Function
+ * Rank: Important(2)
+ * EnvConditions: N/A
+ * CaseDescription: 1. call ANCOTransactionOnComplete and check value
+ */
+HWTEST_F(BufferQueueTest, ANCOTransactionOnComplete001, TestSize.Level0)
+{
+    sptr<SurfaceBuffer> buffer = nullptr;
+    sptr<SyncFence> previousReleaseFence = SyncFence::INVALID_FENCE;
+    auto ret = bq->ANCOTransactionOnComplete(buffer, previousReleaseFence);
+    ASSERT_EQ(ret, OHOS::GSERROR_INVALID_ARGUMENTS);
+    buffer = SurfaceBuffer::Create();
+    ret = bq->ANCOTransactionOnComplete(buffer, previousReleaseFence);
+    ASSERT_EQ(ret, OHOS::GSERROR_OK);
+    sptr<IProducerListener> listener = new BufferReleaseProducerListener(nullptr, nullptr);
+    bq->RegisterProducerReleaseListenerBackup(listener);
+    ret = bq->ANCOTransactionOnComplete(buffer, previousReleaseFence);
+    ASSERT_EQ(ret, OHOS::GSERROR_OK);
+    bq->UnRegisterProducerReleaseListenerBackup();
+    auto releaseBufferCallBack = [] (const sptr<SurfaceBuffer>& buffer,
+        const sptr<SyncFence>& fence) -> GSError {
+        return OHOS::GSERROR_OK;
+    };
+    listener = new BufferReleaseProducerListener(nullptr, releaseBufferCallBack);
+    bq->RegisterProducerReleaseListenerBackup(listener);
+    ret = bq->ANCOTransactionOnComplete(buffer, previousReleaseFence);
+    ASSERT_EQ(ret, OHOS::GSERROR_OK);
+    buffer = nullptr;
+}
 }

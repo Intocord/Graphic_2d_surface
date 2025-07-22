@@ -376,6 +376,13 @@ public:
         (void)isActiveGame;
         return SURFACE_ERROR_NOT_SUPPORT;
     }
+    virtual GSError ANCOTransactionOnComplete(
+        const sptr<SurfaceBuffer>& buffer, const sptr<SyncFence>& previousReleaseFence)
+    {
+        (void)buffer;
+        (void)previousReleaseFence;
+        return GSERROR_NOT_SUPPORT;
+    }
     virtual GSError SetLppDrawSource(bool isShbSource, bool isRsSource)
     {
         (void)isShbSource;
