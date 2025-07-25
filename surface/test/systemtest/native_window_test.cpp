@@ -1133,4 +1133,50 @@ HWTEST_F(NativeWindowTest, OH_NativeWindow_NativeWindowSetFormat001, TestSize.Le
         EXPECT_EQ(bufferHandle->format, format);
     }
 }
+
+/*
+ * CaseDescription: 1. preSetup: create native window
+ *                  2. operation: set native window is nullptr and request buffer
+ *                  3. result: The requested buffer format attribute is NATIVEBUFFER_PIXEL_FMT_RGBA16_FLOAT,
+ *                     and NATIVEBUFFER_PIXEL_FMT_RGBA16_FLOAT equal GRAPHIC_PIXEL_FMT_RGBA16_FLOAT
+ */
+HWTEST_F(NativeWindowTest, OH_NativeWindow_NativeWindowRequestBuffer001, TestSize.Level0)
+{
+    // preSetup
+    sptr<IConsumerSurface> cSurface = IConsumerSurface::Create("SurfaceB");
+    cSurface->RegisterConsumerListener(new OnBufferAvailableTest());
+    auto producer = cSurface->GetProducer();
+    sptr<Surface> pSurface = Surface::CreateSurfaceAsProducer(producer);
+    EXPECT_NE(pSurface, nullptr);
+    NativeWindow *nativeWindowNew = OH_NativeWindow_CreateNativeWindow(&pSurface);
+    int32_t code = SET_BUFFER_GEOMETRY;
+    int32_t height = 0x100;
+    int32_t width = 0x100;
+    OH_NativeWindow_NativeWindowHandleOpt(nativeWindowNew, code, height, width);
+
+    // operation
+    code = SET_FORMAT;
+    int32_t format = 10;
+    EXPECT_EQ(NATIVEBUFFER_PIXEL_FMT_RGBA16_FLOAT - GRAPHIC_PIXEL_FMT_RGBA16_FLOAT, 0);
+    OH_NativeWindow_NativeWindowHandleOpt(nativeWindowNew, code, format);
+
+    struct NativeWindowBuffer *nativeWindowBuffer = nullptr;
+    int32_t fenceFd = -1;
+    // window is nullptr
+    auto ret = OH_NativeWindow_NativeWindowRequestBuffer_SDK(nullptr, &nativeWindowBuffer, &fenceFd);
+    EXPECT_EQ(ret, OHOS::SURFACE_ERROR_INVALID_PARAM);
+
+    // window->surface is nullptr
+    NativeWindow *nativeWindowNew1 = new NativeWindow();
+    ret = OH_NativeWindow_NativeWindowRequestBuffer_SDK(nativeWindowNew1, &nativeWindowBuffer, &fenceFd);
+    EXPECT_EQ(ret, OHOS::SURFACE_ERROR_INVALID_PARAM);
+    nativeWindowNew1 = nullptr;
+
+    ret = OH_NativeWindow_NativeWindowRequestBuffer_SDK(nativeWindowNew, &nativeWindowBuffer, &fenceFd);
+    // result
+    if (ret == GSERROR_OK) {
+        auto bufferHandle = OH_NativeWindow_GetBufferHandleFromNative(nativeWindowBuffer);
+        EXPECT_EQ(bufferHandle->format, format);
+    }
+}
 }

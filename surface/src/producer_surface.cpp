@@ -242,6 +242,11 @@ GSError ProducerSurface::AddCacheLocked(sptr<BufferExtraData>& bedataimpl,
             if (fd > 0) {
                 ioctl(fd, DMA_BUF_SET_TYPE, bufferName_.c_str());
             }
+        } else if (isSdkFlag_) {
+            int fd = retval.buffer->GetFileDescriptor();
+            if (fd > 0) {
+                ioctl(fd, DMA_BUF_SET_TYPE, "sdk");
+            }
         }
     } else {
         auto it = bufferProducerCache_.find(retval.sequence);
@@ -1418,5 +1423,12 @@ GSError ProducerSurface::SetAlphaType(GraphicAlphaType alphaType)
         return SURFACE_ERROR_UNKOWN;
     }
     return producer_->SetAlphaType(alphaType);
+}
+
+GSError ProducerSurface::SetIsSdkFlag(bool isSdkFlag)
+{
+    std::lock_guard<std::mutex> lockGuard(mutex_);
+    isSdkFlag_ = isSdkFlag;
+    return SURFACE_ERROR_OK;
 }
 } // namespace OHOS

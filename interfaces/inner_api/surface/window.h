@@ -40,6 +40,7 @@ OHNativeWindowBuffer* CreateNativeWindowBufferFromNativeBuffer(OH_NativeBuffer* 
 void DestroyNativeWindowBuffer(OHNativeWindowBuffer* buffer);
 
 int32_t NativeWindowRequestBuffer(OHNativeWindow *window, OHNativeWindowBuffer **buffer, int *fenceFd);
+int32_t NativeWindowRequestBufferSdk(OHNativeWindow *window, OHNativeWindowBuffer **buffer, int *fenceFd);
 int32_t NativeWindowFlushBuffer(OHNativeWindow *window, OHNativeWindowBuffer *buffer,
     int fenceFd, Region region);
 int32_t GetLastFlushedBuffer(OHNativeWindow *window, OHNativeWindowBuffer **buffer,

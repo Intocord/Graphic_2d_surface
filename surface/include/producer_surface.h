@@ -851,6 +851,14 @@ public:
      * {@link SURFACE_ERROR_UNKNOWN} 50002000 - Inner error.
      */
     GSError SetAlphaType(GraphicAlphaType alphaType) override;
+    /**
+     * @brief Set the isSdkFlag for the surface.
+     *
+     * @param isSdkFlag [in] the sdk type
+     * @return {@link GSERROR_OK} 0 - Success.
+     * {@link SURFACE_ERROR_UNKNOWN} 50002000 - Inner error.
+     */
+    GSError SetIsSdkFlag(bool isSdkFlag) override;
 private:
     GSError PropertyChangeCallback(const SurfaceProperty& property);
     GSError ResetPropertyListenerInner(uint64_t producerId);
@@ -897,6 +905,7 @@ private:
     sptr<SurfaceBuffer> preCacheBuffer_ = nullptr;
     sptr<SurfaceBuffer> mLockedBuffer_ = nullptr;
     Region region_ = {.rects = nullptr, .rectNumber = 0};
+    bool isSdkFlag_ = false;
 };
 } // namespace OHOS
 
