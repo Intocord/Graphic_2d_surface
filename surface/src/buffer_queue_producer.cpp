@@ -1466,6 +1466,13 @@ uint64_t BufferQueueProducer::GetUniqueId()
     return bufferQueue_->GetUniqueId();
 }
 
+uint32_t BufferQueueProducer::GetAvailableBufferCount() const{
+    if (bufferQueue == nullptr) {
+        return 0;
+    }
+    return bufferQueue_->GetAvailableBufferCount();
+}
+
 GSError BufferQueueProducer::CleanCache(bool cleanAll, uint32_t* bufSeqNum)
 {
     if (bufferQueue_ == nullptr) {

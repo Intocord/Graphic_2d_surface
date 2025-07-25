@@ -21,6 +21,9 @@
 #include "surface.h"
 
 namespace OHOS {
+using OnFlushBufferFunc = void (*)(const OHOS::sptr<OHOS::Surface> &);
+using InitSurfaceFunc = void (*)(const OHOS::sptr<OHOS::Surface> &);
+
 class SurfaceUtils {
 public:
     static SurfaceUtils* GetInstance();
@@ -42,6 +45,8 @@ public:
     void* GetNativeWindow(uint64_t uniqueId);
     SurfaceError AddNativeWindow(uint64_t uniqueId, void *nativeWidow);
     SurfaceError RemoveNativeWindow(uint64_t uniqueId);
+    void OnFlushBuffer(const sptr<Surface> &surface);
+    void InitSurface(const sptr<Surface> &surface);
 
 private:
     SurfaceUtils() = default;
@@ -52,6 +57,8 @@ private:
         std::array<float, TRANSFORM_MATRIX_ELE_COUNT> *transformMatrix);
     void ComputeTransformByMatrixV2(GraphicTransformType& transform,
         std::array<float, TRANSFORM_MATRIX_ELE_COUNT> *transformMatrix);
+    void LoadApsFunc();
+    void ReleaseApsFunc();
 
     std::unordered_map<uint64_t, wptr<Surface>> surfaceCache_;
     std::mutex mutex_;
