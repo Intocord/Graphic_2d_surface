@@ -214,6 +214,16 @@ int32_t NativeWindowRequestBuffer(OHNativeWindow *window,
     return OHOS::SURFACE_ERROR_OK;
 }
 
+int32_t NativeWindowRequestBufferNdk(OHNativeWindow *window,
+    OHNativeWindowBuffer **buffer, int *fenceFd)
+{
+    int32_t ret = NativeWindowRequestBuffer(window, buffer, fenceFd);
+    if (ret == OHOS::GSError::SURFACE_ERROR_OK) {
+        window->surface->SetIsNdkFlag(true);
+    }
+    return ret;
+}
+
 int32_t NativeWindowFlushBuffer(OHNativeWindow *window, OHNativeWindowBuffer *buffer,
     int fenceFd, struct Region region)
 {
@@ -1046,6 +1056,7 @@ WEAK_ALIAS(CreateNativeWindowBufferFromSurfaceBuffer, OH_NativeWindow_CreateNati
 WEAK_ALIAS(CreateNativeWindowBufferFromNativeBuffer, OH_NativeWindow_CreateNativeWindowBufferFromNativeBuffer);
 WEAK_ALIAS(DestroyNativeWindowBuffer, OH_NativeWindow_DestroyNativeWindowBuffer);
 WEAK_ALIAS(NativeWindowRequestBuffer, OH_NativeWindow_NativeWindowRequestBuffer);
+WEAK_ALIAS(NativeWindowRequestBufferNdk, OH_NativeWindow_NativeWindowRequestBuffer_Ndk);
 WEAK_ALIAS(NativeWindowFlushBuffer, OH_NativeWindow_NativeWindowFlushBuffer);
 WEAK_ALIAS(GetLastFlushedBuffer, OH_NativeWindow_GetLastFlushedBuffer);
 WEAK_ALIAS(NativeWindowAttachBuffer, OH_NativeWindow_NativeWindowAttachBuffer);
