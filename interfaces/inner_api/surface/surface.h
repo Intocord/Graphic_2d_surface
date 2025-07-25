@@ -632,6 +632,11 @@ public:
         (void)alphaType;
         return SURFACE_ERROR_NOT_SUPPORT;
     }
+    virtual GSError SetIsNdkFlag(bool isSdkFlag)
+    {
+        (void)isSdkFlag;
+        return SURFACE_ERROR_NOT_SUPPORT;
+    }
 protected:
     Surface() = default;
 };
