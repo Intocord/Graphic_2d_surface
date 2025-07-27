@@ -1410,6 +1410,13 @@ uint32_t BufferQueueProducer::GetQueueSize()
     return bufferQueue_->GetQueueSize();
 }
 
+uint32_t BufferQueueProducer::GetAvailableBufferCount() const{
+    if (bufferQueue == nullptr) {
+        return 0;
+    }
+    return bufferQueue_->GetAvailableBufferCount();
+}
+
 GSError BufferQueueProducer::SetQueueSize(uint32_t queueSize)
 {
     if (bufferQueue_ == nullptr) {
