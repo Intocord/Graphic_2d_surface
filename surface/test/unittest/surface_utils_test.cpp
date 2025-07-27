@@ -260,4 +260,77 @@ HWTEST_F(SurfaceUtilsTest, ComputeTransformMatrix002, TestSize.Level0)
     utils->ComputeTransformMatrixV2(matrix, 16, buffer, transform, crop);
     ASSERT_NE(matrix, emptyMatrix);
 }
+/*
+* Function: LoadApsFunc
+* Type: Function
+* Rank: Important(2)
+* EnvConditions: N/A
+* CaseDescription: load APS Func
+*/
+HWTEST_F(SurfaceUtilsTest, LoadApsFunc001, TestSize.Level0)
+{
+    utils->apsHandle_ = nullptr;
+    utils->LoadApsFunc();
+    ASSERT_NE(utils, nullptr);
+
+    utils->apsHandle_ = new int;
+    utils->LoadApsFunc();
+    ASSERT_NE(utils, nullptr);
+}
+
+/*
+* Function: InitSurface
+* Type: Function
+* Rank: Important(2)
+* EnvConditions: N/A
+* CaseDescription: notify Aps InitSurface
+*/
+HWTEST_F(SurfaceUtilsTest, InitSurface001, TestSize.Level0)
+{
+    utils->apsHandle_ = new int;
+    utils->initSurfaceFunc_ = nullptr;
+    utils->InitSurface(psurface1);
+    ASSERT_NE(utils->apsHandle_, nullptr);
+
+    utils->initSurfaceFunc_ = [](const sptr<Surface> &surface) {};
+    utils->InitSurface(psurface1);
+    ASSERT_NE(utils->apsHandle_, nullptr);
+}
+
+/*
+* Function: OnFlushBuffer
+* Type: Function
+* Rank: Important(2)
+* EnvConditions: N/A
+* CaseDescription: notify APS flush buffer
+*/
+HWTEST_F(SurfaceUtilsTest, OnFlushBuffer001, TestSize.Level0)
+{
+    utils->apsHandle_ = new int;
+    utils->onFlushBufferFunc_ = nullptr;
+    utils->OnFlushBuffer(psurface1);
+    ASSERT_NE(utils->apsHandle_, nullptr);
+
+    utils->onFlushBufferFunc_ = [](const sptr<Surface> &surface) {};
+    utils->OnFlushBuffer(psurface1);
+    ASSERT_NE(utils->apsHandle_, nullptr);
+}
+
+/*
+* Function: ReleaseApsFunc
+* Type: Function
+* Rank: Important(2)
+* EnvConditions: N/A
+* CaseDescription: release aps func
+*/
+HWTEST_F(SurfaceUtilsTest, ReleaseApsFunc, TestSize.Level0)
+{
+    utils->apsHandle_ = nullptr;
+    utils->ReleaseApsFunc();
+    ASSERT_NE(utils->apsHandle_, nullptr);
+
+    uutils->apsHandle_ = new int;
+    utils->ReleaseApsFunc();
+    ASSERT_NE(utils->apsHandle_, nullptr);
+}
 }

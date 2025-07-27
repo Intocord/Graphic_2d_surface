@@ -2177,6 +2177,27 @@ HWTEST_F(ProducerSurfaceTest, RequestBuffersNoListenerTest, Function | MediumTes
 }
 
 /*
+* Function: GetAvailableBufferCount
+* Type: Function
+* Rank: Important(2)
+* EnvConditions: N/A
+* CaseDescription: GetAvailableBufferCount member function test
+*/
+HWTEST_F(ProducerSurfaceTest, GetAvailableBufferCount001, TestSize.level0)
+{
+    sptr<IBufferProducer> producer1 = nullptr;
+    sptr<ProducerSurface> pSurfaceTmp1 = new ProducerSurface(producer1);
+    ASSERT_EQ(pSurfaceTmp1->GetAvailableBufferCount(), 0);
+
+    sptr<IConsumerSurface> cSurfTmp = IConsumerSurface::Create();
+    sptr<IBufferProducer> producer2 = cSurfTmp->GetProducer();
+    sptr<BufferQueueProducer> bufferQueueProducer = static_cast<BufferQueueProducer *>(producer2.GetRefPtr());
+    bufferQueueProducer->bufferQueue_->dirtyList_ = {1, 2, 3, 4, 5};
+    sptr<ProducerSurface> pSurfaceTmp2 = new ProducerSurface(producer2);
+    ASSERT_EQ(pSurfaceTmp2->GetAvailableBufferCount(), bufferQueueProducer->bufferQueue_->dirtyList_.size());
+}
+
+/*
  * Function: ProducerSurfaceParameterNullTest
  * Type: Function
  * Rank: Important(2)

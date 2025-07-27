@@ -851,6 +851,13 @@ public:
      * {@link SURFACE_ERROR_UNKNOWN} 50002000 - Inner error.
      */
     GSError SetAlphaType(GraphicAlphaType alphaType) override;
+    /**
+     * @brief Get the Available Buffer Count from the surface.
+     * 
+     * @return unit32_t The Available Buffer Count of the surface.
+     */
+    unit32_t GetAvailableBufferCount() const override;
+
 private:
     GSError PropertyChangeCallback(const SurfaceProperty& property);
     GSError ResetPropertyListenerInner(uint64_t producerId);
