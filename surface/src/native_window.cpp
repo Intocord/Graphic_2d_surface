@@ -200,9 +200,9 @@ int32_t NativeWindowRequestBuffer(OHNativeWindow *window,
         OHOS::BufferRequestConfig config = windowConfig;
         config.width = requestWidth;
         config.height = requestHeight;
-        ret = window->surface->RequestBuffer(sfbuffer, releaseFence, config);
+        ret = window->surface->RequestBuffer(sfbuffer, releaseFence, config, true);
     } else {
-        ret = window->surface->RequestBuffer(sfbuffer, releaseFence, windowConfig);
+        ret = window->surface->RequestBuffer(sfbuffer, releaseFence, windowConfig, true);
     }
     if (ret != OHOS::GSError::SURFACE_ERROR_OK || sfbuffer == nullptr) {
         BLOGE("RequestBuffer ret:%{public}d, uniqueId: %{public}" PRIu64 ".",

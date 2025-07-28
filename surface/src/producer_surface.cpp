@@ -115,7 +115,7 @@ sptr<IBufferProducer> ProducerSurface::GetProducer() const
 }
 
 GSError ProducerSurface::RequestBufferLocked(sptr<SurfaceBuffer>& buffer,
-    sptr<SyncFence>& fence, BufferRequestConfig& config)
+    sptr<SyncFence>& fence, BufferRequestConfig& config, bool isSdkFlag)
 {
     if (producer_ == nullptr) {
         return GSERROR_INVALID_ARGUMENTS;
@@ -143,7 +143,7 @@ GSError ProducerSurface::RequestBufferLocked(sptr<SurfaceBuffer>& buffer,
         return ret;
     }
     isDisconnected_ = false;
-    AddCacheLocked(bedataimpl, retval, config);
+    AddCacheLocked(bedataimpl, retval, config, isSdkFlag);
     buffer = retval.buffer;
     fence = retval.fence;
 
@@ -159,10 +159,10 @@ GSError ProducerSurface::RequestBufferLocked(sptr<SurfaceBuffer>& buffer,
 }
 
 GSError ProducerSurface::RequestBuffer(sptr<SurfaceBuffer>& buffer,
-                                       sptr<SyncFence>& fence, BufferRequestConfig& config)
+                                       sptr<SyncFence>& fence, BufferRequestConfig& config, bool isSdkFlag)
 {
     std::lock_guard<std::mutex> lockGuard(mutex_);
-    return RequestBufferLocked(buffer, fence, config);
+    return RequestBufferLocked(buffer, fence, config, isSdkFlag);
 }
 
 GSError ProducerSurface::SetMetadataValue(sptr<SurfaceBuffer>& buffer)
@@ -231,13 +231,18 @@ void ProducerSurface::DeleteCacheBufferLocked(sptr<BufferExtraData>& bedataimpl,
 }
 
 GSError ProducerSurface::AddCacheLocked(sptr<BufferExtraData>& bedataimpl,
-    IBufferProducer::RequestBufferReturnValue& retval, BufferRequestConfig& config)
+    IBufferProducer::RequestBufferReturnValue& retval, BufferRequestConfig& config, bool isSdkFlag)
 {
     // add cache
     if (retval.buffer != nullptr) {
         bufferProducerCache_[retval.sequence] = retval.buffer;
         ReleasePreCacheBuffer(static_cast<int>(bufferProducerCache_.size()));
         if (bufferName_ != "") {
+            int fd = retval.buffer->GetFileDescriptor();
+            if (fd > 0) {
+                ioctl(fd, DMA_BUF_SET_TYPE, bufferName_.c_str());
+            }
+        } else if (isSdkFlag) {
             int fd = retval.buffer->GetFileDescriptor();
             if (fd > 0) {
                 ioctl(fd, DMA_BUF_SET_TYPE, bufferName_.c_str());
