@@ -86,6 +86,13 @@ ohos_shared_library("surface") {
     "init:libbegetutil",
     "ipc:ipc_capi",
   ]
+
+  ldflags = [ 
+    "-Wl,--emit-relocs", 
+    "-Wl,--no-relax", 
+    "-mno-fix-cortex-a53-843419" 
+  ]
+
   if (!is_arkui_x) {
     public_external_deps = [ "ipc:ipc_single" ]
   }
