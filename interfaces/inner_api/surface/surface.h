@@ -41,20 +41,22 @@ public:
     virtual sptr<IBufferProducer> GetProducer() const = 0;
 
     virtual GSError RequestBuffer(sptr<SurfaceBuffer>& buffer,
-                                  int32_t &fence, BufferRequestConfig &config)
+                                  int32_t &fence, BufferRequestConfig &config, bool isSdkFlag = false)
     {
         (void)buffer;
         (void)fence;
         (void)config;
+        (void)isSdkFlag;
         return GSERROR_NOT_SUPPORT;
     }
 
     virtual GSError RequestBuffers(std::vector<sptr<SurfaceBuffer>> &buffers,
-        std::vector<sptr<SyncFence>> &fences, BufferRequestConfig &config)
+        std::vector<sptr<SyncFence>> &fences, BufferRequestConfig &config, bool isSdkFlag = false)
     {
         (void)buffers;
         (void)fences;
         (void)config;
+        (void)isSdkFlag;
         return GSERROR_NOT_SUPPORT;
     }
 
@@ -90,11 +92,12 @@ public:
     }
 
     virtual GSError RequestBuffer(sptr<SurfaceBuffer>& buffer,
-                                  sptr<SyncFence>& fence, BufferRequestConfig &config)
+                                  sptr<SyncFence>& fence, BufferRequestConfig &config, bool isSdkFlag = false)
     {
         (void)buffer;
         (void)fence;
         (void)config;
+        (void)isSdkFlag;
         return GSERROR_NOT_SUPPORT;
     }
     virtual GSError FlushBuffer(sptr<SurfaceBuffer>& buffer,
