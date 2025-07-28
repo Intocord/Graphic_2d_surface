@@ -90,11 +90,12 @@ public:
     }
 
     virtual GSError RequestBuffer(sptr<SurfaceBuffer>& buffer,
-                                  sptr<SyncFence>& fence, BufferRequestConfig &config)
+                                  sptr<SyncFence>& fence, BufferRequestConfig &config, bool isSdkFlag = false)
     {
         (void)buffer;
         (void)fence;
         (void)config;
+        (void)isSdkFlag;
         return GSERROR_NOT_SUPPORT;
     }
     virtual GSError FlushBuffer(sptr<SurfaceBuffer>& buffer,
