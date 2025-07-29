@@ -569,6 +569,25 @@ HWTEST_F(BufferQueueProducerTest, TransformHint001, Function | MediumTest | Leve
     EXPECT_EQ(err, OHOS::GSERROR_OK);
 }
 
+/*
+* Function: GetAvailableBufferCount
+* Type: Function
+* Rank: Important(2)
+* EnvConditions: N/A
+* CaseDescription: GetAvailableBufferCount member function test
+*/
+HWTEST_F(BufferQueueProducerTest, GetAvailableBufferCount001, Function | MediumTest | Level2)
+{
+    sptr<BufferQueue> bqtmp1 = nullptr;
+    sptr<BufferQueueProducer> bqptmp1 = new BufferQueueProducer(bqtmp1);
+    EXPECT_EQ(bqptmp1->GetAvailableBufferCount(), 0);
+
+    sptr<BufferQueue> bqtmp2 = new BufferQueue("test");
+    bqtmp2->dirtyList_.clear();
+    bqtmp2->dirtyList_ = { 1, 2, 3, 4, 5 };
+    sptr<BufferQueueProducer> bqptmp2 = new BufferQueueProducer(bqtmp2);
+    EXPECT_EQ(bqptmp1->GetAvailableBufferCount(), bqtmp2->dirtyList_.size());
+}
 
 /*
 * Function: BufferQueueProducer member function nullptr test
