@@ -38,6 +38,8 @@ SurfaceUtils::~SurfaceUtils()
     instance = nullptr;
     surfaceCache_.clear();
     nativeWindowCache_.clear();
+    LoadApsFunc();
+    ReleaseApsFunc();
 }
 
 sptr<Surface> SurfaceUtils::GetSurface(uint64_t uniqueId)
@@ -245,6 +247,51 @@ void SurfaceUtils::ComputeTransformByMatrixV2(GraphicTransformType& transform,
         default:
             break;
     }
+}
+
+void SurfaceUtils::LoadApsFunc()
+{
+    if (apsHandle_) {
+        return;
+    }
+    apsHandle_ = dlopen("/system/lib64/libaps_client.z.so", RTLD_NOW);
+    if (apsHandle_ == nullptr) {
+        return;
+    }
+    onFlushBufferFunc_ = reinterpret_cast<OnFlushBufferFunc>(dlsym(apsHandle_, "OnFlushBuffer"));
+    initSurfaceFunc_ = reinterpret_cast<initSurfaceFunc>(dlsym(apsHandle_, "InitSurface"));
+    bool isFuncLoaded = (onFlushBufferFunc_ == nullptr) || (initSurfaceFunc_ == nullptr);
+    if (isFuncLoaded) {
+        dlclose(apsHandle_);
+        apsHandle_ = nullptr;
+        onFlushBufferFunc_ = nullptr;
+    }
+}
+
+void SurfaceUtils::InitSurface(const sptr<Surface> &surface)
+{
+    LoadApsFunc();
+    if (initSurfaceFunc_) {
+        initSurfaceFunc_(surface);
+    }
+}
+
+void SurfaceUtils::OnFlushBuffer(const sptr<Surface> &surface)
+{
+    LoadApsFunc();
+    if (onFlushBufferFunc_) {
+        onFlushBufferFunc_(surface);
+    }
+}
+
+void SurfaceUtils::ReleaseApsFunc()
+{
+    if (apsHandle_) {
+        dlclose(apsHandle_);
+        apsHandle_ = nullptr;
+    }
+    onFlushBufferFunc_ =nullptr;
+    initSurfaceFunc_ = nullptr;
 }
 
 /*

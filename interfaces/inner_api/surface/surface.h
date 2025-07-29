@@ -632,6 +632,13 @@ public:
         (void)alphaType;
         return SURFACE_ERROR_NOT_SUPPORT;
     }
+    /**
+    * @brief Get the Available Buffer Count from the surfce.
+    *
+    * @return unit32_t The Available Buffer Count of the surface.
+    */
+    virtual uint32_t GetAvailableBufferCount() const = 0;
+
 protected:
     Surface() = default;
 };

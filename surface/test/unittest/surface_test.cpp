@@ -207,6 +207,10 @@ public:
     {
         return std::string("");
     }
+    uint32_t GetAvailableBufferCount() const override
+    {
+        return 0;
+    }
 
 private:
     const std::string name_ = "";
