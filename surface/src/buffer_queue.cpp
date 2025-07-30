@@ -17,9 +17,7 @@
 #include <algorithm>
 #include <chrono>
 #include <fstream>
-#include <linux/dma-buf.h>
 #include <sstream>
-#include <sys/ioctl.h>
 #include <sys/time.h>
 #include <sys/mman.h>
 #include <cinttypes>
@@ -39,8 +37,6 @@
 #include "surface_utils.h"
 #include "surface_trace.h"
 #include "v2_0/buffer_handle_meta_key_type.h"
-
-#define DMA_BUF_SET_TYPE _IOW(DMA_BUF_BASE, 2, const char *)
 
 namespace OHOS {
 namespace {

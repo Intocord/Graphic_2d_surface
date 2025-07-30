@@ -15,6 +15,8 @@
 
 #include "native_buffer_inner.h"
 
+#include <linux/dma-buf.h>
+#include <sys/ioctl.h>
 #include <cinttypes>
 #include "surface_type.h"
 #include "buffer_log.h"
@@ -111,6 +113,9 @@ OH_NativeBuffer* OH_NativeBuffer_Alloc(const OH_NativeBuffer_Config* config)
     if (err != OHOS::SURFACE_ERROR_OK) {
         BLOGE("NativeBufferReference failed, err: %{public}d.", err);
         return nullptr;
+    }
+    if (bufferImpl->GetBufferHandle() != nullptr && bufferImpl->GetBufferHandle()->fd > 0) {
+        ioctl(bufferImpl->GetBufferHandle()->fd, DMA_BUF_SET_TYPE, "sdk");
     }
     return buffer;
 }

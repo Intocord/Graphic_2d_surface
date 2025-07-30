@@ -16,9 +16,6 @@
 #include "producer_surface.h"
 
 #include <cinttypes>
-#include <sys/ioctl.h>
- 
-#include <linux/dma-buf.h>
 
 #include "buffer_log.h"
 #include "buffer_extra_data_impl.h"
@@ -30,8 +27,6 @@
 #include "metadata_helper.h"
 #include "sync_fence_tracker.h"
 #include "acquire_fence_manager.h"
-
-#define DMA_BUF_SET_TYPE _IOW(DMA_BUF_BASE, 2, const char *)
 
 using namespace OHOS::HDI::Display::Graphic::Common::V1_0;
 namespace OHOS {
@@ -241,6 +236,11 @@ GSError ProducerSurface::AddCacheLocked(sptr<BufferExtraData>& bedataimpl,
             int fd = retval.buffer->GetFileDescriptor();
             if (fd > 0) {
                 ioctl(fd, DMA_BUF_SET_TYPE, bufferName_.c_str());
+            }
+        } else if (config.sourceType == GRAPHIC_SDK_TYPE) {
+            int fd = retval.buffer->GetFileDescriptor();
+            if (fd > 0) {
+                ioctl(fd, DMA_BUF_SET_TYPE, "sdk");
             }
         }
     } else {
