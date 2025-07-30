@@ -210,7 +210,7 @@ void ProducerSurface::SetBufferConfigLocked(sptr<BufferExtraData>& bedataimpl,
         retval.buffer->SetExtraData(bedataimpl);
     }
 }
-
+// test
 void ProducerSurface::DeleteCacheBufferLocked(sptr<BufferExtraData>& bedataimpl,
     IBufferProducer::RequestBufferReturnValue& retval, BufferRequestConfig& config)
 {
