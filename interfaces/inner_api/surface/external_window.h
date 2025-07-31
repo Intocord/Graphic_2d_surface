@@ -486,6 +486,20 @@ int32_t OH_NativeWindow_NativeWindowRequestBuffer(OHNativeWindow *window,
     OHNativeWindowBuffer **buffer, int *fenceFd);
 
 /**
+ * @brief Requests an <b>OHNativeWindowBuffer</b> through an <b>OHNativeWindow</b> instance for content production.
+ *
+ * @syscap SystemCapability.Graphic.Graphic2D.NativeWindow
+ * @param window Indicates the pointer to an <b>OHNativeWindow</b> instance.
+ * @param buffer Indicates the double pointer to an <b>OHNativeWindowBuffer</b> instance.
+ * @param fenceFd Indicates the pointer to a file descriptor handle.
+ * @return Returns an error code, 0 is success, otherwise, failed.
+ * @since 8
+ * @version 1.0
+ */
+int32_t OH_NativeWindow_NativeWindowRequestBuffer_Sdk(OHNativeWindow *window,
+    OHNativeWindowBuffer **buffer, int *fenceFd);
+
+/**
  * @brief Flushes the <b>OHNativeWindowBuffer</b> filled with the content to the buffer queue through an \n
  * <b>OHNativeWindow</b> instance for content consumption.
  *
