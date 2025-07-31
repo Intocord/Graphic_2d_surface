@@ -1834,6 +1834,10 @@ GSError BufferQueueProducer::PreAllocBuffers(const BufferRequestConfig &config, 
     if (bufferQueue_ == nullptr) {
         return SURFACE_ERROR_UNKOWN;
     }
+    auto ret = Connect();
+    if (ret != SURFACE_ERROR_OK) {
+        return ret;
+    }
     return bufferQueue_->PreAllocBuffers(config, allocBufferCount);
 }
 
