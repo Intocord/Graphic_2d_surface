@@ -420,6 +420,16 @@ GSError BufferQueueConsumer::GetMaxQueueSize(uint32_t &queueSize) const
     }
     return bufferQueue_->GetMaxQueueSize(queueSize);
 }
+
+GSError BufferQueueConsumer::AncoTransactionOnComplete(
+    const sptr<SurfaceBuffer>& buffer, const sptr<SyncFence>& previousReleaseFence)
+{
+    if (buffer == nullptr) {
+        return SURFACE_ERROR_UNKOWN;
+    }
+    return bufferQueue_->AncoTransactionOnComplete(buffer, previousReleaseFence);
+}
+
 GSError BufferQueueConsumer::SetLppDrawSource(bool isShbSource, bool isRsSource)
 {
     if (bufferQueue_ == nullptr) {
