@@ -3589,4 +3589,25 @@ HWTEST_F(ProducerSurfaceTest, SetAlphaType, TestSize.Level0)
     pSurfaceTmp->producer_ = producer;
     ASSERT_NE(pSurfaceTmp->SetAlphaType(alphaType), OHOS::SURFACE_ERROR_UNKOWN);
 }
+
+/*
+ * Function: SetIsSdkFlag
+ * Type: Function
+ * Rank: Important(2)
+ * EnvConditions: N/A
+ * CaseDescription: SetIsSdkFlag
+ */
+HWTEST_F(ProducerSurfaceTest, SetIsNdkFlag001, TestSize.Level0)
+{
+    sptr<IConsumerSurface> cSurfTmp = IConsumerSurface::Create();
+    sptr<IBufferConsumerListener> listenerTmp = new BufferConsumerListener();
+    cSurfTmp->RegisterConsumerListener(listenerTmp);
+    sptr<IBufferProducer> producerTest = cSurfTmp->GetProducer();
+    sptr<ProducerSurface> pSurfTmp = new ProducerSurface(producerTest);
+    ASSERT_EQ(pSurfTmp->isSdkFlag_, false);
+    ASSERT_EQ(pSurfTmp->SetIsSdkFlag(true), SURFACE_ERROR_OK);
+    ASSERT_EQ(pSurfTmp->isSdkFlag_, true);
+    ASSERT_EQ(pSurfTmp->SetIsSdkFlag(false), SURFACE_ERROR_OK);
+    ASSERT_EQ(pSurfTmp->isSdkFlag_, false);
+}
 }
