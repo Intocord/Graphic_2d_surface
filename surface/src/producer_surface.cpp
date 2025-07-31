@@ -521,6 +521,14 @@ uint32_t ProducerSurface::GetQueueSize()
     return producer_->GetQueueSize();
 }
 
+uint32_t ProducerSurface::GetAvailableBufferCount() const
+{
+    if (producer_ == nullptr) {
+        return 0;
+    }
+    return producer_->GetAvailableBufferCount();
+}
+
 GSError ProducerSurface::SetQueueSize(uint32_t queueSize)
 {
     if (producer_ == nullptr) {
