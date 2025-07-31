@@ -16,6 +16,8 @@
 #ifndef INTERFACES_INNERKITS_SURFACE_SURFACE_TYPE_H
 #define INTERFACES_INNERKITS_SURFACE_SURFACE_TYPE_H
 
+#include <linux/dma-buf.h>
+#include <sys/ioctl.h>
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -26,6 +28,7 @@ namespace OHOS {
 #define SURFACE_MAX_QUEUE_SIZE 64
 #define SURFACE_DEFAULT_QUEUE_SIZE 3
 #define SURFACE_MAX_SIZE 58982400 // 8K * 8K
+#define DMA_BUF_SET_TYPE _IOW(DMA_BUF_BASE, 2, const char *)
 
 #ifndef _WIN32
 #define SURFACE_HIDDEN __attribute__((visibility("hidden")))
