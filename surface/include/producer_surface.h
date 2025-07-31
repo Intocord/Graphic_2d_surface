@@ -146,7 +146,7 @@ public:
      * @see FlushBuffer
      */
     GSError RequestBuffer(sptr<SurfaceBuffer>& buffer,
-                          sptr<SyncFence>& fence, BufferRequestConfig &config) override;
+                          sptr<SyncFence>& fence, BufferRequestConfig &config, bool isSdkFlag = false) override;
     /**
      * @brief Flush buffer to data consumption.
      * 
@@ -857,7 +857,7 @@ private:
     bool IsRemote();
     void CleanAllLocked(uint32_t *bufSeqNum);
     GSError AddCacheLocked(sptr<BufferExtraData> &bedataimpl,
-        IBufferProducer::RequestBufferReturnValue &retval, BufferRequestConfig &config);
+        IBufferProducer::RequestBufferReturnValue &retval, BufferRequestConfig &config, bool isSdkFlag = false);
     GSError SetMetadataValue(sptr<SurfaceBuffer>& buffer);
     GSError CleanCacheLocked(bool cleanAll);
     void SetBufferConfigLocked(sptr<BufferExtraData>& bedataimpl,
@@ -869,7 +869,7 @@ private:
     void ReleasePreCacheBuffer(int bufferCacheSize);
 
     GSError RequestBufferLocked(sptr<SurfaceBuffer>& buffer,
-        sptr<SyncFence>& fence, BufferRequestConfig& config);
+        sptr<SyncFence>& fence, BufferRequestConfig& config, bool isSdkFlag = false);
     GSError ProducerSurfaceCancelBufferLocked(sptr<SurfaceBuffer>& buffer);
 
     mutable std::mutex mutex_;
