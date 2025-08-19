@@ -345,7 +345,12 @@ HWTEST_F(BufferQueueProducerTest, SetTunnelHandle, TestSize.Level0)
 HWTEST_F(BufferQueueProducerTest, SetTunnelHandleRemote, TestSize.Level0)
 {
     MessageParcel arguments;
-    arguments.WriteInt32(5);
+    arguments.WriteInt32(true);
+    uint32_t reserveInts = 5;
+    arguments.WriteInt32(reserveInts);
+    for (uint32_t i = 0; i < reserveInts; i++) {
+        arguments.WriteInt32(6);
+    }
     MessageParcel reply;
     reply.WriteInt32(6);
     MessageOption option;
