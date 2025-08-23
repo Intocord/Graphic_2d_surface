@@ -822,6 +822,7 @@ GSError BufferQueue::DoFlushBufferLocked(uint32_t sequence, sptr<BufferExtraData
     lastFlushedDesiredPresentTimeStamp_ = mapIter->second.desiredPresentTimestamp;
     // if you need dump SurfaceBuffer to file, you should execute hdc shell param set persist.dumpbuffer.enabled 1
     // and reboot your device
+    fence->Wait(-1);
     static bool dumpBufferEnabled = system::GetParameter("persist.dumpbuffer.enabled", "0") != "0";
     if (dumpBufferEnabled) {
         // Wait for the status of the fence to change to SIGNALED.
