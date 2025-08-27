@@ -410,7 +410,7 @@ private:
     bool isActiveGame_ = false;
     bool isFirstSetDropModeOpen_ = false;
     GraphicAlphaType alphaType_ = GraphicAlphaType::GRAPHIC_ALPHATYPE_PREMUL;
-    bool isPriorityAlloc_ = false;
+    bool isPriorityAlloc_ = true;
 };
 }; // namespace OHOS
 
