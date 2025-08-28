@@ -572,17 +572,50 @@ HWTEST_F(NativeBufferTest, OHNativeBufferMap001, TestSize.Level0)
 }
 
 /*
-* Function: OH_NativeBuffer_Map
+* Function: OH_NativeBuffer_Map_WaitFence
 * Type: Function
 * Rank: Important(2)
 * EnvConditions: N/A
-* CaseDescription: 1. call OH_NativeBuffer_Map
+* CaseDescription: 1. call OH_NativeBuffer_Map_WaitFence
 *                  2. check ret
 */
 HWTEST_F(NativeBufferTest, OHNativeBufferMap002, TestSize.Level0)
 {
     void *virAddr = nullptr;
     int32_t ret = OH_NativeBuffer_Map(buffer, &virAddr);
+    ASSERT_EQ(ret, GSERROR_OK);
+    ASSERT_NE(virAddr, nullptr);
+}
+
+/*
+ * Function: OH_NativeBuffer_Map_WaitFence
+ * Type: Function
+ * Rank: Important(2)
+ * EnvConditions: N/A
+ * CaseDescription: 1. call OH_NativeBuffer_Map_WaitFence by abnormal input
+ *                  2. check ret
+ */
+HWTEST_F(NativeBufferTest, OHNativeBufferMapWaitFence001, TestSize.Level0)
+{
+    void *virAddr = nullptr;
+    int32_t fenceFd = -1;
+    int32_t ret = OH_NativeBuffer_Map_WaitFence(nullptr, fenceFd, &virAddr);
+    ASSERT_NE(ret, GSERROR_OK);
+}
+
+/*
+ * Function: OH_NativeBuffer_Map_WaitFence
+ * Type: Function
+ * Rank: Important(2)
+ * EnvConditions: N/A
+ * CaseDescription: 1. call OH_NativeBuffer_Map_WaitFence
+ *                  2. check ret
+ */
+HWTEST_F(NativeBufferTest, OHNativeBufferMapWaitFence002, TestSize.Level0)
+{
+    void *virAddr = nullptr;
+    int32_t fenceFd = -1;
+    int32_t ret = OH_NativeBuffer_Map_WaitFence(buffer, fenceFd, &virAddr);
     ASSERT_EQ(ret, GSERROR_OK);
     ASSERT_NE(virAddr, nullptr);
 }
