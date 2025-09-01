@@ -1010,7 +1010,6 @@ HWTEST_F(BufferQueueProducerTest, SetLppShareFd001, TestSize.Level0)
     int ret = bqptmp->SetLppShareFd(fd, state);
     ASSERT_EQ(ret, SURFACE_ERROR_UNKOWN);
 }
-
 /*
  * Function: SetLppShareFd
  * Type: Function

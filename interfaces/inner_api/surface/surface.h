@@ -114,12 +114,6 @@ public:
         (void)damage;
         return GSERROR_NOT_SUPPORT;
     }
-    virtual GSError SetLppShareFd(int fd, bool state)
-    {
-        (void)fd;
-        (void)state;
-        return GSERROR_NOT_SUPPORT;
-    }
     virtual GSError ReleaseBuffer(sptr<SurfaceBuffer>& buffer, const sptr<SyncFence>& fence)
     {
         (void)buffer;
@@ -619,6 +613,12 @@ public:
     virtual GSError SetAlphaType(GraphicAlphaType alphaType)
     {
         (void)alphaType;
+        return SURFACE_ERROR_NOT_SUPPORT;
+    }
+    virtual GSError SetLppShareFd(int fd, bool state)
+    {
+        (void)fd;
+        (void)state;
         return SURFACE_ERROR_NOT_SUPPORT;
     }
     virtual GSError SetBufferReallocFlag(bool flag)

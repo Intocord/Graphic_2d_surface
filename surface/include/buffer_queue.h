@@ -93,6 +93,7 @@ struct LppSlotInfo {
 using BufferAndFence = std::pair<sptr<SurfaceBuffer>, sptr<SyncFence>>;
 
 class SURFACE_HIDDEN BufferQueue : public RefBase {
+    
 public:
     BufferQueue(const std::string &name);
     virtual ~BufferQueue();
