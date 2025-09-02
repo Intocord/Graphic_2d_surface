@@ -218,6 +218,7 @@ HWTEST_F(BufferQueueProducerTest, ReqCan003, TestSize.Level0)
  */
 HWTEST_F(BufferQueueProducerTest, ReqFlu001, TestSize.Level0)
 {
+    Rosen::FrameReport::GetInstance().SetGameScene(1, 1);
     IBufferProducer::RequestBufferReturnValue retval;
     GSError ret = bqp_->RequestBuffer(requestConfig, bedata_, retval);
     EXPECT_EQ(ret, OHOS::GSERROR_OK);
