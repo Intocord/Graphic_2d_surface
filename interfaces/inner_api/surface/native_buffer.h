@@ -401,6 +401,8 @@ typedef enum OH_NativeBuffer_MetadataType {
     OH_VIDEO_HDR_HLG,      /**< HLG */
     OH_VIDEO_HDR_HDR10,    /**< HDR10 */
     OH_VIDEO_HDR_VIVID,    /**< HDR VIVID */
+    OH_IMAGE_HDR_VIVID_DUAL,   /* HDR VIVID DUAL */
+    OH_IMAGE_HDR_VIVID_SINGLE, /* HDR VIVID SINGLE */
     OH_VIDEO_NONE          /**< NONE Metadata */
 } OH_NativeBuffer_MetadataType;
 
