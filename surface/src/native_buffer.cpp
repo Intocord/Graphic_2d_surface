@@ -18,14 +18,17 @@
 #include <linux/dma-buf.h>
 #include <sys/ioctl.h>
 #include <cinttypes>
+#include <iostream>
 #include "surface_type.h"
 #include "buffer_log.h"
 #include "native_window.h"
 #include "surface_buffer_impl.h"
 #include "metadata_helper.h"
+#include "sync_fence.h"
 
 #define DMA_BUF_SET_LEAK_TYPE _IOW(DMA_BUF_BASE, 5, const char *)
 
+using namespace std;
 using namespace OHOS;
 using namespace HDI::Display::Graphic::Common::V1_0;
 static std::unordered_map<OH_NativeBuffer_ColorSpace, CM_ColorSpaceType> NATIVE_COLORSPACE_TO_HDI_MAP = {
@@ -169,6 +172,31 @@ int32_t OH_NativeBuffer_Map(OH_NativeBuffer *buffer, void **virAddr)
         ret = OHOS::SURFACE_ERROR_UNKOWN;
     }
     return ret;
+}
+
+int32_t OH_NativeBuffer_Map_WaitFence(OH_NativeBuffer *buffer, int32_t fenceFd, void **virAddr)
+{
+    std::cout << "---------dpy OH_NativeBuffer_Map_WaitFence begin, fenceFd: " << fenceFd << std::endl;
+    if (buffer == nullptr || virAddr == nullptr || fenceFd < 0) {
+        return OHOS::SURFACE_ERROR_INVALID_PARAM;
+    }
+    SurfaceBuffer* sbuffer = OH_NativeBufferToSurfaceBuffer(buffer);
+    int32_t ret = sbuffer->Map();
+    if (ret == OHOS::SURFACE_ERROR_OK) {
+        *virAddr = sbuffer->GetVirAddr();
+    } else {
+        BLOGE("Map failed, ret:%{public}d", ret);
+        return OHOS::SURFACE_ERROR_UNKOWN;
+    }
+    sptr<SyncFence> syncFence = sptr<SyncFence>(new SyncFence(fenceFd));
+    if (syncFence == nullptr) {
+        close(fenceFd);
+        return OHOS::SURFACE_ERROR_UNKOWN;
+    }
+    std::cout << "---------dpy OH_NativeBuffer_Map_WaitFence Wait begin" << std::endl;
+    syncFence->Wait(-1);
+    std::cout << "---------dpy OH_NativeBuffer_Map_WaitFence end" << std::endl;
+    return OHOS::SURFACE_ERROR_OK;
 }
 
 int32_t OH_NativeBuffer_Unmap(OH_NativeBuffer *buffer)
