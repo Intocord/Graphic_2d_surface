@@ -407,6 +407,10 @@ typedef enum {
      * the surface is created by lowpowervideo.
      */
     OH_SURFACE_SOURCE_LOWPOWERVIDEO,
+    /*
+     * the surface is created by wlt.
+     */
+    OH_SURFACE_SOURCE_WLT,
 } OHSurfaceSource;
 
 /**
