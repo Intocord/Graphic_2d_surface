@@ -35,6 +35,7 @@ using IDisplayBufferSptr = std::shared_ptr<OHOS::HDI::Display::Buffer::V1_3::IDi
 static IDisplayBufferSptr g_displayBuffer;
 static std::mutex g_displayBufferMutex;
 static std::mutex g_seqNumMutex;
+static constexpr uint32_t PID_BIT = 16;
 static constexpr uint32_t MAX_SEQUENCE_NUM = 0xFFFF;
 static std::bitset<MAX_SEQUENCE_NUM> g_seqBitset(0);
 class DisplayBufferDiedRecipient : public OHOS::IRemoteObject::DeathRecipient {
@@ -88,6 +89,16 @@ sptr<SurfaceBuffer> SurfaceBuffer::Create()
     return surfaceBufferImpl;
 }
 
+bool SurfaceBuffer::CheckSeqNumExist(uint32_t sequence)
+{
+    std::lock_guard<std::mutex> lock(g_seqNumMutex);
+    if ((sequence & MAX_SEQUENCE_NUM) < MAX_SEQUENCE_NUM) {
+        return g_seqBitset.test(sequence & MAX_SEQUENCE_NUM);
+    }
+
+    return false;
+}
+
 SurfaceBufferImpl::SurfaceBufferImpl()
 {
     {
@@ -95,7 +106,7 @@ SurfaceBufferImpl::SurfaceBufferImpl()
 
         static uint32_t sequence_number_ = 0;
         // 0xFFFF is pid mask. 16 is pid offset.
-        sequenceNumber_ = (static_cast<uint32_t>(getpid()) & 0xFFFF) << 16;
+        sequenceNumber_ = (static_cast<uint32_t>(getpid()) & 0xFFFF) << PID_BIT;
         // 0xFFFF is seqnum mask.
         sequence_number_++;
         sequenceNumber_ |= (GenerateSequenceNumber(sequence_number_) & MAX_SEQUENCE_NUM);
@@ -175,7 +186,11 @@ SurfaceBufferImpl::SurfaceBufferImpl(uint32_t seqNum)
     {
         std::lock_guard<std::mutex> lock(g_seqNumMutex);
         sequenceNumber_ = seqNum;
-        if ((sequenceNumber_ & MAX_SEQUENCE_NUM) < MAX_SEQUENCE_NUM) {
+        if ((sequenceNumber_ & MAX_SEQUENCE_NUM) < MAX_SEQUENCE_NUM && (sequenceNumber_ >> PID_BIT) == getpid()) {
+            if (g_seqBitset.test(sequenceNumber_ & MAX_SEQUENCE_NUM)) {
+                isSeqNumExist_.store(true);
+                BLOGW("SurfaceBufferImpl error, sequence is exist, seq: %{public}u", sequenceNumber_);
+            }
             g_seqBitset.set(sequenceNumber_ & MAX_SEQUENCE_NUM);
         }
     }
@@ -188,7 +203,8 @@ SurfaceBufferImpl::~SurfaceBufferImpl()
     BLOGD("~SurfaceBufferImpl dtor, seq: %{public}u", sequenceNumber_);
     {
         std::lock_guard<std::mutex> lock(g_seqNumMutex);
-        if ((sequenceNumber_ & MAX_SEQUENCE_NUM) < MAX_SEQUENCE_NUM) {
+        if ((sequenceNumber_ & MAX_SEQUENCE_NUM) < MAX_SEQUENCE_NUM && (sequenceNumber_ >> PID_BIT) == getpid() &&
+            !isSeqNumExist_.load()) {
             g_seqBitset.reset(sequenceNumber_ & MAX_SEQUENCE_NUM);
         }
     }
