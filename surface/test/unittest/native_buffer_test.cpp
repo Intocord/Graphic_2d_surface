@@ -16,6 +16,7 @@
 #include "iconsumer_surface.h"
 #include <iservice_registry.h>
 #include <ctime>
+#include <sys/signalfd.h>
 #include "native_buffer.h"
 #include "native_buffer_inner.h"
 #include "native_window.h"
@@ -603,11 +604,11 @@ HWTEST_F(NativeBufferTest, OHNativeBufferMap001, TestSize.Level0)
 }
 
 /*
-* Function: OH_NativeBuffer_Map
+* Function: OH_NativeBuffer_Map_WaitFence
 * Type: Function
 * Rank: Important(2)
 * EnvConditions: N/A
-* CaseDescription: 1. call OH_NativeBuffer_Map
+* CaseDescription: 1. call OH_NativeBuffer_Map_WaitFence
 *                  2. check ret
 */
 HWTEST_F(NativeBufferTest, OHNativeBufferMap002, TestSize.Level0)
@@ -616,6 +617,89 @@ HWTEST_F(NativeBufferTest, OHNativeBufferMap002, TestSize.Level0)
     int32_t ret = OH_NativeBuffer_Map(buffer, &virAddr);
     ASSERT_EQ(ret, GSERROR_OK);
     ASSERT_NE(virAddr, nullptr);
+}
+
+/*
+ * Function: OH_NativeBuffer_Map_WaitFence
+ * Type: Function
+ * Rank: Important(2)
+ * EnvConditions: N/A
+ * CaseDescription: 1. call OH_NativeBuffer_Map_WaitFence by abnormal buffer input
+ *                  2. check ret
+ */
+HWTEST_F(NativeBufferTest, OHNativeBufferMapWaitFence001, TestSize.Level0)
+{
+    void *virAddr = nullptr;
+    int32_t fenceFd = -1;
+    int32_t ret = OH_NativeBuffer_Map_WaitFence(nullptr, fenceFd, &virAddr);
+    ASSERT_NE(ret, GSERROR_OK);
+}
+
+/*
+ * Function: OH_NativeBuffer_Map_WaitFence
+ * Type: Function
+ * Rank: Important(2)
+ * EnvConditions: N/A
+ * CaseDescription: 1. call OH_NativeBuffer_Map_WaitFence by abnormal fenceFd input
+ *                  2. check ret
+ */
+HWTEST_F(NativeBufferTest, OHNativeBufferMapWaitFence002, TestSize.Level0)
+{
+    void *virAddr = nullptr;
+    int32_t fenceFd = -1;
+    int32_t ret = OH_NativeBuffer_Map_WaitFence(buffer, fenceFd, &virAddr);
+    ASSERT_EQ(ret, OHOS::SURFACE_ERROR_INVALID_PARAM);
+    ASSERT_NE(virAddr, nullptr);
+}
+
+/*
+ * Function: OH_NativeBuffer_Map_WaitFence
+ * Type: Function
+ * Rank: Important(2)
+ * EnvConditions: N/A
+ * CaseDescription: 1. create a valid fence fd by signalfd.
+ *                  2. call OH_NativeBuffer_Map_WaitFence by valid input
+ *                  3. check ret
+ */
+HWTEST_F(NativeBufferTest, OHNativeBufferMapWaitFence003, TestSize.Level0)
+{
+    std::atomic<bool> signaled(false);
+    sigset_t mask;
+    sigemptyset(&mask);
+    sigaddset(&mask, SIGINT); // Monitor SIGINT signal (Ctrl C)
+    sigaddset(&mask, SIGTERM); // Monitor SIGTERM signal (kill command)
+    sigprocmask(SIG_BLOCK, &mask, nullptr);
+    int fenceFd = signalfd(-1, &mask, 0);
+    if (fenceFd == -1) {
+        perror("signalfd failed");
+        exit(1);
+    }
+
+    void *virAddr = nullptr;
+    std::thread waitThread([&]() {
+        auto startTime = std::chrono::steady_clock::now();
+        int32_t ret = OH_NativeBuffer_Map_WaitFence(buffer, fenceFd, &virAddr);
+        auto endTime = std::chrono::steady_clock::now();
+        auto duration = std::chrono::duration_cast<std::chrono::milliseconds>(endTime - startTime).count();
+        std::cout << "OH_NativeBuffer_Map_WaitFence cost time:   " << duration << "ms" << std::endl;
+        EXPECT_TRUE(ret == OHOS::GSERROR_OK);
+        EXPECT_TRUE(virAddr != nullptr);
+        signaled.store(true);
+    });
+
+    std::this_thread::sleep_for(std::chrono::seconds(3)); // 3 means main thread sleep 3 seconds.
+    pid_t target_pid = getpid();
+    int ret = kill(target_pid, SIGINT);
+    if (ret < 0) {
+        FAIL() << "kill failed: " << strerror(errno);
+    }
+
+    // Waiting for waitThread to complete
+    waitThread.join();
+
+    // checks the signaled variable to ensure that OH_NativeFence_Wait has returned
+    EXPECT_TRUE(signaled.load());
+    close(fenceFd);
 }
 
 /*
