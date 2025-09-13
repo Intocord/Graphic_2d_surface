@@ -708,6 +708,27 @@ TEST_F(NativeBufferTest, OHNativeBufferMapWaitFence003)
 }
 
 /*
+ * Function: OHNativeBufferMapWaitFence004
+ * Type: Function
+ * Rank: Important(2)
+ * EnvConditions: N/A
+ * CaseDescription: 1. call OH_NativeBuffer_Map_WaitFence by abnormal buffer input
+ *                  2. check ret
+ */
+HWTEST_F(NativeBufferTest, OHNativeBufferMapWaitFence004, TestSize.Level0)
+{
+    sptr<OHOS::SurfaceBuffer> sBuffer = SurfaceBuffer::Create();
+    OH_NativeBuffer* nativeBuffer = sBuffer->SurfaceBufferToNativeBuffer();
+    void *virAddr = nullptr;
+    int32_t fenceFd = 1;
+    int32_t ret = OH_NativeBuffer_Map_WaitFence(nativeBuffer, fenceFd, &virAddr);
+    ASSERT_EQ(ret, OHOS::SURFACE_ERROR_UNKOWN);
+    ASSERT_EQ(virAddr, nullptr);
+    delete sBuffer;
+    sBuffer = nullptr;
+}
+
+/*
 * Function: OH_NativeBuffer_Unmap
 * Type: Function
 * Rank: Important(2)
