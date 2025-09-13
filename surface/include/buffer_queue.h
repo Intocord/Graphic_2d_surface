@@ -402,7 +402,7 @@ private:
     uint32_t maxQueueSize_ = 0;
     bool isFirstSetDropModeOpen_ = false;
     GraphicAlphaType alphaType_ = GraphicAlphaType::GRAPHIC_ALPHATYPE_PREMUL;
-    bool isPriorityAlloc_ = false;
+    bool isPriorityAlloc_ = true;
 };
 }; // namespace OHOS
 
