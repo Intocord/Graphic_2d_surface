@@ -1423,7 +1423,6 @@ GSError ProducerSurface::SetLppShareFd(int fd, bool state)
     if (producer_ == nullptr || fd < 0) {
         return GSERROR_INVALID_ARGUMENTS;
     }
-
     int lppFd = dup(fd);
     if (lppFd == -1) {
         return GSERROR_NO_MEM;

@@ -101,7 +101,7 @@ public:
      * @param fence [out] fence fd for asynchronous waiting mechanism.
      * @param timestamp [out] The timestamp of the produced data.
      * @param damage [out] The dirty buffer area set by the producer.
-     * @param isLppMode [in] Normal buffer or LPP buffer.
+     * @param isLppMode [in] Normal buffer or Lpp buffer.
      * @return {@link GSERROR_OK} 0 - Success.
      * {@link GSERROR_INVALID_ARGUMENTS} 40001000 - Param invalid.
      * {@link GSERROR_NO_BUFFER} 40601000 - no buffer.

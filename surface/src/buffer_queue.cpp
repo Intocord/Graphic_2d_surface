@@ -2595,7 +2595,7 @@ GSError BufferQueue::AcquireLppBuffer(
     lppSlotInfo_->readOffset = readOffset;
     lastLppWriteOffset_ = slotInfo.writeOffset;
     uint32_t seqId = bufferSlot.seqId;
-
+ 
     auto bufferPtr = lppBufferCache_.find(seqId);
     if (bufferPtr == lppBufferCache_.end()) {
         SURFACE_TRACE_NAME_FMT("AcquireLppBuffer buffer cache no find buffer, seqId = [%d]", seqId);
@@ -2618,7 +2618,7 @@ GSError BufferQueue::AcquireLppBuffer(
     timestamp = bufferSlot.timestamp;
     return GSERROR_OK;
 }
-
+ 
 GSError BufferQueue::SetLppShareFd(int fd, bool state)
 {
     if (state) {
@@ -2650,7 +2650,7 @@ GSError BufferQueue::SetLppShareFd(int fd, bool state)
     }
     return GSERROR_OK;
 }
-
+ 
 void BufferQueue::FlushLppBuffer()
 {
     sptr<SurfaceBuffer> buffer = nullptr;
@@ -2668,7 +2668,7 @@ void BufferQueue::FlushLppBuffer()
     };
     FlushBuffer(buffer->GetSeqNum(), buffer->GetExtraData(), acquireFence, cfg);
 }
-
+ 
 GSError BufferQueue::SetLppDrawSource(bool isShbSource, bool isRsSource)
 {
     std::unique_lock<std::mutex> lock(mutex_);

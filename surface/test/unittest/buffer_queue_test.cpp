@@ -913,12 +913,10 @@ HWTEST_F(BufferQueueTest, AttachBufferAndDetachBuffer002, TestSize.Level0)
     ASSERT_NE(buffer, nullptr);
     GSError ret = bq->AttachBuffer(buffer, timeOut);
     sptr<SurfaceBuffer> buffer1 = SurfaceBuffer::Create();
+    bq->sourceType_ = OHSurfaceSource::OH_SURFACE_SOURCE_LOWPOWERVIDEO;
     EXPECT_EQ(bq->GetUsedSize(), 1);
     ASSERT_EQ(ret, GSERROR_OK);
     EXPECT_EQ(bq->AttachBuffer(buffer1, timeOut), GSERROR_OK);
-    bq->sourceType_ = OHSurfaceSource::OH_SURFACE_SOURCE_LOWPOWERVIDEO;
-    bq->AttachBuffer(buffer, timeOut);
-    ASSERT_EQ(ret, GSERROR_OK);
     ret= bq->DetachBuffer(buffer);
     EXPECT_EQ(ret, GSERROR_NO_ENTRY);
     EXPECT_EQ(bq->DetachBuffer(buffer1), GSERROR_NO_ENTRY);
