@@ -184,6 +184,7 @@ int32_t OH_NativeBuffer_Map_WaitFence(OH_NativeBuffer *buffer, int32_t fenceFd, 
         *virAddr = sbuffer->GetVirAddr();
     } else {
         BLOGE("Map failed, ret:%{public}d", ret);
+        BLOGE("Map failed, ret:%{public}d", ret);
         return OHOS::SURFACE_ERROR_UNKOWN;
     }
     sptr<SyncFence> syncFence = sptr<SyncFence>(new SyncFence(fenceFd));
