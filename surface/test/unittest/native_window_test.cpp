@@ -2080,7 +2080,7 @@ HWTEST_F(NativeWindowTest, CreateNativeWindowFromSurface_SetQueueSize002, TestSi
 HWTEST_F(NativeWindowTest, CreateNativeWindowFromSurface_SetQueueSize003, TestSize.Level0)
 {
     using namespace OHOS;
-    sptr<OHOS::IConsumerSurface> cSurface = IConsumerSurface::Create("666");
+    sptr<OHOS::IConsumerSurface> cSurface = IConsumerSurface::Create();
     sptr<OHOS::IBufferProducer> producer = cSurface->GetProducer();
     sptr<OHOS::Surface> pSurface = Surface::CreateSurfaceAsProducer(producer);
     sptr<ApsPluginMock> mockPlugin = new ApsPluginMock();
