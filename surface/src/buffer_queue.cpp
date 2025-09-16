@@ -100,7 +100,7 @@ BufferQueue::BufferQueue(const std::string &name)
 
     if (isLocalRender_) {
         if (!HebcWhiteList::GetInstance().Init()) {
-            BLOGW("HebcWhiteList init failed");
+            BLOGW("HebcWhiteList init failed123456");
         }
     }
 }
