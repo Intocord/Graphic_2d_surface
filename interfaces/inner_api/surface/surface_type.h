@@ -235,9 +235,13 @@ using GraphicPresentTimestampType = enum {
     GRAPHIC_DISPLAY_PTS_TIMESTAMP = 1 << 1,     /**< Timestamp */
 };
 
-using GraphicPresentTimestamp = struct {
+using GraphicPresentTimestamp = struct GraphicPresentTimestamp {
     GraphicPresentTimestampType type;     /**< Present timestamp type */
     int64_t time;                         /**< Present timestamp value */
+    bool operator==(const GraphicPresentTimestamp& timestamp) const
+    {
+        return (type == timestamp.type) && (time == timestamp.time);
+    }
 };
 
 using Rect = struct Rect {
@@ -294,12 +298,22 @@ using GraphicHDRMetadataKey = enum {
 using GraphicHDRMetaDataSet = struct GraphicHDRMetaDataSet {
     GraphicHDRMetadataKey key = GraphicHDRMetadataKey::GRAPHIC_MATAKEY_RED_PRIMARY_X;
     std::vector<uint8_t> metaData;
+
+    bool operator==(const GraphicHDRMetaDataSet& metaDataSet) const
+    {
+        return (key == metaDataSet.key) && (metaData == metaDataSet.metaData);
+    }
 };
 
-typedef struct {
+using GraphicHDRMetaData = struct GraphicHDRMetaData {
     GraphicHDRMetadataKey key;
     float value;
-} GraphicHDRMetaData;
+
+    bool operator==(const GraphicHDRMetaData& metaData) const
+    {
+        return (key == metaData.key) && (std::abs(value - metaData.value) < 1e-6f);
+    }
+};
 
 using SurfaceBufferUsage = enum {
     BUFFER_USAGE_CPU_READ = (1ULL << 0),            /**< CPU read buffer */
