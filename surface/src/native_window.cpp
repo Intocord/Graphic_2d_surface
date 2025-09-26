@@ -245,6 +245,7 @@ int32_t NativeWindowFlushBuffer(OHNativeWindow *window, OHNativeWindowBuffer *bu
     OHOS::BufferFlushConfigWithDamages config;
     if ((region.rectNumber <= DAMAGES_MAX_SIZE) && (region.rectNumber > 0) && (region.rects != nullptr)) {
         config.damages.reserve(region.rectNumber);
+        std::string damageInfo = "DamageRegion info:";
         for (int32_t i = 0; i < region.rectNumber; i++) {
             OHOS::Rect damage = {
                 .x = region.rects[i].x,
@@ -252,8 +253,12 @@ int32_t NativeWindowFlushBuffer(OHNativeWindow *window, OHNativeWindowBuffer *bu
                 .w = static_cast<int32_t>(region.rects[i].w),
                 .h = static_cast<int32_t>(region.rects[i].h),
             };
+            damageInfo +=
+                " [" + std::to_string(damage.x) + "," + std::to_string(damage.y) + ","
+                + std::to_string(damage.w) + "," + std::to_string(damage.h) + "]";
             config.damages.emplace_back(damage);
         }
+        SURFACE_TRACE_NAME_FMT("NativeWindowFlushBuffer %s", damageInfo.c_str());
         config.timestamp = buffer->uiTimestamp;
     } else {
         OHOS::BufferRequestConfig windowConfig = window->surface->GetWindowConfig();
