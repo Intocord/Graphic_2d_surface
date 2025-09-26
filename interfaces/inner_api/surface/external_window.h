@@ -787,6 +787,8 @@ int32_t OH_NativeWindow_GetLastFlushedBufferV2(OHNativeWindow *window, OHNativeW
  * @version 1.0
  */
 int32_t OH_NativeWindow_CleanCache(OHNativeWindow *window);
+
+int32_t OH_NativeWindow_PreAllocBuffers(OHNativeWindow *window, uint32_t allocBufferCnt);
 #ifdef __cplusplus
 }
 #endif
