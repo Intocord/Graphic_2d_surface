@@ -252,6 +252,7 @@ int32_t NativeWindowFlushBuffer(OHNativeWindow *window, OHNativeWindowBuffer *bu
                 .w = static_cast<int32_t>(region.rects[i].w),
                 .h = static_cast<int32_t>(region.rects[i].h),
             };
+            SURFACE_TRACE_NAME_FMT("BufferFlushWithDamages [%d, %d, %d, %d]", damage.x, damage.y, damage.w, damage.h);
             config.damages.emplace_back(damage);
         }
         config.timestamp = buffer->uiTimestamp;
