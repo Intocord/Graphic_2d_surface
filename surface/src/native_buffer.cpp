@@ -173,7 +173,7 @@ int32_t OH_NativeBuffer_Map(OH_NativeBuffer *buffer, void **virAddr)
     return ret;
 }
 
-int32_t OH_NativeBuffer_Map_WaitFence(OH_NativeBuffer *buffer, int32_t fenceFd, void **virAddr)
+int32_t OH_NativeBuffer_MapWaitFence(OH_NativeBuffer *buffer, int32_t fenceFd, void **virAddr)
 {
     if (buffer == nullptr || virAddr == nullptr || fenceFd < 0) {
         return OHOS::SURFACE_ERROR_INVALID_PARAM;

@@ -548,7 +548,7 @@ int32_t OH_NativeBuffer_Map(OH_NativeBuffer *buffer, void **virAddr);
  * @since 22
  * @version 1.0
  */
-int32_t OH_NativeBuffer_Map_WaitFence(OH_NativeBuffer *buffer, int32_t fenceFd, void **virAddr);
+int32_t OH_NativeBuffer_MapWaitFence(OH_NativeBuffer *buffer, int32_t fenceFd, void **virAddr);
 
 /**
  * @brief Remove direct cpu access ability of the OH_NativeBuffer in the process's address space.
