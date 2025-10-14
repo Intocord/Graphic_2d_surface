@@ -418,6 +418,7 @@ GSError BufferQueue::RequestBufferLocked(const BufferRequestConfig &config, sptr
 GSError BufferQueue::RequestBuffer(const BufferRequestConfig &config, sptr<BufferExtraData> &bedata,
     struct IBufferProducer::RequestBufferReturnValue &retval)
 {
+    // test
     if (wpCSurfaceDelegator_ != nullptr) {
         return DelegatorDequeueBuffer(wpCSurfaceDelegator_, config, bedata, retval);
     }
