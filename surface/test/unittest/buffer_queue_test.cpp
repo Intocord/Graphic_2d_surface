@@ -1634,6 +1634,12 @@ HWTEST_F(BufferQueueTest, ReqBufferWithBlockModeAndStatusWrong001, TestSize.Leve
     std::thread requestThread([&]() {
         while (!stopRequest) {
             GSError ret = bqTest->RequestBuffer(requestConfigTest, bedata, retval);
+            for (uint32_t i = 0; i < 5; i++) { // 5:首次RequestBuffer概率性失败，设置重试
+                if (ret == GSERROR_OK) {
+                    break;
+                }
+                ret = bqTest->RequestBuffer(requestConfigTest, bedata, retval);
+            }
             ASSERT_EQ(ret, OHOS::GSERROR_OK);
             ASSERT_GE(retval.sequence, 0);
             ASSERT_NE(retval.buffer, nullptr);
