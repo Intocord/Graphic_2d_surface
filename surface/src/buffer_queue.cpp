@@ -2756,7 +2756,7 @@ GSError BufferQueue::SetLppDrawSource(bool isShbSource, bool isRsSource)
     }
 
     SURFACE_TRACE_NAME_FMT("SetLppDrawSource shbFrameCount = %d", shbFrameCount);
-    if (shbFrameCount <= MAX_LPP_ACQUIRE_BUFFER_SIZE) {
+    if (shbFrameCount <= static_cast<int32_t>(MAX_LPP_ACQUIRE_BUFFER_SIZE)) {
         return GSERROR_NO_CONSUMER;
     }
     // When the LPP count exceeds two frames, forcibly release the Fence.
