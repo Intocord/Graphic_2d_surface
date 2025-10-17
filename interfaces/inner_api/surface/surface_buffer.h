@@ -74,6 +74,20 @@ public:
 
     virtual void SetExtraData(sptr<BufferExtraData> bedata) = 0;
     virtual sptr<BufferExtraData> GetExtraData() const = 0;
+
+    virtual GSError WriteAllPropertiesToMessageParcel(MessageParcel &parcel)
+    {
+        (void)parcel;
+        return GSERROR_OK;
+    };
+
+    virtual GSError ReadAllPropertiesFromMessageParcel(MessageParcel &parcel,
+        std::function<int(MessageParcel &parcel, std::function<int(Parcel &)>readFdDefaultFunc)>readSafeFdFunc = nullptr)
+    {
+        (void)parcel;
+        (void)readSafeFdFunc;
+        return GSERROR_OK;
+    };
     virtual GSError WriteToMessageParcel(MessageParcel &parcel) = 0;
     /*
      * @Description: ReadFromMessageParcel

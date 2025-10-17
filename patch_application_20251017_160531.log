@@ -1,0 +1,48 @@
+===== 补丁应用日志 - 开始时间: Fri Oct 17 16:05:31     2025 =====
+补丁目录: patch
+补丁文件总数: 2
+==============================================
+[1/2] 处理补丁: 0001-layer-Signed-off-by-m00472246-majingtao1-huawei.com.patch
+  状态: 通过 'git am' 成功应用
+----------------------------------------
+[2/2] 处理补丁: 0002-add-surface-buffer-new-parcel-interface-Signed-off-b.patch
+patch/0002-add-surface-buffer-new-parcel-interface-Signed-off-b.patch:48: trailing whitespace.
+    
+patch/0002-add-surface-buffer-new-parcel-interface-Signed-off-b.patch:76: trailing whitespace.
+    
+patch/0002-add-surface-buffer-new-parcel-interface-Signed-off-b.patch:81: trailing whitespace.
+    
+patch/0002-add-surface-buffer-new-parcel-interface-Signed-off-b.patch:98: trailing whitespace.
+    
+patch/0002-add-surface-buffer-new-parcel-interface-Signed-off-b.patch:105: trailing whitespace.
+    
+Checking patch interfaces/inner_api/surface/surface_buffer.h...
+Checking patch surface/include/surface_buffer_impl.h...
+error: while searching for:
+    bool isConsumerAttachBufferFlag_ = false;
+    std::map<uint32_t, std::vector<uint8_t>> metaDataCache_;
+    Rect crop_ = {0, 0, 0, 0};
+    std::atomic<bool> isBufferDeleteFromCache = false;
+    std::atomic<bool> isReclaimed_ = false;
+    using MemMgrFunctionPtr = int32_t(*)(int32_t, int32_t);
+    static inline void *libMemMgrClientHandle_ = nullptr;
+
+error: patch failed: surface/include/surface_buffer_impl.h:128
+Checking patch surface/src/surface_buffer_impl.cpp...
+Hunk #1 succeeded at 656 (offset -5 lines).
+Hunk #2 succeeded at 971 (offset -5 lines).
+Applied patch interfaces/inner_api/surface/surface_buffer.h cleanly.
+Applying patch surface/include/surface_buffer_impl.h with 1 reject...
+Hunk #1 applied cleanly.
+Rejected hunk #2.
+Applied patch surface/src/surface_buffer_impl.cpp cleanly.
+  状态: 通过 'git apply --reject' 应用，存在冲突
+  注意: 虽已应用，但未检测到新生成的 .rej 冲突文件。
+----------------------------------------
+==============================================
+补丁应用最终报告:
+  成功应用 (无冲突): 1
+  应用但有冲突   : 1
+  应用失败       : 0
+  总处理补丁数   : 2
+==============================================

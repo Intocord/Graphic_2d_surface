@@ -656,6 +656,146 @@ GSError SurfaceBufferImpl::ReadFromMessageParcel(MessageParcel &parcel,
     return handle ? GSERROR_OK : GSERROR_API_FAILED;
 }
 
+GSError SurfaceBufferImpl::WriteAllPropertiesToMessageParcel(MessageParcel& parcel)
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+    
+    if (!parcel.WriteUint32(sequenceNumber_) || !parcel.WriteUint64(bufferId_)) {
+        BLOGE("WriteAllPropertiesToMessageParcel: write basic info failed, seq: %{public}u", sequenceNumber_);
+        return GSERROR_API_FAILED;
+    }
+    
+    if (handle_ == nullptr) {
+        if (!parcel.WriteBool(false)) {
+            BLOGE("WriteAllPropertiesToMessageParcel: write handle null flag failed, seq: %{public}u", sequenceNumber_);
+            return GSERROR_API_FAILED;
+        }
+    } else {
+        if (!parcel.WriteBool(true)) {
+            BLOGE("WriteAllPropertiesToMessageParcel: write handle flag failed, seq: %{public}u", sequenceNumber_);
+            return GSERROR_API_FAILED;
+        }
+        bool ret = WriteBufferHandle(parcel, *handle_);
+        if (ret == false) {
+            BLOGE("WriteAllPropertiesToMessageParcel: write buffer handle failed, seq: %{public}u", sequenceNumber_);
+            return GSERROR_API_FAILED;
+        }
+    }
+    
+    if (!parcel.WriteUint32(static_cast<uint32_t>(surfaceBufferColorGamut_)) ||
+        !parcel.WriteUint32(static_cast<uint32_t>(transform_)) ||
+        !parcel.WriteUint32(static_cast<uint32_t>(scalingMode_))) {
+        BLOGE("WriteAllPropertiesToMessageParcel: write color/transform info failed, seq: %{public}u", sequenceNumber_);
+        return GSERROR_API_FAILED;
+    }
+    
+    if (!parcel.WriteInt32(surfaceBufferWidth_) || !parcel.WriteInt32(surfaceBufferHeight_)) {
+        BLOGE("WriteAllPropertiesToMessageParcel: write size info failed, seq: %{public}u", sequenceNumber_);
+        return GSERROR_API_FAILED;
+    }
+    
+    if (!parcel.WriteBool(isBufferDeleteFromCache_.load()) ||
+        !parcel.WriteBool(isReclaimed_.load())) {
+        BLOGE("WriteAllPropertiesToMessageParcel: write flags failed, seq: %{public}u", sequenceNumber_);
+        return GSERROR_API_FAILED;
+    }
+    
+    if (!parcel.WriteInt32(crop_.x) || !parcel.WriteInt32(crop_.y) ||
+        !parcel.WriteInt32(crop_.w) || !parcel.WriteInt32(crop_.h)) {
+        BLOGE("WriteAllPropertiesToMessageParcel: write crop info failed, seq: %{public}u", sequenceNumber_);
+        return GSERROR_API_FAILED;
+    }
+    
+    if (!parcel.WriteBool(syncFence_ != nullptr)) {
+        BLOGE("WriteAllPropertiesToMessageParcel: write sync fence flag failed, seq: %{public}u", sequenceNumber_);
+        return GSERROR_API_FAILED;
+    }
+    if (syncFence_ != nullptr) {
+        if (!syncFence_->WriteToMessageParcel(parcel)) {
+            BLOGE("WriteAllPropertiesToMessageParcel: write sync fence failed, seq: %{public}u", sequenceNumber_);
+            return GSERROR_API_FAILED;
+        }
+    }
+    
+    BLOGD("WriteAllPropertiesToMessageParcel success, seq: %{public}u", sequenceNumber_);
+    return GSERROR_OK;
+}
+
+GSError SurfaceBufferImpl::ReadAllPropertiesFromMessageParcel(MessageParcel &parcel,
+    std::function<int(MessageParcel &parcel, std::function<int(Parcel &)>readFdDefaultFunc)>readSafeFdFunc)
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+    
+    if (!parcel.ReadUint32(sequenceNumber_) || !parcel.ReadUint64(bufferId_)) {
+        BLOGE("ReadAllPropertiesFromMessageParcel: read basic info failed");
+        return GSERROR_API_FAILED;
+    }
+    
+    bool hasHandle = false;
+    if (!parcel.ReadBool(hasHandle)) {
+        BLOGE("ReadAllPropertiesFromMessageParcel: read handle flag failed");
+        return GSERROR_API_FAILED;
+    }
+    
+    if (hasHandle) {
+        auto handle = ReadBufferHandle(parcel, readSafeFdFunc);
+        if (handle == nullptr) {
+            BLOGE("ReadAllPropertiesFromMessageParcel: read buffer handle failed");
+            return GSERROR_API_FAILED;
+        }
+        SetBufferHandle(handle);
+    } else {
+        FreeBufferHandleLocked();
+        handle_ = nullptr;
+    }
+    
+    uint32_t colorGamut, transform, scalingMode;
+    if (!parcel.ReadUint32(colorGamut) || !parcel.ReadUint32(transform) || !parcel.ReadUint32(scalingMode)) {
+        BLOGE("ReadAllPropertiesFromMessageParcel: read color/transform info failed");
+        return GSERROR_API_FAILED;
+    }
+    surfaceBufferColorGamut_ = static_cast<GraphicColorGamut>(colorGamut);
+    transform_ = static_cast<GraphicTransformType>(transform);
+    scalingMode_ = static_cast<ScalingMode>(scalingMode);
+    
+    if (!parcel.ReadInt32(surfaceBufferWidth_) || !parcel.ReadInt32(surfaceBufferHeight_)) {
+        BLOGE("ReadAllPropertiesFromMessageParcel: read size info failed");
+        return GSERROR_API_FAILED;
+    }
+
+    bool isBufferDeleteFromCache, isReclaimed;
+    if (!parcel.ReadBool(isBufferDeleteFromCache) || !parcel.ReadBool(isReclaimed)) {
+        BLOGE("ReadAllPropertiesFromMessageParcel: read flags failed");
+        return GSERROR_API_FAILED;
+    }
+    isBufferDeleteFromCache_.store(isBufferDeleteFromCache);
+    isReclaimed_.store(isReclaimed);
+    
+    if (!parcel.ReadInt32(crop_.x) || !parcel.ReadInt32(crop_.y) ||
+        !parcel.ReadInt32(crop_.w) || !parcel.ReadInt32(crop_.h)) {
+        BLOGE("ReadAllPropertiesFromMessageParcel: read crop info failed");
+        return GSERROR_API_FAILED;
+    }
+
+    bool hasSyncFence;
+    if (!parcel.ReadBool(hasSyncFence)) {
+        BLOGE("ReadAllPropertiesFromMessageParcel: read sync fence flag failed");
+        return GSERROR_API_FAILED;
+    }
+    if (hasSyncFence) {
+        syncFence_ = SyncFence::ReadFromMessageParcel(parcel, readSafeFdFunc);
+        if (syncFence_ == nullptr) {
+            BLOGE("ReadAllPropertiesFromMessageParcel: read sync fence failed");
+            return GSERROR_API_FAILED;
+        }
+    } else {
+        syncFence_ = nullptr;
+    }
+    
+    BLOGD("ReadAllPropertiesFromMessageParcel success, seq: %{public}u", sequenceNumber_);
+    return GSERROR_OK;
+}
+
 // return OH_NativeBuffer* is dangerous, need to refactor
 OH_NativeBuffer* SurfaceBufferImpl::SurfaceBufferToNativeBuffer()
 {
@@ -831,12 +971,12 @@ ScalingMode SurfaceBufferImpl::GetSurfaceBufferScalingMode() const
 
 void SurfaceBufferImpl::SetBufferDeleteFromCacheFlag(const bool &flag)
 {
-    isBufferDeleteFromCache = flag;
+    isBufferDeleteFromCache_ = flag;
 }
 
 bool SurfaceBufferImpl::GetBufferDeleteFromCacheFlag() const
 {
-    return isBufferDeleteFromCache;
+    return isBufferDeleteFromCache_;
 }
 
 GSError SurfaceBufferImpl::TryReclaim()

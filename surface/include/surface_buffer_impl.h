@@ -71,6 +71,11 @@ public:
     GSError ReadFromMessageParcel(MessageParcel &parcel,
         std::function<int(MessageParcel &parcel,
             std::function<int(Parcel &)>readFdDefaultFunc)>readSafeFdFunc = nullptr) override;
+    
+    GSError WriteAllPropertiesToMessageParcel(MessageParcel &parcel) override;
+    GSError ReadAllPropertiesFromMessageParcel(MessageParcel &parcel,
+        std::function<int(MessageParcel &parcel,
+            std::function<int(Parcel &)>readFdDefaultFunc)>readSafeFdFunc = nullptr) override;
 
     OH_NativeBuffer* SurfaceBufferToNativeBuffer() override;
 
