@@ -15,6 +15,7 @@
 #include <fcntl.h>
 #include <sys/mman.h>
 #include <securec.h>
+#include "gmock/gmock.h"
 #include <gtest/gtest.h>
 #include <surface.h>
 #include <consumer_surface.h>
@@ -1432,6 +1433,8 @@ HWTEST_F(ProducerSurfaceTest, WindowConfig001, TestSize.Level0)
  */
 HWTEST_F(ProducerSurfaceTest, WindowConfig002, TestSize.Level0)
 {
+    surface_->sdrRatio_ = 0.5;
+    surface_->bufferName_ = "xcomponent";
     surface_->SetWindowConfigWidthAndHeight(requestConfig.width, requestConfig.height);
     surface_->SetWindowConfigStride(requestConfig.strideAlignment);
     surface_->SetWindowConfigFormat(requestConfig.format);
@@ -3722,5 +3725,94 @@ HWTEST_F(ProducerSurfaceTest, SetGameUpscaleProcessor, TestSize.Level0)
     result = pSurface->SetGameUpscaleProcessor(nullptr);
     ASSERT_EQ(result, GSERROR_OK);
     ASSERT_EQ(pSurface->gameUpscaleProcessor_, nullptr);
+}
+
+class MockProducerSurface : public ProducerSurface {
+public:
+    MockProducerSurface() : ProducerSurface(mockProducer_) {}
+    virtual ~MockProducerSurface() = default;
+
+    MOCK_METHOD0(GetDefaultWidth, int32_t());
+    MOCK_METHOD0(GetDefaultHeight, int32_t());
+
+private:
+    sptr<IBufferProducer> mockProducer_ = sptr<IBufferProducer>();
+};
+
+/*
+ * Function: CalcWidthAndHeightBySdrRatio
+ * Type: Function
+ * Rank: Important(1)
+ * EnvConditions: N/A
+ * CaseDescription: 1. Set defaultWidth < defaultHeight, call CalcWidthAndHeightBySdrRatio
+ *                  2. Set defaultWidth > defaultHeight, call CalcWidthAndHeightBySdrRatio
+ * @tc.require: issueIANSVH
+ */
+HWTEST_F(ProducerSurfaceTest, CalcWidthAndHeightBySdrRatio, TestSize.Level0)
+{
+    auto mockProducerSurface = new MockProducerSurface();
+    ASSERT_NE(mockProducerSurface, nullptr);
+    mockProducerSurface->sdrRatio_ = 0.5;
+    mockProducerSurface->bufferName_ = "xcomponent";
+
+    EXPECT_CALL(*mockProducerSurface, GetDefaultWidth()).WillRepeatedly(testing::Return(500));
+    EXPECT_CALL(*mockProducerSurface, GetDefaultHeight()).WillRepeatedly(testing::Return(1000));
+
+    ASSERT_EQ(mockProducerSurface->GetDefaultWidth(), 500);
+    ASSERT_EQ(mockProducerSurface->GetDefaultHeight(), 1000);
+
+    int32_t width = 200;
+    int32_t height = 400;
+    mockProducerSurface->CalcWidthAndHeightBySdrRatio(width, height);
+    ASSERT_EQ(width, 200);
+    ASSERT_EQ(height, 400);
+
+    width = 400;
+    height = 200;
+    mockProducerSurface->CalcWidthAndHeightBySdrRatio(width, height);
+    ASSERT_EQ(width, 400);
+    ASSERT_EQ(height, 200);
+
+    width = 500;
+    height = 500;
+    mockProducerSurface->CalcWidthAndHeightBySdrRatio(width, height);
+    ASSERT_EQ(width, 250);
+    ASSERT_EQ(height, 250);
+
+    width = 1000;
+    height = 400;
+    mockProducerSurface->CalcWidthAndHeightBySdrRatio(width, height);
+    ASSERT_EQ(width, 500);
+    ASSERT_EQ(height, 200);
+
+    EXPECT_CALL(*mockProducerSurface, GetDefaultWidth()).WillRepeatedly(testing::Return(1000));
+    EXPECT_CALL(*mockProducerSurface, GetDefaultHeight()).WillRepeatedly(testing::Return(500));
+
+    width = 200;
+    height = 400;
+    mockProducerSurface->CalcWidthAndHeightBySdrRatio(width, height);
+    ASSERT_EQ(width, 200);
+    ASSERT_EQ(height, 400);
+
+    width = 400;
+    height = 200;
+    mockProducerSurface->CalcWidthAndHeightBySdrRatio(width, height);
+    ASSERT_EQ(width, 400);
+    ASSERT_EQ(height, 200);
+
+    width = 500;
+    height = 500;
+    mockProducerSurface->CalcWidthAndHeightBySdrRatio(width, height);
+    ASSERT_EQ(width, 250);
+    ASSERT_EQ(height, 250);
+
+    width = 1000;
+    height = 400;
+    mockProducerSurface->CalcWidthAndHeightBySdrRatio(width, height);
+    ASSERT_EQ(width, 500);
+    ASSERT_EQ(height, 200);
+
+    mockProducerSurface->producer_ = nullptr;
+    delete mockProducerSurface;
 }
 }

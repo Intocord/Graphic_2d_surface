@@ -662,6 +662,20 @@ public:
         (void)processor;
         return GSERROR_NOT_SUPPORT;
     }
+    /**
+     * @brief Calculate Width And Height By SdrRatio.
+     * @param width [out] The Value Of Width After Calculate By SdrRatio.
+     * @param height [out] The Value Of Height After Calculate By SdrRatio.
+     * @return {@link GSERROR_OK} 0 - Success.
+     *         {@link GSERROR_INVALID_ARGUMENTS} 40001000 - Param invalid.
+     *         {@link SURFACE_ERROR_NOT_SUPPORT} 50102000 - Not surport usage.
+     */
+    virtual GSError CalcWidthAndHeightBySdrRatio(int32_t &width, int32_t &height)
+    {
+        (void)width;
+        (void)height;
+        return SURFACE_ERROR_NOT_SUPPORT;
+    }
 protected:
     Surface() = default;
     GameUpscaleProcessor gameUpscaleProcessor_ = nullptr;
