@@ -30,6 +30,7 @@
 #include "metadata_helper.h"
 #include "sync_fence_tracker.h"
 #include "acquire_fence_manager.h"
+#include "isurface_aps_plugin.h"
 
 #define DMA_BUF_SET_TYPE _IOW(DMA_BUF_BASE, 2, const char *)
 #define DMA_BUF_SET_LEAK_TYPE _IOW(DMA_BUF_BASE, 5, const char *)
@@ -39,6 +40,8 @@ namespace OHOS {
 constexpr int32_t FORCE_GLOBAL_ALPHA_MIN = -1;
 constexpr int32_t FORCE_GLOBAL_ALPHA_MAX = 255;
 constexpr int32_t DAMAGES_MAX_SIZE = 1000;
+constexpr float FLOAT_ZERO_TO_LERANCE = 1e-6f;
+const std::string XCOMPONENT_BUFFER_NAME = "xcomponent";
 sptr<Surface> Surface::CreateSurfaceAsProducer(sptr<IBufferProducer>& producer)
 {
     if (producer == nullptr) {
@@ -72,8 +75,16 @@ ProducerSurface::ProducerSurface(sptr<IBufferProducer>& producer)
     windowConfig_.timeout = 3000;          // default timeout is 3000 ms
     windowConfig_.colorGamut = GraphicColorGamut::GRAPHIC_COLOR_GAMUT_SRGB;
     windowConfig_.transform = GraphicTransformType::GRAPHIC_ROTATE_NONE;
+    if (std::fabs(sdrRatio_) < FLOAT_ZERO_TO_LERANCE) {
+        auto &apsPlugin = OHOS::ISurfaceApsPlugin::LoadPlugin();
+        if (apsPlugin != nullptr) {
+            BLOGE("ProducerSurface apsPlugin is not nullptr");
+            sdrRatio_ = apsPlugin->GetApsSdrRatio(initInfo_.appName);
+        }
+    }
     BLOGD("ProducerSurface ctor, name: %{public}s, uniqueId: %{public}" PRIu64 ", appName: %{public}s, isInHebcList:"
-        " %{public}d.", initInfo_.name.c_str(), initInfo_.uniqueId, initInfo_.appName.c_str(), initInfo_.isInHebcList);
+          " %{public}d, sdrRatio is %{public}f.",
+          initInfo_.name.c_str(), initInfo_.uniqueId, initInfo_.appName.c_str(), initInfo_.isInHebcList, sdrRatio_);
 }
 
 ProducerSurface::~ProducerSurface()
@@ -1085,6 +1096,9 @@ void ProducerSurface::SetWindowConfig(const BufferRequestConfig& config)
 void ProducerSurface::SetWindowConfigWidthAndHeight(int32_t width, int32_t height)
 {
     std::lock_guard<std::mutex> lockGuard(mutex_);
+    if (sdrRatio_ > (std::numeric_limits<float>::epsilon()) && bufferName_ == XCOMPONENT_BUFFER_NAME) {
+        CalcWidthAndHeightBySdrRatio(width, height);
+    }
     windowConfig_.width = width;
     windowConfig_.height = height;
 }
@@ -1457,6 +1471,49 @@ GSError ProducerSurface::SetGameUpscaleProcessor(GameUpscaleProcessor processor)
 {
     std::lock_guard<std::mutex> lockGuard(mutex_);
     gameUpscaleProcessor_ = processor;
+    return GSERROR_OK;
+}
+
+GSError ProducerSurface::CalcWidthAndHeightBySdrRatio(int32_t &width, int32_t &height)
+{
+    auto defaultWidth = GetDefaultWidth();
+    auto defaultHeight = GetDefaultHeight();
+    auto [shortSide, longSide] = std::make_pair(std::min(width, height), std::max(width, height));
+    auto [shortDefaultSide, longDefaultSide] =
+        std::make_pair(std::min(defaultWidth, defaultHeight), std::max(defaultWidth, defaultHeight));
+    BLOGI("CalcWidthAndHeightBySdrRatio sdrRatio:%{public}f, width:%{public}d, height:%{public}d,"
+        " defaultWidth:%{public}d, defaultHeight:%{public}d",
+        sdrRatio_, shortSide, longSide, shortDefaultSide, longDefaultSide);
+    if (shortDefaultSide > 0 && longDefaultSide > 0) {
+        bool needUseApsSdrRatio =
+            (static_cast<float>(longSide) / longDefaultSide - sdrRatio_) > FLOAT_ZERO_TO_LERANCE ||
+            (static_cast<float>(shortSide) / shortDefaultSide - sdrRatio_) > FLOAT_ZERO_TO_LERANCE;
+        if (needUseApsSdrRatio) {
+            if (width > height) {
+                if (width / longDefaultSide > height / shortDefaultSide) {
+                    width = 1.0 * longDefaultSide * sdrRatio_;
+                    height = static_cast<int32_t>(1.0 * static_cast<float>(shortSide) * static_cast<float>(width) /
+                        static_cast<float>(longSide));
+                } else {
+                    height = 1.0 * shortDefaultSide * sdrRatio_;
+                    width = static_cast<int32_t>(1.0 * static_cast<float>(longSide) * static_cast<float>(height) /
+                        static_cast<float>(shortSide));
+                }
+            } else {
+                if (width / shortDefaultSide > height / longDefaultSide) {
+                    width = 1.0 * shortDefaultSide * sdrRatio_;
+                    height = static_cast<int32_t>(1.0 * static_cast<float>(longSide) * static_cast<float>(width) /
+                        static_cast<float>(shortSide));
+                } else {
+                    height = 1.0 * longDefaultSide * sdrRatio_;
+                    width = static_cast<int32_t>(1.0 * static_cast<float>(shortSide) * static_cast<float>(height) /
+                        static_cast<float>(longSide));
+                }
+            }
+        }
+    }
+    BLOGI("CalcWidthAndHeightBySdrRatio, rendering resolution adjustment result:"
+        " width:%{public}d, height:%{public}d", width, height);
     return GSERROR_OK;
 }
 } // namespace OHOS

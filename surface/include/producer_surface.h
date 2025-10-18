@@ -872,6 +872,15 @@ public:
      * @return Returns the error code of the set of processor.
      */
     GSError SetGameUpscaleProcessor(GameUpscaleProcessor processor) override;
+    /**
+     * @brief Calculate Width And Height By SdrRatio.
+     * @param width [out] The Value Of Width After Calculate By SdrRatio.
+     * @param height [out] The Value Of Height After Calculate By SdrRatio.
+     * @return {@link GSERROR_OK} 0 - Success.
+     *         {@link GSERROR_INVALID_ARGUMENTS} 40001000 - Param invalid.
+     *         {@link SURFACE_ERROR_NOT_SUPPORT} 50102000 - Not surport usage.
+     */
+    GSError CalcWidthAndHeightBySdrRatio(int32_t &width, int32_t &height) override;
 private:
     GSError PropertyChangeCallback(const SurfaceProperty& property);
     GSError ResetPropertyListenerInner(uint64_t producerId);
@@ -919,6 +928,7 @@ private:
     sptr<SurfaceBuffer> mLockedBuffer_ = nullptr;
     Region region_ = {.rects = nullptr, .rectNumber = 0};
     std::string bufferTypeLeak_;
+    float sdrRatio_ = 0.f;
 };
 } // namespace OHOS
 
