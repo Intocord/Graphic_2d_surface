@@ -15,6 +15,7 @@
 #include <fcntl.h>
 #include <sys/mman.h>
 #include <securec.h>
+#include <gmock/gmock.h>
 #include <gtest/gtest.h>
 #include <surface.h>
 #include <consumer_surface.h>
@@ -3722,5 +3723,77 @@ HWTEST_F(ProducerSurfaceTest, SetGameUpscaleProcessor, TestSize.Level0)
     result = pSurface->SetGameUpscaleProcessor(nullptr);
     ASSERT_EQ(result, GSERROR_OK);
     ASSERT_EQ(pSurface->gameUpscaleProcessor_, nullptr);
+}
+
+class MockProducerSurface : public ProducerSurface {
+public:
+    MockProducerSurface() : ProducerSurface(mockProducer_) {}
+    virtual ~MockProducerSurface() = default;
+
+    MOCK_METHOD0(GetDefaultWidth, int32_t());
+    MOCK_METHOD0(GetDefaultHeight, int32_t());
+
+private:
+    sptr<IBufferProducer> mockProducer_ = sptr<IBufferProducer>();
+};
+
+/*
+ * Function: SetWindowConfigWidthAndHeight
+ * Type: Function
+ * Rank: Important(1)
+ * EnvConditions: N/A
+ * CaseDescription: 1. Set defaultWidth < defaultHeight, call SetWindowConfigWidthAndHeight
+ *                  2. Set defaultWidth > defaultHeight, call SetWindowConfigWidthAndHeight
+ * @tc.require: issueIANSVH
+ */
+HWTEST_F(ProducerSurfaceTest, SetWindowConfigWidthAndHeight001, TestSize.Level0)
+{
+    auto mockProducerSurface = new MockProducerSurface();
+    ASSERT_NE(mockProducerSurface, nullptr);
+    mockProducerSurface->sdrRatio_ = 0.5;
+    mockProducerSurface->bufferName_ = "xcomponent";
+
+    EXPECT_CALL(*mockProducerSurface, GetDefaultWidth()).WillRepeatedly(testing::Return(500));
+    EXPECT_CALL(*mockProducerSurface, GetDefaultHeight()).WillRepeatedly(testing::Return(1000));
+
+    ASSERT_EQ(mockProducerSurface->GetDefaultWidth(), 500);
+    ASSERT_EQ(mockProducerSurface->GetDefaultHeight(), 1000);
+
+    mockProducerSurface->SetWindowConfigWidthAndHeight(200, 400);
+    ASSERT_EQ(mockProducerSurface->windowConfig_.width, 200);
+    ASSERT_EQ(mockProducerSurface->windowConfig_.height, 400);
+
+    mockProducerSurface->SetWindowConfigWidthAndHeight(400, 200);
+    ASSERT_EQ(mockProducerSurface->windowConfig_.width, 400);
+    ASSERT_EQ(mockProducerSurface->windowConfig_.height, 200);
+
+    mockProducerSurface->SetWindowConfigWidthAndHeight(500, 500);
+    ASSERT_EQ(mockProducerSurface->windowConfig_.width, 250);
+    ASSERT_EQ(mockProducerSurface->windowConfig_.height, 250);
+
+    mockProducerSurface->SetWindowConfigWidthAndHeight(1000, 400);
+    ASSERT_EQ(mockProducerSurface->windowConfig_.width, 500);
+    ASSERT_EQ(mockProducerSurface->windowConfig_.height, 200);
+
+    EXPECT_CALL(*mockProducerSurface, GetDefaultWidth()).WillRepeatedly(testing::Return(1000));
+    EXPECT_CALL(*mockProducerSurface, GetDefaultHeight()).WillRepeatedly(testing::Return(500));
+
+    mockProducerSurface->SetWindowConfigWidthAndHeight(200, 400);
+    ASSERT_EQ(mockProducerSurface->windowConfig_.width, 200);
+    ASSERT_EQ(mockProducerSurface->windowConfig_.height, 400);
+
+    mockProducerSurface->SetWindowConfigWidthAndHeight(400, 200);
+    ASSERT_EQ(mockProducerSurface->windowConfig_.width, 400);
+    ASSERT_EQ(mockProducerSurface->windowConfig_.height, 200);
+
+    mockProducerSurface->SetWindowConfigWidthAndHeight(500, 500);
+    ASSERT_EQ(mockProducerSurface->windowConfig_.width, 250);
+    ASSERT_EQ(mockProducerSurface->windowConfig_.height, 250);
+
+    mockProducerSurface->SetWindowConfigWidthAndHeight(1000, 400);
+    ASSERT_EQ(mockProducerSurface->windowConfig_.width, 500);
+    ASSERT_EQ(mockProducerSurface->windowConfig_.height, 200);
+
+    mockProducerSurface->producer_ = nullptr;
 }
 }
